@@ -10,6 +10,8 @@ public sealed class ManualAddSession
     public string Target { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Program or browser chosen in the add form (empty = Windows default).</summary>
+    public string OpenWith { get; set; } = "";
     public bool DuplicatePending { get; set; }
     public string DuplicateMessage { get; set; } = "";
     public ItemType EffectiveType => Uri.TryCreate(Target, UriKind.Absolute, out var web)

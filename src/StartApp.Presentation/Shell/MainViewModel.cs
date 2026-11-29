@@ -158,8 +158,8 @@ public sealed partial class MainViewModel : ObservableBase
     // deletion, so a preserved form can neither crash nor silently retarget.
     public string Status { get => _status; private set { Set(ref _status, value); PresentLegacyStatus(value); } }
     public bool ReadOnly { get => _readOnly; private set { Set(ref _readOnly, value); Raise(nameof(SaveBlocked)); Raise(nameof(CanChangeTrayPreference)); Raise(nameof(CanChooseWorkspaceColor)); RaiseCommands(); } }
-    public ItemType NewItemType { get => _manualAdd.Type; set { if (_manualAdd.Type != value) { _manualAdd.Type = value; Raise(nameof(NewItemType)); } Raise(nameof(NewItemTypeIndex)); ClearDup(); } }
-    public string NewTarget { get => _manualAdd.Target; set { if (_manualAdd.Target != value) { _manualAdd.Target = value; Raise(nameof(NewTarget)); }
+    public ItemType NewItemType { get => _manualAdd.Type; set { if (_manualAdd.Type != value) { _manualAdd.Type = value; Raise(nameof(NewItemType)); NewItemOpenWith = ""; } Raise(nameof(NewItemTypeIndex)); RaiseAddOpenWith(); ClearDup(); } }
+    public string NewTarget { get => _manualAdd.Target; set { if (_manualAdd.Target != value) { _manualAdd.Target = value; Raise(nameof(NewTarget)); RaiseAddOpenWith(); }
         if (Uri.TryCreate(value, UriKind.Absolute, out var pasted) && (pasted.Scheme == Uri.UriSchemeHttp || pasted.Scheme == Uri.UriSchemeHttps)) NewItemType = ItemType.Link;
         ClearDup(); RaiseCommands(); } }
     public static IReadOnlyList<string> ItemTypeLabels { get; } = new[] { "אתר", "קובץ", "תיקייה", "תוכנה" };
@@ -329,7 +329,8 @@ public sealed partial class MainViewModel : ObservableBase
     {
         var type = _manualAdd.EffectiveType; var target = NewTarget;
         var wsId = Selected!.Id; var desc = NewDescription; var name = NewItemName;
-        var err = _manualAdd.ValidationError;
+        var launch = AddFormLaunch(type);
+        var err = _manualAdd.ValidationError ?? (launch is null ? null : Catalog.ValidateLaunch(type, launch));
         if (err != null) { FieldError("add", err == Catalog.WebsiteTargetError ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
         if (!force && new Catalog(_current).HasTarget(wsId, type, target))
         {
@@ -338,9 +339,9 @@ public sealed partial class MainViewModel : ObservableBase
             return;
         }
         _manualAdd.DuplicatePending = false; DuplicateMessage = ""; Raise(nameof(DuplicatePending));
-        if (Apply(c => { var it = c.GetOrAddItem(type, DisplayName(type, target), target); c.AddToWorkspace(wsId, it.Id, null, string.IsNullOrWhiteSpace(name) ? null : name, desc); }))
+        if (Apply(c => { var it = c.GetOrAddItem(type, DisplayName(type, target), target); c.AddToWorkspace(wsId, it.Id, launch, string.IsNullOrWhiteSpace(name) ? null : name, desc); }))
         {
-            NewTarget = ""; NewDescription = ""; NewItemName = "";
+            NewTarget = ""; NewDescription = ""; NewItemName = ""; NewItemOpenWith = "";
         }
     }
 

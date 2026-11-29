@@ -230,6 +230,16 @@ try {
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; SetText $itemNameBox 'My link'; $c = ClickBtn 'Add item' 600; Assert "add link" ($c -eq 'ok') $c
   Assert 'instance name shown instead of derived name' (WaitText 'My link' 10) ((Texts) -join ' | ')
   Assert 'empty message gone after first add' (-not (WaitText 'עדיין אין אייטמים בסביבה' 2)) ''
+  # open-with in the add form (user 29.11): the same option as everywhere else an item is edited
+  [void](SetType 'File'); Start-Sleep -Milliseconds 400
+  Assert 'file add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
+  try { $targetBox.SetFocus() } catch { }
+  Start-Sleep -Milliseconds 400
+  Shot 'add-form-open-with'
+  [void](SetType 'Link'); Start-Sleep -Milliseconds 300
+  Assert 'site add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
+  [void](SetType 'Program'); Start-Sleep -Milliseconds 300
+  Assert 'program add form has no open-with dropdown' ($null -eq (NamedCombo 'Item open with')) ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
   [void](SetType 'File'); SetText $targetBox $missing; $c = ClickBtn 'Add item' 600; Assert "add missing file" ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 600
