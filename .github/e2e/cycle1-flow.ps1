@@ -238,6 +238,14 @@ try {
   Assert 'sites and files groups exposed by current UIA identity' (($groups -contains 'Sites') -and ($groups -contains 'Files')) ("groups: $($groups -join ', ')")
   Assert 'details category combo still shows כללי after adds' ((ComboValue (NamedCombo 'Workspace category')) -eq 'כללי') (ComboValue (NamedCombo 'Workspace category'))
   Shot 'details-items-added'
+  # existing-resource picker (design ledger): two tabs; the full list splits items and marks the ones this environment already has
+  $pickRes = ClickBtn 'Pick from existing resources' 600; Assert 'picker opens from the add form' ($pickRes -eq 'ok') $pickRes
+  Assert 'picker shows the environments tab' (WaitText 'סביבות' 5) ((Texts) -join ' | ')
+  Assert 'picker shows the full list tab' (WaitText 'הרשימה המלאה' 5) ((Texts) -join ' | ')
+  $pickRes = ClickBtn 'Picker tab full list' 600; Assert 'full list tab opens' ($pickRes -eq 'ok') $pickRes
+  Assert 'full list marks items already in the environment' (WaitText 'נוסף ✓' 5) ((Texts) -join ' | ')
+  Shot 'resource-picker-full-list'
+  $pickRes = ClickBtn 'Close resource picker' 600; Assert 'picker closes' ($pickRes -eq 'ok') $pickRes
   if ($env:E2E_STOP_BEFORE -eq '3') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3. duplicate add: warn, cancel keeps one instance, confirm adds an independent second instance
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; $c = ClickBtn 'Add item' 600; Assert "re-add link clicked" ($c -eq 'ok') $c
