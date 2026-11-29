@@ -281,7 +281,7 @@ try {
       try { ShowEl (NamedEdit 'Workspace name') } catch { }
       Start-Sleep -Milliseconds 600
       Shot 'doc-create-screen'
-      try { $sn = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Added item name'))); if ($sn) { [void][W]::SetCursorPos(5,5); $sc = $sn; $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($sn); while ($null -ne $anc) { try { $sp = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($sp.Current.VerticallyScrollable) { $sp.SetScrollPercent(-1, 70); break } } catch { }; $anc = $walk.GetParent($anc) }; Start-Sleep -Milliseconds 700; Shot 'doc-create-items' } } catch { }
+      try { $sn = Btn 'Create workspace'; [void][W]::SetCursorPos(5,5); $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($sn); $k5 = 0; while ($null -ne $anc) { try { $sp = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($sp.Current.VerticallyScrollable) { foreach ($pc5 in 35, 55, 100) { $sp.SetScrollPercent(-1, $pc5); Start-Sleep -Milliseconds 700; $k5++; Shot "doc-create-items-$k5" }; break } } catch { }; $anc = $walk.GetParent($anc) } } catch { "create-items failed: $_" | Tee-Object -Append diag/errors.txt }
       [void](ClickBtn 'Create workspace' 900); DHome
     }
     DStep 'ws2' { DCreate 'משימות יומיות' 'הקבצים של היום' }
