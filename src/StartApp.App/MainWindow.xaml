@@ -218,7 +218,7 @@
                         AutomationProperties.Name="Help menu">
                     <Button.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="מדריך מקוון" Click="OnlineGuideMenuItem_Click" AutomationProperties.Name="Online guide"/>
+                            <MenuItem Header="מדריך מקוון" Click="OnlineGuideMenuItem_Click"/>
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
