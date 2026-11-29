@@ -162,6 +162,19 @@ function AppWindowDump() {
   return ($lines -join ' || ')
 }
 function FindPickers() { @([WinN]::TopLevelOfPid([uint32]$p.Id) | Where-Object { PickerEligible $_ }) }
+function ShowEl($el) {
+  # scroll the nearest vertically scrollable ancestor in steps until the element sits fully inside the window body
+  try {
+    $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($el); $scr = $null
+    while ($null -ne $anc) { try { $p = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($p.Current.VerticallyScrollable) { $scr = $p; break } } catch { }; $anc = $walk.GetParent($anc) }
+    if ($null -eq $scr) { return }
+    foreach ($pct in 0,10,20,30,40,50,60,70,80,90,100) {
+      $scr.SetScrollPercent(-1, $pct); Start-Sleep -Milliseconds 250
+      $r = $el.Current.BoundingRectangle; $w = (ActiveAppWindow).Current.BoundingRectangle
+      if (-not $el.Current.IsOffscreen -and $r.Top -ge ($w.Top + 140) -and $r.Bottom -le ($w.Bottom - 70)) { break }
+    }
+  } catch { }
+}
 function SetType($typeName) {
   $labels = @{ Link='אתר'; File='קובץ'; Folder='תיקייה'; Program='תוכנה' }
   if (-not $labels.ContainsKey($typeName)) { throw "Unknown item type: $typeName" }
@@ -235,7 +248,7 @@ try {
   # path rule (user, 29.11): a file needs a full Windows path; the add is refused with a clear message
   [void](SetType 'File'); SetText $targetBox 'relative.txt'; $c = ClickBtn 'Add item' 600; Assert 'add relative file path clicked' ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 400; Assert 'relative file path is refused with the path message' ((HelpOf 'Item target error') -like '*נתיב חייב להיות מלא*') (HelpOf 'Item target error')
-  try { $errEl = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item target error'))); $errEl.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  ShowEl ((ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item target error'))))
   Start-Sleep -Milliseconds 600
   Shot 'path-rejected'
   SetText $targetBox ''
