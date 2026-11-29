@@ -287,14 +287,22 @@ function DragRowToStage($like, $label) {
   $lst = (CurWin).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Open now list')))
   if ($null -ne $lst) {
     try {
+      # CheckByLike returns the check box inside the row; the list item that owns it is the scroll target.
+      $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+      $cur = $row
+      for ($u = 0; $u -lt 6 -and $null -ne $cur; $u++) {
+        $sip = $null
+        if ($cur.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$sip)) { try { $sip.ScrollIntoView() } catch { }; break }
+        $cur = $walker.GetParent($cur)
+      }
+      Start-Sleep -Milliseconds 400
       $sp = $lst.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
       for ($k = 0; $k -lt 12; $k++) {
         $lr = $lst.Current.BoundingRectangle; $rr0 = $row.Current.BoundingRectangle; $cy = $rr0.Y + $rr0.Height / 2
         if ($cy -gt $lr.Top + 8 -and $cy -lt $lr.Bottom - 8) { break }
         $pct = $sp.Current.VerticalScrollPercent
-        $new = if ($cy -ge $lr.Bottom - 8) { [Math]::Min(100, $pct + 12) } else { [Math]::Max(0, $pct - 12) }
-        $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $new); Start-Sleep -Milliseconds 250
-        $row = CheckByLike $like
+        $nv = if ($cy -ge $lr.Bottom - 8) { [Math]::Min(100, $pct + 12) } else { [Math]::Max(0, $pct - 12) }
+        $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $nv); Start-Sleep -Milliseconds 250
       }
     } catch { MenuDiag "drag scroll failed: $_" }
     $lr = $lst.Current.BoundingRectangle; MenuDiag "drag list rect=$([int]$lr.Left),$([int]$lr.Top),$([int]$lr.Width)x$([int]$lr.Height)"
