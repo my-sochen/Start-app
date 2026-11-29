@@ -34,7 +34,7 @@
                 </MenuItem.Header>
             </MenuItem>
             <Separator/>
-            <MenuItem Header="מחק סביבה" Command="{Binding PlacementTarget.Tag.DeleteWorkspaceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" AutomationProperties.Name="Delete workspace"/>
+            <MenuItem Header="מחק סביבה" Command="{Binding PlacementTarget.Tag.DeleteWorkspaceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
         </ContextMenu>
         <!-- תצוגה templates (approved 22.11): כרטיסים ברירת מחדל, רשימה, אייקונים (שם וצבע בלבד) -->
         <DataTemplate x:Key="WorkspaceCardTemplate">
