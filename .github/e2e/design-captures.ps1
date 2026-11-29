@@ -226,7 +226,7 @@ try {
   $allScroll = $allViewport.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
   if ($allScroll.Current.VerticallyScrollable) { $allScroll.SetScrollPercent(-1,100) }
   Capture 'all-items-bottom' 1280 880
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   InvokeNamed 'Options menu'
   $globalMenu = $a::RootElement.FindFirst($ts, (New-Object $pc($a::NameProperty, 'סביבה גלובלית')))
   $globalMenu.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -235,16 +235,16 @@ try {
   InvokeNamed 'Add global item'
   Capture 'global-env-add-dialog' 1280 880
   InvokeNamed 'Cancel global add'
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   InvokeNamed 'Help menu'
   Capture 'home-menu-help' 1280 880
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
   InvokeNamed 'Settings'
   Capture 'settings' 1280 880
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   InvokeNamed 'פרויקט חדש'
   Capture 'empty-workspace' 1280 880
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   Capture 'home-900x560' 900 560
   Capture 'home-before-menus' 1280 880
   InvokeNamed 'View menu'
@@ -295,7 +295,7 @@ try {
   $descriptionInput = $win.FindFirst($ts, (New-Object $pc($a::NameProperty, 'Workspace description')))
   $descriptionInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('כל מה שצריך כדי לחזור לפרויקט')
   Capture 'details-dirty-mock-size' 1280 880
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   Capture 'details-unsaved-dialog' 1280 880
   InvokeNamed 'Back to editing'
   InvokeNamed 'Save workspace details'
@@ -326,7 +326,7 @@ try {
   InvokeNamed 'שגר'
   Capture 'launch-selection' 1280 880
   InvokeNamed 'Close opening selection'
-  InvokeNamed 'Back to workspaces'
+  InvokeNamed 'Home'
   InvokeNamed 'New workspace button'
   Capture 'create-empty-mock-size' 1280 880
   $input = $win.FindFirst($ts, (New-Object $pc($a::NameProperty, 'Workspace name')))

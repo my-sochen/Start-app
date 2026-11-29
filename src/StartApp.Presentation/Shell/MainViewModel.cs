@@ -38,6 +38,8 @@ public sealed partial class MainViewModel : ObservableBase
     public MainViewModel? CardAddSession { get; private set; }
     public void FinishCardAdd() { CardAddSession = null; Reload(); }
     public ICommand BackCommand { get; }
+    /// <summary>The בית title-bar tab: from any main screen (details, settings, global environment, all items, create) to the workspaces overview. The step-back buttons inside capture and launch flows are separate and stay.</summary>
+    public ICommand GoHomeCommand { get; }
     public ICommand SaveDetailsCommand { get; }
     /// <summary>Unsaved-changes exit dialog: שמור וצא.</summary>
     public ICommand SaveAndExitCommand { get; }
@@ -125,6 +127,7 @@ public sealed partial class MainViewModel : ObservableBase
             FocusAddRequested?.Invoke();
         }, p => p is Workspace && !ReadOnly && InOverview);
         BackCommand = Cmd(_ => Back(), _ => InDetails);
+        GoHomeCommand = Cmd(_ => GoHome(), _ => !CaptureOpen && !UnsavedOpen && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
         SaveDetailsCommand = Cmd(_ => SaveDetails(), _ => InDetails && DetailsDirty && !ReadOnly);
         SaveAndExitCommand = Cmd(_ => SaveAndExit(), _ => UnsavedOpen);
         ExitWithoutSavingCommand = Cmd(_ => { UnsavedOpen = false; if (UnsavedForCapture) { DiscardCaptureChanges(); } else if (UnsavedForItemEdit) { ItemEditOpen = false; } else if (UnsavedForAddress) { AddressEditOpen = false; } else if (UnsavedForCreate) { ResetCreateForm(); } else if (UnsavedForDesign) { DesignEditOpen = false; } else { _workspaceDetails.SuppressDirty = true; LoadDetails(); _workspaceDetails.SuppressDirty = false; } _unsavedExit.Continue(); }, _ => UnsavedOpen);
@@ -266,6 +269,14 @@ public sealed partial class MainViewModel : ObservableBase
         if (ItemEditDirty || AddressEditDirty) { Status = "Save or cancel the open item edit before switching workspaces"; return; }
         ItemEditOpen = false; AddressEditOpen = false; OpenWithOpen = false;
         Selected = w; LoadDetails(); InDetails = true;
+    }
+    private void GoHome()
+    {
+        // Covering screens close first; details and create then leave through their own unsaved-changes guards.
+        InSettings = false; InAllItems = false;
+        if (InGlobalEnv) { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }
+        if (InCreate) { LeaveCreateScreen(); return; }
+        if (InDetails) Back();
     }
     private void Back()
     {

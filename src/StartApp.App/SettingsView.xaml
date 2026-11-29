@@ -39,9 +39,6 @@
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="סביבות העבודה / הגדרות" FontSize="12" Foreground="#636e7d" HorizontalAlignment="Right"/>
             <DockPanel Grid.Row="1" Margin="0,17,0,0">
-                <Button DockPanel.Dock="Left" Content="חזרה לסביבות" Style="{StaticResource SettingsSecondaryButton}" Height="38" MinWidth="123" VerticalAlignment="Top"
-                        Command="{Binding DataContext.CloseSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                        AutomationProperties.Name="Back to workspaces"/>
                 <StackPanel>
                     <TextBlock Text="הגדרות" FontSize="22" FontWeight="SemiBold" Foreground="#222833" HorizontalAlignment="Right"
                                AutomationProperties.Name="Settings title"/>

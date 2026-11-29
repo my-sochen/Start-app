@@ -84,7 +84,7 @@ function EnsureDetailsAddForm() {
   Start-Sleep -Milliseconds 300
   if (-not (NamedEdit 'Item target')) { throw 'Details add form did not open' }
 }
-function DetailsShown() { return $null -ne (Btn 'Back to workspaces') -and $null -ne (NamedEdit 'Workspace name') }
+function DetailsShown() { return $null -ne (CurWin).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Workspace heading'))) -and $null -ne (NamedEdit 'Workspace name') }
 function HomeShown() { return $null -ne (Btn 'New workspace button') }
 function UiaAll($ct) { for ($t = 0; $t -lt 3; $t++) { try { return (ActiveAppWindow).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $ct))) } catch { if ($t -eq 2) { "UIA read failed after retries: $($_.Exception.Message) | appHasExited=$(if ($p) { $p.HasExited } else { "no-process" }) mainWindowHandle=$(if ($p) { $p.MainWindowHandle } else { "-" })" | Out-File -Append diag/uia-liveness.txt; throw }; Start-Sleep -Milliseconds 400 } } }
 function Texts() { @(UiaAll $CT::Text | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
@@ -109,7 +109,7 @@ function ContextAnchors($name) {
   return @()
 }
 function ClickBtn($name, $settle = 900) {
-  if ($name -eq 'Back') { $name = 'Back to workspaces' }
+  if ($name -eq 'Back') { $name = 'Home' }
   if ($name -eq 'Global environment') {
     $o = Btn 'Options menu'; if (-not $o) { return 'Options menu missing' }; [void](InvokeEl $o 'options'); Start-Sleep -Milliseconds 300
     $m = MenuItemByName 'סביבה גלובלית'; if (-not $m) { return 'Global environment menu missing' }; [void](InvokeEl $m 'global environment menu'); Start-Sleep -Milliseconds $settle; return 'ok'
@@ -3006,7 +3006,17 @@ public static class WinCap {
   Shot 'global-env-whitelist-row'
   $c = ClickBtn 'Remove global entry' 900; Assert 'whitelist entry removed' ($c -eq 'ok' -and -not (WaitText 'E2E whitelist' 3)) $c
   Shot 'global-env-removed'
-  $c = ClickBtn 'Back to workspaces' 900; Assert 'back from global environment' ($c -eq 'ok') $c
+  $c = ClickBtn 'Home' 900; Assert 'home tab leaves the global environment screen' ($c -eq 'ok') $c
+  # Home tab (approved 2026-11-26/29): the title-bar בית tab replaces the step-back buttons on the main screens.
+  Assert 'overview shown after the home tab from the global environment' (HomeShown) ''
+  Assert 'home tab sits in the title bar' ($null -ne (Btn 'Home') -and (Btn 'Home').Current.Name -eq 'Home') ''
+  Assert 'no back-to-workspaces button remains on the overview' ($null -eq (Btn 'Back to workspaces')) ''
+  $c = ClickBtn 'Settings' 900; Assert 'settings opened for the home tab check' ($c -eq 'ok') $c
+  Assert 'settings screen shown' (WaitText 'ניהול עדכונים והתנהגות החלון' 5) ((Texts) -join ' | ')
+  Assert 'settings has no back-to-workspaces button' ($null -eq (Btn 'Back to workspaces')) ''
+  $c = ClickBtn 'Home' 900; Assert 'home tab clicked on settings' ($c -eq 'ok') $c
+  Assert 'home tab closes settings' (-not (WaitText 'ניהול עדכונים והתנהגות החלון' 2)) ((Texts) -join ' | ')
+  Assert 'overview shown after the home tab from settings' (HomeShown) ''
   Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA
 }
 catch { $il = $_.InvocationInfo; "script error: $_ at line $($il.ScriptLineNumber): $($il.Line.Trim())" | Tee-Object -Append diag/errors.txt; [void]$results.Add([ordered]@{ name = 'script error'; ok = $false; detail = "$_ at line $($il.ScriptLineNumber)" }) }
