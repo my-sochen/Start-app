@@ -84,7 +84,7 @@ function EnsureDetailsAddForm() {
   Start-Sleep -Milliseconds 300
   if (-not (NamedEdit 'Item target')) { throw 'Details add form did not open' }
 }
-function DetailsShown() { return $null -ne (CurWin).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Workspace heading'))) -and $null -ne (NamedEdit 'Workspace name') }
+function DetailsShown() { return $null -ne (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Workspace heading'))) -and $null -ne (NamedEdit 'Workspace name') }
 function HomeShown() { return $null -ne (Btn 'New workspace button') }
 function UiaAll($ct) { for ($t = 0; $t -lt 3; $t++) { try { return (ActiveAppWindow).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $ct))) } catch { if ($t -eq 2) { "UIA read failed after retries: $($_.Exception.Message) | appHasExited=$(if ($p) { $p.HasExited } else { "no-process" }) mainWindowHandle=$(if ($p) { $p.MainWindowHandle } else { "-" })" | Out-File -Append diag/uia-liveness.txt; throw }; Start-Sleep -Milliseconds 400 } } }
 function Texts() { @(UiaAll $CT::Text | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
