@@ -16,7 +16,7 @@ public sealed class ManualAddSession
     public string DuplicateMessage { get; set; } = "";
     public ItemType EffectiveType => Uri.TryCreate(Target, UriKind.Absolute, out var web)
         && (web.Scheme == Uri.UriSchemeHttp || web.Scheme == Uri.UriSchemeHttps) ? ItemType.Link : Type;
-    public string? ValidationError => Catalog.ValidateInputTarget(EffectiveType, Target)
+    public string? ValidationError => Catalog.ValidateTypedTarget(EffectiveType, Target)
         ?? Catalog.ValidateDescription(Description)
         ?? Catalog.ValidateInstanceName(string.IsNullOrWhiteSpace(Name) ? null : Name);
 }
