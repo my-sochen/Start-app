@@ -2691,6 +2691,10 @@ public static class WinCap {
   $newCat = NamedEdit 'New category name'; Assert 'new category box found' ($null -ne $newCat) ''
   if ($newCat) { SetText $newCat 'E2Ecat' }
   $c = ClickBtn 'Add category' 900; Assert 'custom category added' ($c -eq 'ok') $c
+  # 21 built-in rows + the new one overflow the popup's MaxHeight=180; the virtualized list only
+  # realizes the visible rows in UIA, so scroll to the end before reading (product XAML unchanged).
+  $catList = (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::List)), (New-Object $PC($A::NameProperty, 'Category list')))))
+  if ($null -ne $catList) { try { $csp = $catList.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($null -ne $csp -and $csp.Current.VerticallyScrollable) { $csp.SetScrollPercent(-1, 100); Start-Sleep -Milliseconds 500 } } catch { } }
   Assert 'custom category listed' (WaitText 'E2Ecat' 5) ((Texts) -join ' | ')
   Shot 'category-popup-custom-added'
   $c = ClickBtn 'Close category popup' 900; Assert 'category popup closed' ($c -eq 'ok') $c
