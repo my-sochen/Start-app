@@ -3096,6 +3096,7 @@ public static class WinCap {
   Assert 'settings has no back-to-workspaces button' ($null -eq (Btn 'Back to workspaces')) ''
   # View menu (agreed 2026-11-27): usable on the main screen only
   $viewBtnS = Btn 'View menu'; Assert 'view menu is disabled on the settings screen' ($null -ne $viewBtnS -and -not $viewBtnS.Current.IsEnabled) ''
+  Shot 'view-menu-disabled-settings'
   $c = ClickBtn 'Home' 900; Assert 'home tab clicked on settings' ($c -eq 'ok') $c
   Assert 'home tab closes settings' (-not (WaitText 'ניהול עדכונים והתנהגות החלון' 2)) ((Texts) -join ' | ')
   $viewBtnH = Btn 'View menu'; Assert 'view menu is enabled again on the main screen' ($null -ne $viewBtnH -and $viewBtnH.Current.IsEnabled) ''
