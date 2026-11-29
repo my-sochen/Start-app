@@ -9,7 +9,7 @@ public class SavedItemTransferTests
     private static MainViewModel Setup(JsonStore repo)
     {
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "source"; vm.CreateWorkspaceCommand.Execute(null); vm.NewTarget = "https://example.com/";
+        vm.NewName = "source"; vm.CreateAndOpenDetails(); vm.NewTarget = "https://example.com/";
         vm.NewItemName = "local name"; vm.NewDescription = "local description"; vm.AddItemCommand.Execute(null);
         return vm;
     }

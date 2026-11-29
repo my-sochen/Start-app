@@ -19,7 +19,7 @@ public class ItemRowActionsTests
     private static MainViewModel VmWithItem(JsonStore repo, IItemLauncher launcher, out string wsId)
     {
         var vm = new MainViewModel(repo, launcher);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.NewItemName = "first";
         vm.AddItemCommand.Execute(null);
         wsId = vm.Selected!.Id;
@@ -88,7 +88,7 @@ public class ItemRowActionsTests
         using var repo = new JsonStore(Tmp());
         var vm = VmWithItem(repo, new RecordingLauncher(), out var wsId);
         // the same item in a second workspace must keep its own address
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         var otherWs = vm.Selected!.Id;
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
         var w1 = vm.Workspaces.Single(w => w.Id == wsId);

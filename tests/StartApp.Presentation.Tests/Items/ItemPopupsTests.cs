@@ -18,7 +18,7 @@ public class ItemPopupsTests
     private static MainViewModel Vm(JsonStore repo, IItemLauncher launcher)
     {
         var vm = new MainViewModel(repo, launcher);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         return vm;
     }
     // NewItemName is NOT reset here: a duplicate add only finishes on ConfirmDuplicateCommand, which reads it then.
@@ -70,7 +70,7 @@ public class ItemPopupsTests
         AddLink(vm, "https://a.example/", "site");
         var wsId = vm.Selected!.Id;
         // the same site in a second workspace must keep its own address
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         var otherWs = vm.Selected!.Id;
         AddLink(vm, "https://a.example/", "site");
         vm.Selected = vm.Workspaces.Single(w => w.Id == wsId);
@@ -246,7 +246,7 @@ public class ItemPopupsTests
         using var repo = new JsonStore(Tmp());
         var vm = Vm(repo, new RecordingLauncher());
         Assert.False(vm.HasOtherWorkspaces); // שיתוף לסביבה אחרת מוצג רק אם קיימת סביבה אחרת
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         Assert.True(vm.HasOtherWorkspaces);
     }
 }

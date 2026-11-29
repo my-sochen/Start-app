@@ -62,6 +62,15 @@ public class CreateItemsTests
         Assert.Null(repo.Load().Workspaces.Single().Items.Single().Launch);
     }
 
+    [Fact] public void Creating_from_the_create_screen_returns_to_the_main_screen()
+    {
+        using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
+        vm.ShowCreateScreen();
+        vm.NewName = "back home"; vm.CreateWorkspaceCommand.Execute(null);
+        Assert.False(vm.InCreate); Assert.False(vm.InDetails); Assert.True(vm.InOverview);
+        Assert.Equal("back home", Assert.Single(vm.Workspaces).Name);
+    }
+
     [Fact] public void Removing_a_staged_item_drops_it()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);

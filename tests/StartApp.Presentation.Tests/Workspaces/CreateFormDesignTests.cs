@@ -45,7 +45,7 @@ public class CreateFormDesignTests
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "designed"; vm.NewWorkspaceColor = "#BBF7D0"; vm.NewWorkspaceImagePath = "C:\\img\\bg.png";
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         var w = repo.Load().Workspaces.Single();
         Assert.Equal("#BBF7D0", w.Color); Assert.Equal("C:\\img\\bg.png", w.ImagePath);
         Assert.Equal("", vm.NewWorkspaceColor); Assert.Equal("", vm.NewWorkspaceImagePath); Assert.False(vm.CreateDirty);
@@ -55,7 +55,7 @@ public class CreateFormDesignTests
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "plain";
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         var w = repo.Load().Workspaces.Single();
         Assert.Equal(WorkspaceColors.Default,w.Color); Assert.Null(w.ImagePath);
     }
@@ -64,7 +64,7 @@ public class CreateFormDesignTests
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "bad color"; vm.NewWorkspaceColor = "blue";
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         Assert.StartsWith("Not created: ", vm.Status);
         Assert.Empty(repo.Load().Workspaces);
         Assert.Equal("blue", vm.NewWorkspaceColor); // input kept for fixing
@@ -94,7 +94,7 @@ public class CreateFormDesignTests
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "bad image"; vm.NewWorkspaceImagePath = "bg.png"; // relative: not an explicit absolute Windows path
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         Assert.StartsWith("Not created: ", vm.Status);
         Assert.Empty(repo.Load().Workspaces);
         Assert.Equal("bg.png", vm.NewWorkspaceImagePath); // input kept for fixing
@@ -127,7 +127,7 @@ public class CreateFormDesignTests
         using var inner = new JsonStore(Tmp());
         var vm = new MainViewModel(new FailingRepo(inner), new NotImplementedLauncher());
         vm.NewName = "unsaved"; vm.NewWorkspaceDescription = "keep me"; vm.NewWorkspaceColor = "#BFDBFE"; vm.NewWorkspaceImagePath = "C:\\img\\bg.png";
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         Assert.StartsWith("Save failed, nothing was changed: ", vm.Status);
         Assert.Empty(inner.Load().Workspaces); // Mutate refused before any change ran (VM-level retention); post-mutation disk atomicity is covered by the existing JsonStore regression fixtures
         Assert.Equal("unsaved", vm.NewName); Assert.Equal("keep me", vm.NewWorkspaceDescription);
@@ -182,10 +182,10 @@ public class CreateFormDesignTests
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "A"; vm.NewWorkspaceColor = "#BFDBFE"; vm.NewWorkspaceImagePath = "C:\\img\\a.png";
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         vm.BackCommand.Execute(null);
         Assert.Equal("", vm.NewWorkspaceColor); Assert.Equal("", vm.NewWorkspaceImagePath);
-        vm.NewName = "B"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "B"; vm.CreateAndOpenDetails();
         var store = repo.Load();
         Assert.Equal("#BFDBFE", store.Workspaces.Single(w => w.Name == "A").Color);
         Assert.Equal(WorkspaceColors.Default,store.Workspaces.Single(w => w.Name == "B").Color);

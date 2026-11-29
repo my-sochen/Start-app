@@ -20,7 +20,7 @@ public class CommandNotificationTests
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "keep"; Directory.CreateDirectory(p + ".tmp");
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         Assert.Equal("keep", vm.NewName); Assert.StartsWith("Save failed", vm.Status);
     }
 }
@@ -51,7 +51,7 @@ public class StartupFailureTests
     {
         using var repo = new JsonStore(Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "s.json"));
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         int add = 0, rem = 0; vm.AddItemCommand.CanExecuteChanged += (_, _) => add++; vm.RemoveItemCommand.CanExecuteChanged += (_, _) => rem++;
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt";
         Assert.True(add > 0 && vm.AddItemCommand.CanExecute(null));
@@ -80,7 +80,7 @@ public class CategorySelectionStabilityTests
     {
         using var repo = new JsonStore(Tmp());
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         Assert.True(vm.InDetails);
         Assert.Equal(Workspace.DefaultCategory, vm.EditCategory);
         Assert.False(vm.DetailsDirty);
@@ -103,7 +103,7 @@ public class CategorySelectionStabilityTests
     {
         using var repo = new JsonStore(Tmp());
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null); // a workspace exists so the category popup can open
+        vm.NewName = "w"; vm.CreateAndOpenDetails(); // a workspace exists so the category popup can open
         vm.BackCommand.Execute(null);
         vm.EditCategoryPopupCommand.Execute(vm.Selected!);
         vm.NewCategoryName = "מוזיקה אישית"; vm.AddCategoryCommand.Execute(null);

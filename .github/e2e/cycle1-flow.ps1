@@ -175,6 +175,39 @@ function ShowEl($el) {
     }
   } catch { }
 }
+function OpenNewCard($wsTitle) {
+  # after צור סביבה the app returns to the main screen (agreed 29.11); open the new card to reach its details
+  $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 10 -and -not (HomeShown)) { Start-Sleep -Milliseconds 300 }
+  if (-not (HomeShown)) { return 'home not shown after create' }
+  $anchor = $null
+  for ($try = 0; $try -lt 10 -and $null -eq $anchor; $try++) {
+    $all = @((ActiveAppWindow).FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'WorkspaceTitle'))))
+    $anchor = $all | Where-Object { $_.Current.Name -eq $wsTitle } | Select-Object -First 1
+    if ($null -eq $anchor) { $anchor = $all | Where-Object { $_.Current.Name -like "*$wsTitle*" } | Select-Object -First 1 }
+    if ($null -eq $anchor) { Start-Sleep -Milliseconds 400 }
+  }
+  if ($null -eq $anchor) { return "card not found: $wsTitle" }
+  try { $anchor.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  $rc = $anchor.Current.BoundingRectangle
+  [void][W]::SetCursorPos([int]($rc.Left + 30), [int]($rc.Bottom + 60)); Start-Sleep -Milliseconds 300
+  [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+  if (-not (DetailsShown)) {
+    # the card body click can land on a design image; use the card's own 'הצגת פרטים' link, the nearest one below the title
+    $links = @((ActiveAppWindow).FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) | Where-Object { $_.Current.Name -like 'הצגת פרטים*' -and $_.Current.BoundingRectangle.Top -ge $rc.Bottom } | Sort-Object { $_.Current.BoundingRectangle.Top }
+    $lk = $links | Select-Object -First 1
+    if ($null -eq $lk) { return 'card click did not open details and no details link found' }
+    $inv = $false; $cur = $lk
+    for ($up = 0; $up -lt 5 -and -not $inv -and $null -ne $cur; $up++) {
+      try { $cur.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $inv = $true } catch { $cur = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($cur) }
+    }
+    if ($inv) { Start-Sleep -Milliseconds 900; if (DetailsShown) { return 'ok' } }
+    ShowEl $lk
+    $lr = $lk.Current.BoundingRectangle
+    [void][W]::SetCursorPos([int]($lr.Left + $lr.Width / 2), [int]($lr.Top + $lr.Height / 2)); Start-Sleep -Milliseconds 300
+    [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+  }
+  return 'ok'
+}
 function SetType($typeName) {
   $labels = @{ Link='אתר'; File='קובץ'; Folder='תיקייה'; Program='תוכנה' }
   if (-not $labels.ContainsKey($typeName)) { throw "Unknown item type: $typeName" }
@@ -228,7 +261,10 @@ try {
   Assert 'create form boxes found' ($null -ne $wsNameBox -and $null -ne $wsDescBox) ''
   SetText $wsNameBox 'E2E ws'; SetText $wsDescBox 'first workspace'
   $c = ClickBtn 'Create workspace'; Assert 'create workspace clicked' ($c -eq 'ok') $c
-  Assert 'details screen opened after create' (DetailsShown) ((Texts) -join ' | ')
+  Assert 'after create the app returns to the main screen' (HomeShown) ((Texts) -join ' | ')
+  Assert 'main screen after create is not the details screen' (-not (DetailsShown)) ''
+  Shot 'home-after-create'
+  $c = OpenNewCard 'E2E ws'; Assert 'new card opens into details' ($c -eq 'ok' -and (DetailsShown)) ("$c | " + ((Texts) -join ' | '))
   Assert 'creation date persisted' ($null -ne (StoreObj).workspaces[0].createdAt) (StoreJson)
   Assert 'empty state message in Hebrew' (WaitText 'עדיין אין אייטמים בסביבה' 10) ((Texts) -join ' | ')
   Assert 'empty state has an add-item button' ($null -ne (Btn 'הוסף אייטם')) ''
@@ -467,7 +503,8 @@ try {
   $c = ClickBtn 'Back' 900; Assert 'back to overview clicked' ($c -eq 'ok') $c
   OpenCreateScreen
   SetText (NamedEdit 'Workspace name') 'E2E empty'; $c = ClickBtn 'Create workspace' 900; Assert 'create empty workspace clicked' ($c -eq 'ok') $c
-  Assert 'empty workspace created into details with the Hebrew empty message' (WaitText 'עדיין אין אייטמים בסביבה' 15) ((Texts) -join ' | ')
+  $c = OpenNewCard 'E2E empty'; Assert 'empty workspace card opens into details' ($c -eq 'ok' -and (DetailsShown)) ("$c | " + ((Texts) -join ' | '))
+  Assert 'empty workspace details show the Hebrew empty message' (WaitText 'עדיין אין אייטמים בסביבה' 15) ((Texts) -join ' | ')
   # Empty details keep launch disabled, without opening a launch decision or changing the store.
   $emptyBeforeLaunch = StoreJson
   $emptyLaunch = Btn 'שגר'
@@ -2847,7 +2884,7 @@ public static class WinCap {
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the four-group workspace' ($c -eq 'ok') $c
   OpenCreateScreen
   SetText (NamedEdit 'Workspace name') 'E2E four groups'; $c = ClickBtn 'Create workspace' 900; Assert 'create four-group workspace clicked' ($c -eq 'ok') $c
-  Assert 'four-group workspace opened in details' (DetailsShown) ((Texts) -join ' | ')
+  $c = OpenNewCard 'E2E four groups'; Assert 'four-group workspace card opened in details' ($c -eq 'ok' -and (DetailsShown)) ("$c | " + ((Texts) -join ' | '))
   EnsureDetailsAddForm
   $targetBox4 = NamedEdit 'Item target'; $itemNameBox4 = NamedEdit 'Item name'
   Assert 'four-group add form boxes found' ($null -ne $targetBox4 -and $null -ne $itemNameBox4) ''
@@ -3094,7 +3131,8 @@ public static class WinCap {
   if (-not $gateA.ok) { Close-OwnedPickers 'create native acceptance gate incomplete'; Shot 'picker-failure'; throw "create native acceptance gate incomplete: $($gateA.failed -join ',')" }
   Shot 'create-form-picker-accepted'
   $c = ClickBtn 'Create workspace' 1200; Assert 'create with color and picker-accepted image clicked' ($c -eq 'ok') $c
-  Assert 'designed workspace opened in details' (DetailsShown) ((Texts) -join ' | ')
+  Assert 'after creating with a design the app returns to the main screen' (HomeShown) ((Texts) -join ' | ')
+  $c = OpenNewCard 'E2E designed'; Assert 'designed workspace card opened in details' ($c -eq 'ok' -and (DetailsShown)) ("$c | " + ((Texts) -join ' | '))
   $o = StoreObj
   $wsD = @($o.workspaces | Where-Object { $_.name -eq 'E2E designed' })[0]
   Assert 'store: create-time color and picker-accepted image persisted on the new workspace' ($null -ne $wsD -and $wsD.color -eq '#E6CE9A' -and $wsD.imagePath -eq $createImg) ("color=$($wsD.color) image=$($wsD.imagePath)")
@@ -3128,7 +3166,7 @@ public static class WinCap {
   $o = StoreObj
   $wsCI = @($o.workspaces | Where-Object { $_.name -eq 'E2E create items' })[0]
   Assert 'store: staged items saved with the new environment' ($null -ne $wsCI -and @($wsCI.items).Count -eq 1) ("items=$(@($wsCI.items).Count)")
-  $c = ClickBtn 'Home' 900; Assert 'home after creating with items' ($c -eq 'ok') $c
+  Assert 'home after creating with items' (HomeShown) ((Texts) -join ' | ')
   if ($env:E2E_STOP_BEFORE -eq '31') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 31. תצוגה menu captures (approved 22.11 design): menu rows, active filter chip, list template, restore to cards.
   $c = ClickBtn 'View menu' 1200; Assert 'view menu button clicked' ($c -eq 'ok') $c

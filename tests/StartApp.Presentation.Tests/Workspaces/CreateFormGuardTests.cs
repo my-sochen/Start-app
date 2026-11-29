@@ -56,7 +56,7 @@ public class CreateFormGuardTests
     [Fact] public void Add_item_from_the_card_menu_opens_isolated_session_without_details()
     {
         using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.BackCommand.Execute(null); Assert.True(vm.InOverview);
         bool focused = false; vm.FocusAddRequested += () => focused = true;
         var w = vm.Workspaces.Single();

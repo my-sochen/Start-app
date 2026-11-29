@@ -155,7 +155,7 @@ public class ViewOptionsTests
     {
         var vm = Seed(out _);
         Assert.Equal("מוצגת 3 מתוך 3", vm.FilteredCountText);
-        vm.NewName = "חדש"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "חדש"; vm.CreateAndOpenDetails();
         Assert.Equal("מוצגת 4 מתוך 4", vm.FilteredCountText);
     }
 

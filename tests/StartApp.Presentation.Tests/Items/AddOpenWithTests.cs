@@ -10,7 +10,7 @@ public class AddOpenWithTests
     private static MainViewModel Vm(JsonStore repo)
     {
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         return vm;
     }
     private const string Exe = @"C:\Apps\viewer.exe";
