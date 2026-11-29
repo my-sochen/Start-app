@@ -85,15 +85,6 @@ public class MainViewModelTests
         vm.NewTarget = "C:\\docs\\other.docx"; vm.AddItemCommand.Execute(null);
         Assert.Equal("other.docx", vm.Items[1].Name); Assert.Null(repo.Load().Workspaces.Single().Items[1].Name);
     }
-    [Fact] public void Open_empty_workspace_shows_the_empty_workspace_state_and_opens_nothing()
-    {
-        var p = Tmp(); using var repo = new JsonStore(p);
-        var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "empty"; vm.CreateWorkspaceCommand.Execute(null);
-        vm.OpenWorkspaceCommand.Execute(null);
-        Assert.True(vm.EmptyWorkspaceOpen); Assert.Equal("", vm.Status);
-        vm.CloseEmptyWorkspaceCommand.Execute(null); Assert.False(vm.EmptyWorkspaceOpen);
-    }
     [Fact] public void New_workspace_has_the_default_category()
     {
         var p = Tmp(); using var repo = new JsonStore(p);

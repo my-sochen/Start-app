@@ -117,8 +117,6 @@ public class FeatureCommandOwnershipTests
             "AddItemCommand",
             "ConfirmDuplicateCommand",
             "CancelDuplicateCommand",
-            "CloseEmptyWorkspaceCommand",
-            "GoToDetailsCommand",
             "OpenWorkspaceCommand",
             "ConfirmOpenAnywayCommand",
             "CancelOpenCommand"

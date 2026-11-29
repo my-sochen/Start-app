@@ -49,7 +49,6 @@ public sealed partial class MainViewModel : ObservableBase
     public ICommand CloseUnsavedCommand { get; }
     public event Action? FocusAddRequested;
     /// <summary>The empty-workspace dialog's button that leads to the details screen (to add items).</summary>
-    public ICommand GoToDetailsCommand { get; }
     public event Action<string>? CopyAddressRequested;
     public event Action? PickImageRequested;
     public event Action? PickCreateImageRequested;
@@ -63,9 +62,6 @@ public sealed partial class MainViewModel : ObservableBase
     public string DuplicateMessage { get => _manualAdd.DuplicateMessage; private set { if (_manualAdd.DuplicateMessage != value) { _manualAdd.DuplicateMessage = value; Raise(nameof(DuplicateMessage)); } } }
 
     /// <summary>Set instead of opening when the workspace has no items (the spec's דיאלוג סביבת עבודה ריקה).</summary>
-    public bool EmptyWorkspaceOpen { get => _emptyOpen; private set { Set(ref _emptyOpen, value); RaiseCommands(); } }
-    private bool _emptyOpen;
-    public ICommand CloseEmptyWorkspaceCommand { get; }
     /// <summary>The shared unsaved-changes exit dialog (דיאלוג יציאה עם שינויים שלא נשמרו).</summary>
     private readonly UnsavedExitSession _unsavedExit = new();
     public bool UnsavedOpen { get => _unsavedExit.IsOpen; private set { if (_unsavedExit.IsOpen != value) { _unsavedExit.IsOpen = value; Raise(nameof(UnsavedOpen)); } RaiseCommands(); } }
@@ -149,14 +145,12 @@ public sealed partial class MainViewModel : ObservableBase
         InitCategoryEditCommands();
         InitRemoveItemCommand();
         InitManualAddCommands();
-        CloseEmptyWorkspaceCommand = Cmd(_ => EmptyWorkspaceOpen = false, _ => _emptyOpen);
-        GoToDetailsCommand = Cmd(_ => { EmptyWorkspaceOpen = false; if (Selected != null) { LoadDetails(); InDetails = true; } }, _ => _emptyOpen && Selected != null);
         InitWorkspaceOpeningCommands();
         Reload();
     }
 
 
-    public Workspace? Selected { get => _selected; set { ClearPending(); ClearDup(); EmptyWorkspaceOpen = false; if (!ItemEditDirty) ItemEditOpen = false; if (!AddressEditDirty) AddressEditOpen = false; OpenWithOpen = false; Set(ref _selected, value); Raise(nameof(SelectedIsDefault)); Raise(nameof(DefaultToggleLabel)); Raise(nameof(EditingItemInstanceId)); if (InDetails && !DetailsDirty) LoadDetails(); RefreshItems(); Raise(nameof(ShowEmptyItemsMessage)); Raise(nameof(CreatedAtText)); RaiseCommands(); } }
+    public Workspace? Selected { get => _selected; set { ClearPending(); ClearDup(); if (!ItemEditDirty) ItemEditOpen = false; if (!AddressEditDirty) AddressEditOpen = false; OpenWithOpen = false; Set(ref _selected, value); Raise(nameof(SelectedIsDefault)); Raise(nameof(DefaultToggleLabel)); Raise(nameof(EditingItemInstanceId)); if (InDetails && !DetailsDirty) LoadDetails(); RefreshItems(); Raise(nameof(ShowEmptyItemsMessage)); Raise(nameof(CreatedAtText)); RaiseCommands(); } }
     // An ordinary refresh (Apply -> Show re-selects the same workspace) must not silently drop an open
     // unsaved item/address edit (PR19 review: edits disappeared on unrelated mutations). A dirty form stays
     // open with its fields. Safety does not rest on the selection staying put: saves validate the
@@ -263,7 +257,7 @@ public sealed partial class MainViewModel : ObservableBase
     }
     private void OpenDetails(Workspace w)
     {
-        ClearPending(); ClearDup(); EmptyWorkspaceOpen = false;
+        ClearPending(); ClearDup();
         // Resolve an open inline edit before switching workspace: a dirty one blocks the navigation with a
         // clear status (its edits stay bound to the workspace they started in - PR19 review); clean ones close.
         if (ItemEditDirty || AddressEditDirty) { Status = "Save or cancel the open item edit before switching workspaces"; return; }
@@ -280,7 +274,7 @@ public sealed partial class MainViewModel : ObservableBase
     }
     private void Back()
     {
-        ClearPending(); ClearDup(); EmptyWorkspaceOpen = false;
+        ClearPending(); ClearDup();
         if (DetailsDirty) { MarkUnsavedHost(false, false, false); _unsavedExit.Continuation = () => { ItemEditOpen = false; AddressEditOpen = false; InDetails = false; }; UnsavedOpen = true; return; }
         if (ItemEditDirty) { MarkUnsavedHost(false, true, false); _unsavedExit.Continuation = () => { ItemEditOpen = false; AddressEditOpen = false; InDetails = false; }; UnsavedOpen = true; return; }
         if (AddressEditDirty) { MarkUnsavedHost(false, false, true); _unsavedExit.Continuation = () => { AddressEditOpen = false; InDetails = false; }; UnsavedOpen = true; return; }

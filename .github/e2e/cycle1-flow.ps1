@@ -382,7 +382,7 @@ try {
   $c = ClickBtn 'Close last opening results' 500; Assert 'results closed explicitly' ($c -eq 'ok') $c
   Assert 'last opened recorded after a real open' ((StoreJson) -match 'lastOpenedAt') (StoreJson)
   if ($env:E2E_STOP_BEFORE -eq '7') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
-  # 7. empty workspace: open shows the dialog, go-to-details button leads to details
+  # 7. empty workspace: created into details, launch disabled, no dialog
   $c = ClickBtn 'Back' 900; Assert 'back to overview clicked' ($c -eq 'ok') $c
   OpenCreateScreen
   SetText (NamedEdit 'Workspace name') 'E2E empty'; $c = ClickBtn 'Create workspace' 900; Assert 'create empty workspace clicked' ($c -eq 'ok') $c

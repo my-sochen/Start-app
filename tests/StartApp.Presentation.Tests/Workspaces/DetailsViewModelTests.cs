@@ -86,17 +86,6 @@ public class DetailsViewModelTests
         vm.ExitWithoutSavingCommand.Execute(null);
         Assert.True(approved);
     }
-    [Fact] public void Empty_workspace_open_from_overview_shows_the_dialog_and_the_button_leads_to_details()
-    {
-        using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "e"; vm.CreateWorkspaceCommand.Execute(null);
-        vm.BackCommand.Execute(null); Assert.True(vm.InOverview);
-        vm.OpenWorkspaceForCommand.Execute(vm.Workspaces.Single());
-        Assert.True(vm.EmptyWorkspaceOpen); Assert.Equal("סביבת עבודה ריקה", MainViewModel.EmptyWorkspaceTitle);
-        Assert.True(vm.InOverview); // the dialog did not navigate by itself
-        vm.GoToDetailsCommand.Execute(null);
-        Assert.False(vm.EmptyWorkspaceOpen); Assert.True(vm.InDetails); Assert.True(vm.ShowEmptyItemsMessage);
-    }
     [Fact] public void Adding_the_first_item_hides_the_empty_state_message()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);

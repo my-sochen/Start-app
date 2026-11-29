@@ -60,7 +60,7 @@ public sealed partial class MainViewModel
     private void Open()
     {
         ClearPending();
-        if (Selected!.Items.Count == 0) { EmptyWorkspaceOpen = true; return; }
+        if (Selected!.Items.Count == 0) return; // empty workspaces cannot be launched: the launch buttons are disabled, no dialog
         _opening.WorkspaceId = Selected.Id; _opening.SingleItem = false;
         OpeningChoices.Clear();
         foreach (var m in Selected.Items)

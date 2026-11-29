@@ -383,20 +383,6 @@
             </local:DialogFrame>
         </Grid>
 
-        <!-- ============ empty-workspace dialog (דיאלוג סביבת עבודה ריקה) ============ -->
-        <Grid Grid.RowSpan="3" Visibility="{Binding EmptyWorkspaceOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <local:DialogFrame MinWidth="300">
-                <StackPanel>
-                    <TextBlock Text="סביבת עבודה ריקה" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6"/>
-                    <TextBlock Text="This workspace has no items yet." TextWrapping="Wrap" Margin="0,0,0,10"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="עבור לפרטי הסביבה" Command="{Binding GoToDetailsCommand}" Style="{StaticResource CompactActionButton}"/>
-                        <Button Content="Close" Command="{Binding CloseEmptyWorkspaceCommand}" Style="{StaticResource CompactActionButton}" Margin="8,0,0,0"/>
-                    </StackPanel>
-                </StackPanel>
-            </local:DialogFrame>
-        </Grid>
-
         <!-- ============ default-env replace confirm (דיאלוג אישור החלפת ברירת מחדל, approved mock home-default-confirm 22.11):
              overlay #17243C44, white card radius 7, shadow 0 18px 80px #18243D30, width 560. Cancel/✕/outside change nothing. ============ -->
         <Border x:Name="DefaultPickerShade" Grid.RowSpan="3" Panel.ZIndex="39" Background="#4417243C" Visibility="Collapsed"/>
