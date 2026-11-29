@@ -414,6 +414,8 @@ try {
     $dr = $disabledLaunch.Current.BoundingRectangle
     [void][W]::SetCursorPos([int]($dr.Left + $dr.Width / 2), [int]($dr.Top + $dr.Height / 2)); Start-Sleep -Milliseconds 300
     [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+    Info 'card-click diag' ((Get-Content (Join-Path $env:TEMP 'cardclick-diag.txt') -ErrorAction SilentlyContinue) -join ' ## ')
+    Info 'disabled launch rect' "$($dr.Left),$($dr.Top),$($dr.Width),$($dr.Height)"
     Assert 'clicking the disabled שגר does not open details' (HomeShown) ((Texts) -join ' | ')
   } else { Assert 'disabled שגר found on the empty card' $false ((Texts) -join ' | ') }
   Shot 'card-click-overview'

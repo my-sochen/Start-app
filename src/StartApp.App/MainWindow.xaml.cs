@@ -144,6 +144,7 @@ public partial class MainWindow : Window
     private void Card_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: StartApp.Core.Workspace workspace } card || _hooked is not { } vm) return;
+        try { var chain = new System.Text.StringBuilder(); for (var d = e.OriginalSource as DependencyObject; d is not null && chain.Length < 600; d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d)) chain.Append(d.GetType().Name).Append('>'); System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cardclick-diag.txt"), chain + "\n"); } catch { }
         for (var node = e.OriginalSource as DependencyObject; node is not null && !ReferenceEquals(node, card); node = node is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
             if (node is System.Windows.Controls.Primitives.ButtonBase) return;
         if (!vm.OpenDetailsCommand.CanExecute(workspace)) return;
