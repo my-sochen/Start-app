@@ -254,6 +254,97 @@ try {
   if (-not $insideScreen) { throw 'test app does not fit runner screen' }
 
   Info 'main window handle captured for owner-aware dialog discovery' ("mainHwnd=0x{0:X}" -f $script:mainHwnd.ToInt64())
+  if ($env:E2E_STOP_BEFORE -eq 'docs') {
+    $docs = Join-Path $env:USERPROFILE 'Documents'; New-Item -ItemType Directory -Force $docs | Out-Null
+    $notes = Join-Path $docs 'notes.txt'; Set-Content $notes 'notes'; $oldRep = Join-Path $docs 'old-report.txt'
+    function DStep($n, [scriptblock]$b) { try { & $b } catch { "docs step $n failed: $_" | Tee-Object -Append diag/errors.txt } }
+    function DHome() {
+      for ($i = 0; $i -lt 3 -and -not (HomeShown); $i++) {
+        [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+        if (Btn 'צא בלי לשמור') { [void](ClickBtn 'צא בלי לשמור' 800) }
+        if (-not (HomeShown)) { [void](ClickBtn 'Back' 900) }
+        if (Btn 'צא בלי לשמור') { [void](ClickBtn 'צא בלי לשמור' 800) }
+      }
+    }
+    function DCreate($name, $desc) { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $name; SetText (NamedEdit 'Workspace description') $desc; [void](ClickBtn 'Create workspace' 900); [void](WaitText 'Workspace' 1); DHome }
+    function DAdd($type, $target, $name) { [void](SetType $type); SetText (NamedEdit 'Item target') $target; if ($name) { SetText (NamedEdit 'Item name') $name }; [void](ClickBtn 'Add item' 600) }
+    DStep 'create-screen' {
+      OpenCreateScreen
+      SetText (NamedEdit 'Workspace name') 'לימודים'; SetText (NamedEdit 'Workspace description') 'חומרי לימוד וקישורים'
+      EnsureDetailsAddForm
+      DAdd 'Link' 'https://www.wikipedia.org/' 'ויקיפדיה'
+      DAdd 'File' $notes 'הערות'
+      Start-Sleep -Milliseconds 600
+      Shot 'doc-create-screen'
+      [void](ClickBtn 'Create workspace' 900); DHome
+    }
+    DStep 'ws2' { DCreate 'משימות יומיות' 'הקבצים של היום' }
+    DStep 'ws3' { DCreate 'משפחה' 'תמונות ומסמכים משפחתיים' }
+    DStep 'ws4' { DCreate 'סביבת דוגמה' 'ארבע קבוצות של אייטמים' }
+    DStep 'main' { DHome; Start-Sleep -Milliseconds 600; Shot 'doc-main' }
+    DStep 'help' { [void](ClickBtn 'Help menu' 700); Shot 'doc-help-menu'; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500 }
+    DStep 'envpicker' {
+      $o = Btn 'Options menu'; [void](InvokeEl $o 'options'); Start-Sleep -Milliseconds 400
+      $m = MenuItemByName 'הגדר סביבה כברירת מחדל'; [void](InvokeEl $m 'env picker entry'); Start-Sleep -Milliseconds 1200
+      Shot 'doc-env-picker'
+      [void](ClickBtn 'Close default workspace picker' 600); Start-Sleep -Milliseconds 400
+    }
+    DStep 'card-menu' {
+      DHome
+      [void](ClickBtn 'Workspace actions' 900); MenuInsideWindow 'card actions menu'
+      $names = @($A::RootElement.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::MenuItem))) | ForEach-Object { $_.Current.Name })
+      Info 'card menu items' ($names -join ' | ')
+      Shot 'doc-card-menu'
+      [void](InvokeEl (MenuItemByName 'מחק סביבה') 'delete entry'); Start-Sleep -Milliseconds 900
+      Shot 'doc-delete-confirm'
+      [void](ClickBtn 'Cancel delete workspace button' 700)
+    }
+    DStep 'design' {
+      DHome
+      [void](ClickBtn 'Workspace actions' 900); [void](InvokeEl (MenuItemByName 'עצב כרטיס') 'design entry'); [void](WaitText 'תמונת רקע' 10); Start-Sleep -Milliseconds 600
+      Shot 'doc-design-popup'
+      $adv = Btn 'Advanced color selection'; if ($adv) { [void](InvokeEl $adv 'advanced color'); Start-Sleep -Milliseconds 900; Shot 'doc-design-spectrum' }
+      [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
+      if (Btn 'Close card design') { [void](ClickBtn 'Close card design' 500) }
+    }
+    DStep 'empty-details' {
+      DHome; [void](OpenNewCard 'משפחה'); EnsureDetailsAddForm; [void](SetType 'File'); Start-Sleep -Milliseconds 400
+      $owCombo = NamedCombo 'Item open with'
+      try { $tc = NamedCombo 'Item type'; $tc.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+      try { $owCombo.SetFocus() } catch { }; ShowEl $owCombo; Start-Sleep -Milliseconds 700
+      Shot 'doc-details-empty'
+    }
+    DStep 'daily' {
+      DHome; [void](OpenNewCard 'משימות יומיות'); EnsureDetailsAddForm
+      DAdd 'File' $notes 'רשימת משימות'; DAdd 'File' $oldRep 'דוח ישן'
+      Start-Sleep -Milliseconds 600
+      SetText (NamedEdit 'Workspace description') 'הקבצים של היום (עודכן)'
+      [void](ClickBtn 'Back' 800); [void](WaitText 'יש שינויים שלא נשמרו' 10); Shot 'doc-unsaved'
+      [void](ClickBtn 'שמור וצא' 900); DHome
+    }
+    DStep 'decision' {
+      DHome; [void](OpenNewCard 'משימות יומיות')
+      [void](ClickBtn 'שגר' 800); [void](WaitText 'מה לפתוח בסביבה' 10); Start-Sleep -Milliseconds 500
+      Shot 'doc-decision-panel'
+      [void](ClickBtn 'Confirm opening selection' 900); [void](WaitText 'לא נמצא' 25); Start-Sleep -Milliseconds 800
+      Shot 'doc-decision-validation'
+      if (Btn 'Last opening results') { [void](ClickBtn 'Last opening results' 1000); [void](WaitText 'לא נמצא בכתובת השמורה' 20); Shot 'doc-decision-results'; [void](ClickBtn 'Close last opening results' 500) }
+      DHome
+    }
+    DStep 'address' {
+      DHome; [void](OpenNewCard 'לימודים')
+      [void](ClickBtn 'Item actions' 900); [void](InvokeEl (AnyByName 'עריכת כתובת') 'address entry'); Start-Sleep -Milliseconds 900
+      $ab = NamedEdit 'Full address'; SetText $ab 'https://www.wikipedia.org/wiki/Main_Page'; Start-Sleep -Milliseconds 600
+      Shot 'doc-address-popup'
+      [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500; DHome
+    }
+    DStep 'four' {
+      DHome; [void](OpenNewCard 'סביבת דוגמה'); EnsureDetailsAddForm
+      DAdd 'Link' 'https://www.wikipedia.org/' 'ויקיפדיה'; DAdd 'Folder' $docs 'מסמכים'; DAdd 'File' $notes 'הערות'; DAdd 'Program' 'C:\Windows\notepad.exe' 'פנקס רשימות'
+      Start-Sleep -Milliseconds 900; Shot 'doc-four-groups'
+    }
+    Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return
+  }
   # 1. overview: create form + create -> details screen opens (spec: אחרי היצירה נפתחים פרטי סביבה)
   Assert 'overview shown at startup' (HomeShown) ((Texts) -join ' | ')
   OpenCreateScreen

@@ -677,7 +677,7 @@ try {
   Assert 'app window fully inside the virtual screen' ($wr0.Left -ge $vsB.Left -and $wr0.Top -ge $vsB.Top -and $wr0.Right -le $vsB.Right -and $wr0.Bottom -le $vsB.Bottom) ("window=$([int]$wr0.Left),$([int]$wr0.Top)-$([int]$wr0.Right),$([int]$wr0.Bottom) screen=$($vsB.Left),$($vsB.Top)-$($vsB.Right),$($vsB.Bottom)")
   Assert 'overview shown' ($null -ne (Btn 'New workspace button')) ((Texts) -join ' | ')
   Assert 'capture button is on the overview page' ($null -ne (Btn 'Capture')) ''
-  foreach ($n in 'Cap A', 'Cap B') { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $n; $c = ClickBtn 'Create workspace' 900; Assert "create $n" ($c -eq 'ok') $c; $c = ClickBtn 'Back' 900; Assert "back after $n" ($c -eq 'ok') $c }
+  foreach ($n in 'לימודים א', 'לימודים ב') { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $n; $c = ClickBtn 'Create workspace' 900; Assert "create $n" ($c -eq 'ok') $c; $c = ClickBtn 'Back' 900; Assert "back after $n" ($c -eq 'ok') $c }
 
   # 1. dropdown -> new workspace: real scan, all rows ticked, read-only list
   $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> סביבה חדשה' ($c -eq 'ok') $c
@@ -760,7 +760,7 @@ try {
   if ($npRow) { [void](ToggleEl $npRow 'notepad row'); Start-Sleep -Milliseconds 400 }
   Assert 'unticking works' ($npRow -and -not (IsOn $npRow)) ''
   Assert 'create button needs a name' (-not (Btn 'Create workspace from capture').Current.IsEnabled) ''
-  SetText (NamedEdit 'Capture workspace name') 'From capture'
+  SetText (NamedEdit 'Capture workspace name') 'מהלכידה'
   $capCardImg = "$PWD\diag\cap-create-card.png"
   $cb2 = New-Object System.Drawing.Bitmap 40, 40; $cg2 = [System.Drawing.Graphics]::FromImage($cb2); $cg2.Clear([System.Drawing.Color]::FromArgb(30, 140, 70)); $cg2.Dispose(); $cb2.Save($capCardImg, [System.Drawing.Imaging.ImageFormat]::Png); $cb2.Dispose()
   $capPalAnchor = CapPalette; Assert 'capture palette anchor uniquely found for the swatch click' ($null -ne $capPalAnchor) 'missing or ambiguous Capture palette list - window-wide hex lookup refused'
@@ -780,14 +780,14 @@ try {
   $openedCap = $false; for ($t = 0; $t -lt 20 -and -not $openedCap; $t++) { Start-Sleep -Milliseconds 200; if (@(FindPickers).Count -ge 1) { $openedCap = $true } }
   Assert 'native picker opened from the capture form' $openedCap (AppWindowDump)
   Close-OwnedPickers 'capture-image picker cancelled from an empty path'
-  Assert 'capture cancel from an empty path sets nothing and keeps the typed values' ((ValOf (NamedEdit 'Capture card image path')) -eq '' -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'From capture' -and (ReadWorkspaceColor) -eq '#8BAA9D') ("image='$(ValOf (NamedEdit 'Capture card image path'))' name='$(ValOf (NamedEdit 'Capture workspace name'))' color='$(ReadWorkspaceColor)'")
+  Assert 'capture cancel from an empty path sets nothing and keeps the typed values' ((ValOf (NamedEdit 'Capture card image path')) -eq '' -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'מהלכידה' -and (ReadWorkspaceColor) -eq '#8BAA9D') ("image='$(ValOf (NamedEdit 'Capture card image path'))' name='$(ValOf (NamedEdit 'Capture workspace name'))' color='$(ReadWorkspaceColor)'")
   SetText (NamedEdit 'Capture card image path') $capCardImg
   Assert 'capture typed image path shown' ((ValOf (NamedEdit 'Capture card image path')) -eq $capCardImg) ''
   [void](InvokeEl (Btn 'Upload capture image') 'upload capture image (preserve cancel flow)')
   $openedCap2 = $false; for ($t = 0; $t -lt 20 -and -not $openedCap2; $t++) { Start-Sleep -Milliseconds 200; if (@(FindPickers).Count -ge 1) { $openedCap2 = $true } }
   Assert 'native picker reopened from the capture form with a typed path present' $openedCap2 (AppWindowDump)
   Close-OwnedPickers 'capture-image picker cancelled over a typed path'
-  Assert 'capture cancel preserves the typed image path (cancel never clears existing text)' ((ValOf (NamedEdit 'Capture card image path')) -eq $capCardImg -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'From capture') (ValOf (NamedEdit 'Capture card image path'))
+  Assert 'capture cancel preserves the typed image path (cancel never clears existing text)' ((ValOf (NamedEdit 'Capture card image path')) -eq $capCardImg -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'מהלכידה') (ValOf (NamedEdit 'Capture card image path'))
   Shot 'new-form-design-ready'
   # bounded minimum-window evidence (declared MinWidth=720/MinHeight=400): resize to the minimum, one shot of the
   # filled capture form, restore the previous size immediately
@@ -848,7 +848,7 @@ try {
   Assert 'store holds the captured folder' ($sj.Contains('capfolder')) $sj
   Assert 'store does NOT hold the unticked Notepad program' (-not $sj.ToLower().Contains('notepad.exe')) $sj
   $o = StoreObj
-  $wsCap = @($o.workspaces | Where-Object { $_.name -eq 'From capture' })[0]
+  $wsCap = @($o.workspaces | Where-Object { $_.name -eq 'מהלכידה' })[0]
   Assert 'create-time design from the capture form persisted (color + image)' ($null -ne $wsCap -and $wsCap.color -eq '#8BAA9D' -and $wsCap.imagePath -eq $capCardImg) ("color=$($wsCap.color) image=$($wsCap.imagePath)")
   # SiteFromAddressText returns the scheme-prefixed host exactly as read (no forced trailing slash): accept the two
   # exact forms, never a wildcard; the membership null-check and the launch check are the assertion.
@@ -875,11 +875,11 @@ try {
   Info 'scanning state observed (existing)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
   Assert 'existing-mode scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
   Assert 'existing mode: rows start unticked' ((TickedScanCount) -eq 0 -and (ScanRowCountDeep) -gt 0) ''
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
   Shot 'pick-workspace-search'
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B' ($c -eq 'ok') $c
-  Assert 'side by side: target workspace named' ((CaptureTargetText) -eq 'Cap B') (CaptureTargetText)
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב' ($c -eq 'ok') $c
+  Assert 'side by side: target workspace named' ((CaptureTargetText) -eq 'לימודים ב') (CaptureTargetText)
   Assert 'add-all button has current Hebrew label when nothing is ticked' (CaptureAddLabelMatches 0) ''
   $folderRow = CheckByLike '*capfolder*'; [void](ToggleEl $folderRow 'folder row'); Start-Sleep -Milliseconds 500
   Assert 'add-one button has current Hebrew label' (CaptureAddLabelMatches 1) ''
@@ -958,11 +958,11 @@ try {
   Assert 'tick state restored for the duplicate flow: only the saved folder ticked' ((TickedScanCount) -eq 1) ((CheckNames) -join ' | ')
 
   $c = ClickBtn 'Capture save' 1200; Assert 'save clicked' ($c -eq 'ok') $c
-  # Require the exact saved instance in Cap B, not unrelated strings anywhere in the store.
+  # Require the exact saved instance in לימודים ב, not unrelated strings anywhere in the store.
   # Assert and detail use the SAME accepted (or last failed) observation, with no second read.
   $savedObservation = Wait-CaptureTextObservation -Read { StoreJson } -Accept {
     param($json)
-    Test-CaptureSavedInstance $json 'Cap B' $capdir 'my capture folder' 'added from capture' ''
+    Test-CaptureSavedInstance $json 'לימודים ב' $capdir 'my capture folder' 'added from capture' ''
   }
   Assert 'after Save exact folder name and description persist without an opener' $savedObservation.Matched ("attempts=$($savedObservation.Attempts) elapsedMs=$($savedObservation.ElapsedMilliseconds) readError=$($savedObservation.ReadErrorType) snapshot=$($savedObservation.Value)")
   Assert 'after Save the capture list stays open' ((Checks).Count -gt 0 -and $null -ne (Btn 'Capture save')) ''
@@ -1014,9 +1014,9 @@ try {
   Assert 'the discarded duplicate was not saved (only the first save exists)' (([regex]::Matches((StoreJson), 'my capture folder')).Count -eq 1) (StoreJson)
 
   # 4a. שמור וצא: the unsaved guard's save path persists the staged row and returns to the search
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for save-and-exit' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב for save-and-exit' ($c -eq 'ok') $c
   while ($cbx = FirstTickedScanRow) { [void](ToggleEl $cbx 'untick all before save-and-exit'); Start-Sleep -Milliseconds 200 }
   Assert 'nothing ticked before save-and-exit (tick state does not leak between sections)' ((TickedScanCount) -eq 0) ((CheckNames) -join ' | ')
   $npTick = CheckByLike '*Notepad*'; [void](ToggleEl $npTick 'notepad tick for save-and-exit'); Start-Sleep -Milliseconds 400
@@ -1028,14 +1028,14 @@ try {
   Assert 'save-and-exit returns to the workspace search' ($null -ne (NamedEdit 'Capture workspace search')) ((Texts) -join ' | ')
   $o = StoreObj
   $npId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -like '*notepad.exe' } | Select-Object -First 1).id
-  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
-  Assert 'save-and-exit persisted the staged row to Cap B' (@($wsB.items | Where-Object { $_.itemId -eq $npId }).Count -eq 1) (StoreJson)
+  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
+  Assert 'save-and-exit persisted the staged row to לימודים ב' (@($wsB.items | Where-Object { $_.itemId -eq $npId }).Count -eq 1) (StoreJson)
   Shot 'save-and-exit-back-at-search'
 
   # 4b. הוסף הכל for real: non-duplicates stage at once, ALL duplicates gather in ONE grouped dialog, nothing saved before the choice
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for add-all' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב for add-all' ($c -eq 'ok') $c
   while ($cbx = FirstTickedScanRow) { [void](ToggleEl $cbx 'untick before add-all'); Start-Sleep -Milliseconds 200 }
   Assert 'nothing ticked before add-all' ((TickedScanCount) -eq 0) ((CheckNames) -join ' | ')
   $storeBeforeAll = StoreJson
@@ -1066,41 +1066,41 @@ try {
   $c = ClickBtn 'Capture save' 1500; Assert 'save the selective add' ($c -eq 'ok') $c
   Assert 'the selective save saved exactly one row' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
   $o = StoreObj
-  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
+  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
   $capItemId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -like '*capfolder*' } | Select-Object -First 1).id
   $bFolderNames = @($wsB.items | Where-Object { $_.itemId -eq $capItemId } | ForEach-Object { $_.name })
   Assert 'the approved duplicate saved as an independent second instance (own name, first untouched)' ($bFolderNames.Count -eq 2 -and $bFolderNames -contains 'my capture folder' -and $bFolderNames -contains 'capfolder second') ($bFolderNames -join ' | ')
-  Assert 'Cap B holds exactly the folder twice plus Notepad (no extra rows saved)' (@($wsB.items).Count -eq 3) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
+  Assert 'לימודים ב holds exactly the folder twice plus Notepad (no extra rows saved)' (@($wsB.items).Count -eq 3) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
 
   # 4c. between workspaces: no false warning when the address lives only elsewhere, both keep it, list identical across switches, exit-without-save keeps every save, re-add gets capture defaults
   $c = ClickBtn 'Capture back' 1000; Assert 'back to search after the selective save' ($c -eq 'ok' -and $null -ne (NamedEdit 'Capture workspace search')) $c
-  SetText (NamedEdit 'Capture workspace search') 'Cap A'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים א'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap A' 1000; Assert 'picked Cap A' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים א' 1000; Assert 'picked לימודים א' ($c -eq 'ok') $c
   $namesBeforeSwitch = @(ScanRowsDeep)
-  DragRowToStage '*capfolder*' 'folder row into Cap A'
+  DragRowToStage '*capfolder*' 'folder row into לימודים א'
   Assert 'no false duplicate warning when the address exists only in another workspace' (-not (WaitText 'כבר קיים בסביבה' 2)) ((Texts) -join ' | ')
   Shot '4c-after-drag-cap-a'
-  Assert 'the dragged folder staged in Cap A with the capture default name' ((@(StagedNames) -join '|') -eq 'capfolder') ((StagedNames) -join ' | ')
-  $c = ClickBtn 'Capture save' 1200; Assert 'saved into Cap A' ($c -eq 'ok') $c
+  Assert 'the dragged folder staged in לימודים א with the capture default name' ((@(StagedNames) -join '|') -eq 'capfolder') ((StagedNames) -join ' | ')
+  $c = ClickBtn 'Capture save' 1200; Assert 'saved into לימודים א' ($c -eq 'ok') $c
   $o = StoreObj
   $capItemId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -like '*capfolder*' } | Select-Object -First 1).id
-  $wsA = @($o.workspaces | Where-Object { $_.name -eq 'Cap A' })[0]
-  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
+  $wsA = @($o.workspaces | Where-Object { $_.name -eq 'לימודים א' })[0]
+  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
   Assert 'both workspaces now hold the captured folder as separate instances' ((@($wsA.items | Where-Object { $_.itemId -eq $capItemId })).Count -eq 1 -and (@($wsB.items | Where-Object { $_.itemId -eq $capItemId })).Count -eq 2) (StoreJson)
   $storeBeforeDiscard = StoreJson
   $npTick2 = CheckByLike '*Notepad*'; [void](ToggleEl $npTick2 'notepad tick for the discard test'); Start-Sleep -Milliseconds 400
-  $c = ClickBtn 'Add selected capture items' 900; Assert 'notepad staged in Cap A for the discard test' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'notepad staged in לימודים א for the discard test' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
   $c = ClickBtn 'Capture back' 1000; Assert 'back with the staged notepad' ($c -eq 'ok') $c
-  $c = ClickBtn 'צא בלי לשמור' 1000; Assert 'exit without saving from Cap A' ($c -eq 'ok') $c
+  $c = ClickBtn 'צא בלי לשמור' 1000; Assert 'exit without saving from לימודים א' ($c -eq 'ok') $c
   Assert 'exit without saving changed nothing: every earlier save in both workspaces intact' ((StoreJson) -eq $storeBeforeDiscard) (StoreJson)
   $npUntick = CheckByLike '*Notepad*'; if ($npUntick -and (IsOn $npUntick)) { [void](ToggleEl $npUntick 'notepad untick after discard'); Start-Sleep -Milliseconds 300 }
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B again' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב again' ($c -eq 'ok') $c
   Assert 'the capture list is identical after switching workspaces' ((@(ScanRowsDeep) -join '|') -eq ($namesBeforeSwitch -join '|')) ((CheckNames) -join ' | ')
   $folderTick = CheckByLike '*capfolder*'; [void](ToggleEl $folderTick 'folder tick for re-add'); Start-Sleep -Milliseconds 400
-  $c = ClickBtn 'Add selected capture items' 900; Assert 're-add the folder to Cap B' ($c -eq 'ok') $c
+  $c = ClickBtn 'Add selected capture items' 900; Assert 're-add the folder to לימודים ב' ($c -eq 'ok') $c
   Assert 'duplicate dialog for the re-add' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
   $dupR = CheckByLike 'הוסף שוב: capfolder*'; [void](ToggleEl $dupR 'tick the re-add duplicate'); Start-Sleep -Milliseconds 300
   $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add the re-add duplicate' ($c -eq 'ok') $c
@@ -1122,7 +1122,7 @@ try {
   Start-Sleep -Seconds 4
   Assert 'edge relaunched with three tabs for the details rescan' ($null -ne (Get-Process msedge -ErrorAction SilentlyContinue)) ''
   # entry from the workspace details screen
-  $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details' ($c -eq 'ok') $c
+  $c = ClickBtn 'לימודים א' 1000; Assert 'open לימודים א details' ($c -eq 'ok') $c
   Assert 'details screen shown' (DetailsShown 10) ''
   $c = ClickBtn 'Add from open items' 1500; Assert 'add-from-open clicked' ($c -eq 'ok') $c
   Assert 'goes straight to side by side for the current workspace' ((CaptureShown 10) -and $null -ne (Btn 'Capture save')) ((Texts) -join ' | ')
@@ -1130,7 +1130,7 @@ try {
   while ($swS.Elapsed.TotalMilliseconds -lt 2000) { if (@(Texts) | Where-Object { $_ -like '*סורק*' }) { $script:sawScanning = $true; break }; Start-Sleep -Milliseconds 200 }
   Info 'scanning state observed (details entry)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
   Assert 'rescan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-  Assert 'target workspace is Cap A' ((CaptureTargetText) -eq 'Cap A') (CaptureTargetText)
+  Assert 'target workspace is לימודים א' ((CaptureTargetText) -eq 'לימודים א') (CaptureTargetText)
   $names2 = CheckNames; Info 'detected rows (after closing Notepad)' ($names2 -join ' | ')
   Assert 'REAL rescan: the closed Notepad is gone from the new scan' ($null -eq (CheckByLike '*Notepad*')) ($names2 -join ' | ')
   Assert 'REAL rescan: the Explorer folder is still listed' ($null -ne (CheckByLike '*capfolder*')) ($names2 -join ' | ')
@@ -1146,9 +1146,9 @@ try {
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> existing (deep staging)' ($c -eq 'ok') $c
   Assert 'capture screen shown (deep staging)' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Assert 'deep staging scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for deep staging' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב for deep staging' ($c -eq 'ok') $c
   $storeBeforeDeep = StoreJson
   $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all clicked (deep staging)' ($c -eq 'ok') $c
   Assert 'deep staging: duplicate dialog lists only the folder' ((WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) -and $null -ne (CheckByLike 'הוסף שוב: capfolder*') -and $null -eq (CheckByLike 'הוסף שוב: *example*')) ((CheckNames) -join ' | ')
@@ -1162,13 +1162,13 @@ try {
   Shot 'deep-staging-staged'
   $c = ClickBtn 'Capture save' 1500; Assert 'deep staging save clicked' ($c -eq 'ok') $c
   Assert 'deep staging: app reports saving all 4 rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
-  $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
-  Assert 'deep staging: store holds the previous 3 plus exactly the 4 new in Cap B' (@($wsB.items).Count -eq 7) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
+  $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
+  Assert 'deep staging: store holds the previous 3 plus exactly the 4 new in לימודים ב' (@($wsB.items).Count -eq 7) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
   foreach ($ds in @($o.items.PSObject.Properties.Value | Where-Object { $_.target -like 'https://example.*' })) {
     $mem = @($wsB.items | Where-Object { $_.itemId -eq $ds.id })[0]
     Assert "deep staging: staged site $($ds.target) kept its source browser (Edge) through the existing-workspace save" ($null -ne $mem -and $mem.launch.browser -like '*msedge.exe') ("browser=$($mem.launch.browser)")
   }
-  foreach ($e in $expectDeep) { Assert "deep staging: $e saved exactly once to Cap B" ((WsCountByTarget $wsB $o $e) -eq 1) "count=$(WsCountByTarget $wsB $o $e)" }
+  foreach ($e in $expectDeep) { Assert "deep staging: $e saved exactly once to לימודים ב" ((WsCountByTarget $wsB $o $e) -eq 1) "count=$(WsCountByTarget $wsB $o $e)" }
   Assert 'deep staging: every saved instance has a non-empty effective name (membership or catalog fallback)' (@(EffectiveNames $wsB $o | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -eq 0) ((EffectiveNames $wsB $o) -join ' | ')
   $c = ClickBtn 'Close capture' 900; Assert 'capture closed after deep save' ($c -eq 'ok') $c
 
@@ -1176,9 +1176,9 @@ try {
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> existing (deep removal)' ($c -eq 'ok') $c
   Assert 'capture screen shown (deep removal)' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Assert 'deep removal scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-  SetText (NamedEdit 'Capture workspace search') 'Cap B'
+  SetText (NamedEdit 'Capture workspace search') 'לימודים ב'
   Start-Sleep -Milliseconds 600
-  $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for deep removal' ($c -eq 'ok') $c
+  $c = ClickBtn 'Pick workspace לימודים ב' 1000; Assert 'picked לימודים ב for deep removal' ($c -eq 'ok') $c
   $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all clicked (deep removal)' ($c -eq 'ok') $c
   Assert 'deep removal: grouped dialog for every row now that all five are duplicates' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
   foreach ($cbx in @(UiaAll $CT::CheckBox | Where-Object { $_.Current.Name -like 'הוסף שוב:*' -and $_.Current.Name -notlike '*capfolder*' })) { if (-not (IsOn $cbx)) { [void](ToggleEl $cbx ('tick ' + $cbx.Current.Name)); Start-Sleep -Milliseconds 200 } }
@@ -1196,28 +1196,28 @@ try {
   Assert 'deep removal: staged set is the three kept rows' (($deep3.Count -eq 3) -and @($deep3 | Where-Object { $_ -like '*example.net*' }).Count -eq 0) ($deep3 -join ' | ')
   $c = ClickBtn 'Capture save' 1500; Assert 'deep removal save clicked' ($c -eq 'ok') $c
   Assert 'deep removal: app reports saving the 3 kept rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
-  $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
-  Assert 'deep removal: Cap B holds exactly 10 rows after the kept three saved' (@($wsB.items).Count -eq 10) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
+  $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
+  Assert 'deep removal: לימודים ב holds exactly 10 rows after the kept three saved' (@($wsB.items).Count -eq 10) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
   Assert 'deep removal: example.net stayed saved exactly once (removal kept it out)' ((WsCountByTarget $wsB $o '*example.net*') -eq 1) "count=$(WsCountByTarget $wsB $o '*example.net*')"
-  foreach ($e in @('*WindowsTerminal.exe*', '*example.com*', '*example.org*')) { Assert "deep removal: $e now twice in Cap B" ((WsCountByTarget $wsB $o $e) -eq 2) "count=$(WsCountByTarget $wsB $o $e)" }
+  foreach ($e in @('*WindowsTerminal.exe*', '*example.com*', '*example.org*')) { Assert "deep removal: $e now twice in לימודים ב" ((WsCountByTarget $wsB $o $e) -eq 2) "count=$(WsCountByTarget $wsB $o $e)" }
   Assert 'deep removal: the folder stayed at its two instances' ((WsCountByTarget $wsB $o '*capfolder*') -eq 2) "count=$(WsCountByTarget $wsB $o '*capfolder*')"
   Assert 'deep removal: every instance effective name still non-empty (membership or catalog fallback)' (@(EffectiveNames $wsB $o | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -eq 0) ((EffectiveNames $wsB $o) -join ' | ')
   $c = ClickBtn 'Close capture' 900; Assert 'capture closed after deep removal' ($c -eq 'ok') $c
 
-  # 6. instance independence across workspaces: renaming Cap A's instance never touches Cap B's
-  if (-not (DetailsShown 2)) { $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details (independence)' ($c -eq 'ok') $c; Assert 'Cap A details shown' (DetailsShown 10) '' }
-  $c = ClickBtn 'Edit item' 900; Assert 'edit Cap A folder instance' ($c -eq 'ok') $c
+  # 6. instance independence across workspaces: renaming לימודים א's instance never touches לימודים ב's
+  if (-not (DetailsShown 2)) { $c = ClickBtn 'לימודים א' 1000; Assert 'open לימודים א details (independence)' ($c -eq 'ok') $c; Assert 'לימודים א details shown' (DetailsShown 10) '' }
+  $c = ClickBtn 'Edit item' 900; Assert 'edit לימודים א folder instance' ($c -eq 'ok') $c
   SetText (NamedEdit 'Edit item name') 'folder in A'
-  $c = ClickBtn 'Save item edit' 900; Assert 'Cap A instance rename saved' ($c -eq 'ok') $c
-  Assert 'renamed instance visible in Cap A' (WaitText 'folder in A' 10) ((Texts) -join ' | ')
+  $c = ClickBtn 'Save item edit' 900; Assert 'לימודים א instance rename saved' ($c -eq 'ok') $c
+  Assert 'renamed instance visible in לימודים א' (WaitText 'folder in A' 10) ((Texts) -join ' | ')
   $o = StoreObj
   $capItemId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -like '*capfolder*' } | Select-Object -First 1).id
-  $wsA = @($o.workspaces | Where-Object { $_.name -eq 'Cap A' })[0]
-  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
+  $wsA = @($o.workspaces | Where-Object { $_.name -eq 'לימודים א' })[0]
+  $wsB = @($o.workspaces | Where-Object { $_.name -eq 'לימודים ב' })[0]
   $aNames = @($wsA.items | Where-Object { $_.itemId -eq $capItemId } | ForEach-Object { $_.name })
   $bNames = @($wsB.items | Where-Object { $_.itemId -eq $capItemId } | ForEach-Object { $_.name })
-  Assert 'editing the instance in Cap A changed only Cap A' (($aNames -contains 'folder in A') -and $bNames.Count -eq 2 -and ($bNames -contains 'my capture folder') -and ($bNames -contains 'capfolder second')) ("A: $($aNames -join '|') B: $($bNames -join '|')")
-  $c = ClickBtn 'Back' 900; Assert 'back to overview from Cap A' ($c -eq 'ok') $c
+  Assert 'editing the instance in לימודים א changed only לימודים א' (($aNames -contains 'folder in A') -and $bNames.Count -eq 2 -and ($bNames -contains 'my capture folder') -and ($bNames -contains 'capfolder second')) ("A: $($aNames -join '|') B: $($bNames -join '|')")
+  $c = ClickBtn 'Back' 900; Assert 'back to overview from לימודים א' ($c -eq 'ok') $c
   # 7. cross-browser engineering check: Chrome tabs detected by the same UIA scan (user asked for all browsers; free verification)
   # Hardened fixture (PR19 CI run 43472682415: after the old fixed 6s wait the scan listed no Chrome rows;
   # the preserved evidence does not say why): resolved executable + dedicated disposable profile; the window
