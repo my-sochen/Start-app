@@ -230,6 +230,18 @@ try {
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; SetText $itemNameBox 'My link'; $c = ClickBtn 'Add item' 600; Assert "add link" ($c -eq 'ok') $c
   Assert 'instance name shown instead of derived name' (WaitText 'My link' 10) ((Texts) -join ' | ')
   Assert 'empty message gone after first add' (-not (WaitText 'עדיין אין אייטמים בסביבה' 2)) ''
+  # add-form browse (29.11): file type shows the file-kind box, the path label and an עיון button; a link has no עיון
+  [void](SetType 'File'); Start-Sleep -Milliseconds 400
+  $browseBtn = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Browse')))))
+  Assert 'file add form has an עיון button' ($null -ne $browseBtn -and -not $browseBtn.Current.IsOffscreen) ''
+  Assert 'file add form labels the field נתיב קובץ' (WaitText 'נתיב קובץ' 5) ((Texts) -join ' | ')
+  Assert 'file add form has the file-kind box' ($null -ne (NamedCombo 'Browse file kind')) ''
+  Shot 'add-form-browse-file'
+  [void](SetType 'Folder'); Start-Sleep -Milliseconds 300
+  Assert 'folder add form labels the field נתיב תיקייה' (WaitText 'נתיב תיקייה' 5) ((Texts) -join ' | ')
+  [void](SetType 'Link'); Start-Sleep -Milliseconds 300
+  $browseLink = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Browse')))))
+  Assert 'website add form has no עיון button' ($null -eq $browseLink -or $browseLink.Current.IsOffscreen) ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
   [void](SetType 'File'); SetText $targetBox $missing; $c = ClickBtn 'Add item' 600; Assert "add missing file" ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 600
