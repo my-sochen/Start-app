@@ -1,7 +1,7 @@
 . "$PSScriptRoot/workspace-colors.ps1"
 try {
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
-Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); }'
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e); [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); }'
 # Native top-level window toolkit for owner-aware dialog discovery. A modal common-item dialog is an OWNED
 # top-level HWND. The first live run (43479971420) left the visibly open picker undetected by a
 # desktop-children UIA search; the exact topology cause is unproven, so discovery here does not depend on
@@ -410,6 +410,25 @@ try {
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the menu check' ($c -eq 'ok') $c
   Shot 'home-tab-overview'
   Assert 'overview shows no stray delete button outside the card menu' ($null -eq (BtnLike 'Delete') -and $null -eq (BtnLike 'מחק')) ((ListLines) -join ' || ')
+  # card-wide click (approved 29.11): a real mouse click on empty card body opens details; the disabled שגר of the empty card does nothing
+  function CardBodyClick($title, $dx = 30, $dy = 60) {
+    $r = $title.Current.BoundingRectangle
+    [void][W]::SetCursorPos([int]($r.Left + $dx), [int]($r.Bottom + $dy)); Start-Sleep -Milliseconds 300
+    [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+  }
+  $cardTitles = @(ContextAnchors 'Workspace actions')
+  Assert 'two cards available for the card-click check' ($cardTitles.Count -ge 2) "cards: $($cardTitles.Count)"
+  CardBodyClick $cardTitles[0]
+  Assert 'clicking empty card body opens details' (DetailsShown) ((Texts) -join ' | ')
+  $c = ClickBtn 'Home' 900; Assert 'home after the card-body click' ($c -eq 'ok' -and (HomeShown)) $c
+  $disabledLaunch = @((ActiveAppWindow).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button)))) | Where-Object { $_.Current.Name -eq 'שגר' -and -not $_.Current.IsEnabled } | Select-Object -First 1
+  if ($disabledLaunch) {
+    $dr = $disabledLaunch.Current.BoundingRectangle
+    [void][W]::SetCursorPos([int]($dr.Left + $dr.Width / 2), [int]($dr.Top + $dr.Height / 2)); Start-Sleep -Milliseconds 300
+    [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+    Assert 'clicking the disabled שגר does not open details' (HomeShown) ((Texts) -join ' | ')
+  } else { Assert 'disabled שגר found on the empty card' $false ((Texts) -join ' | ') }
+  Shot 'card-click-overview'
   $c = ClickBtn 'Workspace actions' 900; Assert 'card actions menu opened' ($c -eq 'ok') $c
   $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה','מחק סביבה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'menu shows the six actions including מחק סביבה' (@($found).Count -eq 6) ("found: $($found -join ', ')")
