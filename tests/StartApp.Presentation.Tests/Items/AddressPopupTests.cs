@@ -62,8 +62,8 @@ public class AddressPopupTitleTests
         using var repo = new JsonStore(Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json"));
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
         vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
-        vm.NewTarget = "https://a.example/"; vm.AddItemCommand.Execute(null);
-        vm.NewTarget = "C:\\docs\\a.txt"; vm.AddItemCommand.Execute(null);
+        vm.NewItemType = ItemType.Link; vm.NewTarget = "https://a.example/"; vm.NewItemName = "site"; vm.AddItemCommand.Execute(null);
+        vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\docs\\a.txt"; vm.NewItemName = "doc"; vm.AddItemCommand.Execute(null);
         var site = vm.Items.Single(r => r.Type == nameof(ItemType.Link));
         var file = vm.Items.Single(r => r.Type != nameof(ItemType.Link));
         vm.EditAddressCommand.Execute(site);
