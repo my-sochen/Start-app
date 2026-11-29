@@ -891,6 +891,7 @@ try {
   SetText (NamedEdit 'Added item name') 'my capture folder'; SetText (NamedEdit 'Added item description') 'added from capture'
   Assert 'NOT saved yet: store has no such instance name' (-not (StoreJson).Contains('my capture folder')) (StoreJson)
   Shot 'side-by-side-staged'
+  if ($env:E2E_STOP_BEFORE -eq 'docs') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
 
   # 2b. settled rule: a staged item offers the FULL item action set, staged until Save, the source list unchanged
   $rowCount = ScanRowCountDeep

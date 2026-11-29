@@ -255,6 +255,9 @@ try {
 
   Info 'main window handle captured for owner-aware dialog discovery' ("mainHwnd=0x{0:X}" -f $script:mainHwnd.ToInt64())
   if ($env:E2E_STOP_BEFORE -eq 'docs') {
+    $dw = [Math]::Min(1100, $screenBounds.Width); $dh = [Math]::Min(820, $screenBounds.Height - 40)
+    [void][W]::SetWindowPos($script:mainHwnd, [IntPtr]::Zero, 0, 0, $dw, $dh, 0x0014); Start-Sleep -Milliseconds 800
+    Info 'docs window size' ("screen=$($screenBounds.Width)x$($screenBounds.Height) window=${dw}x${dh}")
     $docs = Join-Path $env:USERPROFILE 'Documents'; New-Item -ItemType Directory -Force $docs | Out-Null
     $notes = Join-Path $docs 'notes.txt'; Set-Content $notes 'notes'; $oldRep = Join-Path $docs 'old-report.txt'
     function DStep($n, [scriptblock]$b) { try { & $b } catch { "docs step $n failed: $_" | Tee-Object -Append diag/errors.txt } }
@@ -274,6 +277,8 @@ try {
       EnsureDetailsAddForm
       DAdd 'Link' 'https://www.wikipedia.org/' 'ויקיפדיה'
       DAdd 'File' $notes 'הערות'
+      Start-Sleep -Milliseconds 600
+      try { ShowEl (NamedEdit 'Workspace name') } catch { }
       Start-Sleep -Milliseconds 600
       Shot 'doc-create-screen'
       [void](ClickBtn 'Create workspace' 900); DHome
@@ -322,15 +327,6 @@ try {
       [void](ClickBtn 'Back' 800); [void](WaitText 'יש שינויים שלא נשמרו' 10); Shot 'doc-unsaved'
       [void](ClickBtn 'שמור וצא' 900); DHome
     }
-    DStep 'decision' {
-      DHome; [void](OpenNewCard 'משימות יומיות')
-      [void](ClickBtn 'שגר' 800); [void](WaitText 'מה לפתוח בסביבה' 10); Start-Sleep -Milliseconds 500
-      Shot 'doc-decision-panel'
-      [void](ClickBtn 'Confirm opening selection' 900); [void](WaitText 'לא נמצא' 25); Start-Sleep -Milliseconds 800
-      Shot 'doc-decision-validation'
-      if (Btn 'Last opening results') { [void](ClickBtn 'Last opening results' 1000); [void](WaitText 'לא נמצא בכתובת השמורה' 20); Shot 'doc-decision-results'; [void](ClickBtn 'Close last opening results' 500) }
-      DHome
-    }
     DStep 'address' {
       DHome; [void](OpenNewCard 'לימודים')
       [void](ClickBtn 'Item actions' 900); [void](InvokeEl (AnyByName 'עריכת כתובת') 'address entry'); Start-Sleep -Milliseconds 900
@@ -341,7 +337,19 @@ try {
     DStep 'four' {
       DHome; [void](OpenNewCard 'סביבת דוגמה'); EnsureDetailsAddForm
       DAdd 'Link' 'https://www.wikipedia.org/' 'ויקיפדיה'; DAdd 'Folder' $docs 'מסמכים'; DAdd 'File' $notes 'הערות'; DAdd 'Program' 'C:\Windows\notepad.exe' 'פנקס רשימות'
-      Start-Sleep -Milliseconds 900; Shot 'doc-four-groups'
+      Start-Sleep -Milliseconds 900
+      try { $tg = Btn 'הוסף אייטם +'; if ($tg) { [void](InvokeEl $tg 'toggle add form'); Start-Sleep -Milliseconds 700 } } catch { }
+      try { $g1 = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Sites'))); if ($g1) { ShowEl $g1 } } catch { }
+      Start-Sleep -Milliseconds 700; Shot 'doc-four-groups'
+    }
+    DStep 'decision' {
+      DHome; [void](OpenNewCard 'משימות יומיות')
+      [void](ClickBtn 'שגר' 800); [void](WaitText 'מה לפתוח בסביבה' 10); Start-Sleep -Milliseconds 500
+      Shot 'doc-decision-panel'
+      [void](ClickBtn 'Confirm opening selection' 900); [void](WaitText 'לא נמצא' 25); Start-Sleep -Milliseconds 800
+      Shot 'doc-decision-validation'
+      if (Btn 'Last opening results') { [void](ClickBtn 'Last opening results' 1000); [void](WaitText 'לא נמצא בכתובת השמורה' 20); Shot 'doc-decision-results'; [void](ClickBtn 'Close last opening results' 500) }
+      DHome
     }
     Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return
   }
