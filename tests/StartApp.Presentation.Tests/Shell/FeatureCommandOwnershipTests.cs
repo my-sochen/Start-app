@@ -123,7 +123,7 @@ public class FeatureCommandOwnershipTests
             "ConfirmOpenAnywayCommand",
             "CancelOpenCommand"
         };
-        var lazyNames = new[] { "CancelDefaultReplaceCommand", "ClearFiltersCommand", "ConfirmDefaultReplaceCommand", "RemoveFilterChipCommand", "ToggleDefaultForCommand" };
+        var lazyNames = new[] { "CancelDefaultReplaceCommand", "CancelDeleteWorkspaceCommand", "ClearFiltersCommand", "ConfirmDefaultReplaceCommand", "ConfirmDeleteWorkspaceCommand", "DeleteWorkspaceCommand", "RemoveFilterChipCommand", "ToggleDefaultForCommand" };
         var properties = typeof(MainViewModel).GetProperties()
             .OrderBy(p => p.Name, StringComparer.Ordinal)
             .Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType))
