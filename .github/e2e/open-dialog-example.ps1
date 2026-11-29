@@ -6,7 +6,6 @@ if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 # Throwaway example only: a standard Windows Open File dialog (comdlg32 via WinForms) on a fresh hosted runner. No app code, no user data.
 New-Item -ItemType Directory -Force design-captures | Out-Null
-# Show the dialog on an STA runspace (WinForms dialogs require STA); no C# compilation needed.
 $rs = [runspacefactory]::CreateRunspace()
 $rs.ApartmentState = 'STA'
 $rs.ThreadOptions = 'ReuseThread'
@@ -25,7 +24,6 @@ $dlgPs = [powershell]::Create().AddScript({
 })
 $dlgPs.Runspace = $rs
 $handle = $dlgPs.BeginInvoke()
-# Let the dialog fully render undisturbed (tight UIA polling starves its message pump).
 Start-Sleep -Seconds 8
 $a = [System.Windows.Automation.AutomationElement]
 $ts = [System.Windows.Automation.TreeScope]::Descendants
@@ -39,14 +37,13 @@ do {
   Start-Sleep -Seconds 1
 } while ($clock.Elapsed.TotalSeconds -lt 10)
 if (-not $dlg) { throw 'Standard Open File dialog did not appear' }
-# Move the dialog clear of the runner console window, then focus it.
 $moved = $false
 try {
   $tp = $null
   if ($dlg.TryGetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern, [ref]$tp)) { $tp.Move(700, 120); $moved = $true }
 } catch { }
 try { $dlg.SetFocus() } catch { }
-Start-Sleep -Milliseconds 800
+Start-Sleep -Seconds 1
 $desktop = [System.Windows.Forms.SystemInformation]::VirtualScreen
 function Save-Shot($name) {
   $bitmap = New-Object Drawing.Bitmap $desktop.Width, $desktop.Height
@@ -57,46 +54,31 @@ function Save-Shot($name) {
   } finally { $g.Dispose(); $bitmap.Dispose() }
 }
 Save-Shot 'open-dialog-before-filter-20261129.png'
-# Find the file type combo politely (1s cadence; tight polling starves the dialog).
-$typeCombo = $null
-$comboName = ''
-$clock2 = [Diagnostics.Stopwatch]::StartNew()
-do {
-  $combos = $dlg.FindAll($ts, (New-Object $pc($a::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
-  foreach ($c in $combos) { if ($c.Current.Name -match 'type') { $typeCombo = $c; break } }
-  if (-not $typeCombo -and $combos.Count -gt 0) { $typeCombo = $combos[$combos.Count - 1] }
-  if ($typeCombo) { break }
-  Start-Sleep -Seconds 1
-} while ($clock2.Elapsed.TotalSeconds -lt 12)
-$expanded = $false
+# UIA cannot enumerate this dialog's children on the runner, so open the type dropdown with a real mouse click on the combo arrow (position measured from the moved dialog at 700,120), falling back to keyboard Tab + Alt+Down.
 $expandMethod = 'none'
-if ($typeCombo) {
-  $comboName = $typeCombo.Current.Name
-  try {
-    $pattern = $null
-    if ($typeCombo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
-      $pattern.Expand(); $expanded = $true; $expandMethod = 'ExpandCollapsePattern'
-    }
-  } catch { }
-  if (-not $expanded) {
-    try {
-      $typeCombo.SetFocus()
-      Start-Sleep -Milliseconds 500
-      [System.Windows.Forms.SendKeys]::SendWait('%{DOWN}')
-      $expanded = $true; $expandMethod = 'Alt+Down'
-    } catch { }
-  }
+$clicked = $false
+try {
+  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class MouseOps { [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo); }'
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(1632, 591)
+  Start-Sleep -Milliseconds 400
+  [MouseOps]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+  [MouseOps]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+  $clicked = $true
+  $expandMethod = 'mouse click on type combo arrow at 1632,591'
+} catch {
+  [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+  Start-Sleep -Milliseconds 700
+  [System.Windows.Forms.SendKeys]::SendWait('%{DOWN}')
+  $expandMethod = 'keyboard Tab + Alt+Down'
 }
 Start-Sleep -Seconds 2
 Save-Shot 'open-dialog-type-filter-20261129.png'
-[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 @{
   'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog on an STA runspace)'
   'title' = 'פתיחת קובץ'
   'filter' = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
-  'expandedCombo' = $comboName
-  'expanded' = $expanded
   'expandMethod' = $expandMethod
+  'mouseClicked' = $clicked
   'dialogMoved' = $moved
   'captures' = @('design-captures/open-dialog-before-filter-20261129.png', 'design-captures/open-dialog-type-filter-20261129.png')
   'desktop' = ($desktop.Width.ToString() + 'x' + $desktop.Height.ToString())
