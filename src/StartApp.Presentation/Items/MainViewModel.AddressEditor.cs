@@ -39,7 +39,7 @@ public sealed partial class MainViewModel
     private bool _addressIsPath;
     public string AddressEditTitle => _addressIsPath ? "עריכת נתיב" : "עריכת כתובת";
     private void SetAddressKind(bool isPath) { _addressIsPath = isPath; Raise(nameof(AddressEditTitle)); }
-    private string AddressInvalidText => _addressIsPath ? "הנתיב אינו תקין. הזינו נתיב Windows מלא בהתאם לסוג הפריט." : AddressInvalidText;
+    private string AddressInvalidText => _addressIsPath ? "הנתיב אינו תקין. הזינו נתיב Windows מלא בהתאם לסוג הפריט." : "הכתובת אינה תקינה. הזינו כתובת מלאה בהתאם לסוג הפריט.";
     // At most one item/address editor is active at a time. Opening another editor while one is dirty is
     // refused with a clear status, so a pending draft is never silently replaced (PR19 review: clicking a
     // second row's Edit dropped the first draft; an explicitly saved popup address was later overwritten by
