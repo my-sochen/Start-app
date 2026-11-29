@@ -1493,7 +1493,7 @@ try {
         $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> new (chrome check)' ($c -eq 'ok') $c
         Assert 'capture screen shown (chrome check)' (CaptureShown 10) ((Texts) -join ' | ')
         Assert 'chrome-check scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-        $cnames = CheckNames
+        $cnames = ScanRowsDeep
         Info 'detected rows (chrome check)' ($cnames -join ' | ')
         Assert 'CROSS-BROWSER: Chrome window tab iana.org is listed with its browser label' ($null -ne (CheckByLike '*iana.org*(Chrome)*')) ($cnames -join ' | ')
         Assert 'CROSS-BROWSER: Chrome window tab rfc-editor.org is listed with its browser label' ($null -ne (CheckByLike '*rfc-editor.org*(Chrome)*')) ($cnames -join ' | ')
@@ -1504,10 +1504,10 @@ try {
         Assert 'TWO-CHOICE: example.com appears exactly twice, one row per browser' ($exChoices.Count -eq 2) ($cnames -join ' | ')
         Assert 'TWO-CHOICE: the two rows are labeled (Edge) and (Chrome)' (($exChoices -contains 'Select example.com (Edge)') -and ($exChoices -contains 'Select example.com (Chrome)')) ($exChoices -join ' | ')
         Shot 'chrome-check-scan'
-        foreach ($cbx in @(Checks | Where-Object { IsOn $_ })) { [void](ToggleEl $cbx 'untick all before the chrome retention create'); Start-Sleep -Milliseconds 150 }
+        for ($ut = 0; $ut -lt 20; $ut++) { $tr = FirstTickedScanRow; if ($null -eq $tr) { break }; [void](ToggleEl $tr 'untick all before the chrome retention create'); Start-Sleep -Milliseconds 200 }
         $chromeChoice = CheckByLike 'Select example.com (Chrome)'; Assert 'TWO-CHOICE: the (Chrome) example.com row is uniquely addressable' ($null -ne $chromeChoice) ($cnames -join ' | ')
         [void](ToggleEl $chromeChoice 'the user picks the Chrome choice'); Start-Sleep -Milliseconds 300
-        Assert 'chrome retention: exactly the (Chrome) example.com row ticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 1) ((CheckNames) -join ' | ')
+        Assert 'chrome retention: exactly the (Chrome) example.com row ticked' ((TickedScanCount) -eq 1) ((ScanRowsDeep) -join ' | ')
         SetText (NamedEdit 'Capture workspace name') 'chrome ws'
         $c = ClickBtn 'Create workspace from capture' 1200; Assert 'chrome retention create clicked' ($c -eq 'ok') $c
         Assert 'chrome retention workspace opened in details' (DetailsShown 15) ((Texts) -join ' | ')
@@ -1528,7 +1528,7 @@ try {
         SetText (NamedEdit 'Capture workspace search') 'chrome ws'
         Start-Sleep -Milliseconds 600
         $c = ClickBtn 'Pick workspace chrome ws' 1000; Assert 'picked chrome ws for the dup two-browser pass' ($c -eq 'ok') $c
-        Assert 'dup pass: rows start unticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 0) ((CheckNames) -join ' | ')
+        Assert 'dup pass: rows start unticked' ((TickedScanCount) -eq 0) ((ScanRowsDeep) -join ' | ')
         $edgeRow = CheckByLike 'Select example.com (Edge)'; Assert 'DUP-2BROWSER: the (Edge) example.com row is listed' ($null -ne $edgeRow) ((CheckNames) -join ' | ')
         $chromeRow2 = CheckByLike 'Select example.com (Chrome)'; Assert 'DUP-2BROWSER: the (Chrome) example.com row is listed' ($null -ne $chromeRow2) ((CheckNames) -join ' | ')
         [void](ToggleEl $edgeRow 'tick the (Edge) row for the selective add'); Start-Sleep -Milliseconds 200
