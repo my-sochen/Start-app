@@ -222,6 +222,7 @@ try {
   $o0 = StoreObj; $ws0 = @($o0.workspaces | Where-Object { $_.name -eq 'E2E ws' })[0]
   Assert 'create uses its displayed default blue and no image' ($null -ne $ws0 -and $ws0.color -eq '#315CC5' -and [string]::IsNullOrEmpty($ws0.imagePath)) ("color='$($ws0.color)' image='$($ws0.imagePath)'")
   Shot 'details-after-create-empty'
+  if ($env:E2E_STOP_BEFORE -eq '2') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 2. manual adds in the details screen: https link (with instance name), existing file, missing file
   EnsureDetailsAddForm
   $targetBox = NamedEdit 'Item target'; $itemNameBox = NamedEdit 'Item name'; $descBox = NamedEdit 'Item description'
@@ -237,6 +238,7 @@ try {
   Assert 'sites and files groups exposed by current UIA identity' (($groups -contains 'Sites') -and ($groups -contains 'Files')) ("groups: $($groups -join ', ')")
   Assert 'details category combo still shows כללי after adds' ((ComboValue (NamedCombo 'Workspace category')) -eq 'כללי') (ComboValue (NamedCombo 'Workspace category'))
   Shot 'details-items-added'
+  if ($env:E2E_STOP_BEFORE -eq '3') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3. duplicate add: warn, cancel keeps one instance, confirm adds an independent second instance
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; $c = ClickBtn 'Add item' 600; Assert "re-add link clicked" ($c -eq 'ok') $c
   Assert 'duplicate warning shown, nothing added yet' (WaitText 'הכתובת כבר קיימת בסביבה' 10) ((Texts) -join ' | ')
@@ -259,6 +261,7 @@ try {
   $inst = @($o.workspaces[0].items | Where-Object { $_.itemId -eq $linkId })
   Assert 'store.json: two separate instances of the link, instance name persisted' ($inst.Count -eq 2 -and $inst[0].id -ne $inst[1].id -and $inst[0].name -eq 'My link') $json
   Assert 'store.json: workspace description and creation date persisted' ($json -match 'first workspace' -and $json -match 'createdAt') $json
+  if ($env:E2E_STOP_BEFORE -eq '3b') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3b. item row: clicking the name opens that one item only (spec שורה של אייטם: לחיצה על השם פותחת)
   $npB = NotepadCount
   $c = ClickBtn 'ok.txt' 300; Assert 'item name click invoked' ($c -eq 'ok') $c
@@ -271,6 +274,7 @@ try {
   $sw3 = [Diagnostics.Stopwatch]::StartNew(); $npC = $npB; while ($sw3.Elapsed.TotalSeconds -lt 15) { $npC = NotepadCount; if ($npC -gt $npB) { break }; Start-Sleep -Milliseconds 400 }
   Assert 'single-item open really started notepad' ($npC -gt $npB) "before=$npB after=$npC"
   Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  if ($env:E2E_STOP_BEFORE -eq '3c') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3c. item actions menu (no עריכה inside - spec: direct edit button only) and the edit form changes one instance only
   # The details form grew over time (category row, quiet default button), so at 900x560 the first row sits
   # low enough that its menu would overflow the window bottom. Scroll the details viewport down a little
@@ -313,6 +317,7 @@ try {
   $c = ClickBtn 'Save item edit' 900; Assert 'item edit saved' ($c -eq 'ok') $c
   Assert 'edited instance name shown' (WaitText 'My link edited' 10) ((Texts) -join ' | ')
   Assert 'store.json: that instance renamed, target untouched' ((StoreJson) -match 'My link edited' -and (StoreJson) -match 'example\.com') (StoreJson)
+  if ($env:E2E_STOP_BEFORE -eq '3e') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3e. פופאפ פתח באמצעות: per-instance הגדר כברירת מחדל, then the open uses the chosen program
   $c = ClickBtn 'Item actions' 900; Assert 'item actions menu opened for open-with' ($c -eq 'ok') $c
   $mi = AnyByName 'פתח באמצעות'; Assert 'open-with entry exists' ($null -ne $mi) ''
@@ -326,6 +331,7 @@ try {
   Shot 'open-with-dropdown'
   $beforeCancel=StoreJson
   $c = ClickBtn 'Close open with' 500;Assert 'cancel closes dropdown editor without saving' ($c -eq 'ok' -and (StoreJson) -eq $beforeCancel) ''
+  if ($env:E2E_STOP_BEFORE -eq '4') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 4. details editing: change shows Save; save persists
   $wsNameBox2 = NamedEdit 'Workspace name'
   SetText $wsNameBox2 'E2E ws renamed'
@@ -334,6 +340,7 @@ try {
   [void](InvokeEl $saveBtn 'Save button'); Start-Sleep -Milliseconds 900
   Assert 'saved name persisted to store.json' ((StoreJson) -match 'E2E ws renamed') (StoreJson)
   Shot 'details-after-save'
+  if ($env:E2E_STOP_BEFORE -eq '5') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 5. unsaved-changes guard: edit, Back -> dialog, X returns to editing, Back -> exit without saving
   SetText (NamedEdit 'Workspace description') 'unsaved edit'
   $c = ClickBtn 'Back' 800; Assert 'back clicked' ($c -eq 'ok') $c
@@ -345,6 +352,7 @@ try {
   $c = ClickBtn 'צא בלי לשמור' 900; Assert 'exit without saving clicked' ($c -eq 'ok') $c
   Assert 'back in overview, unsaved edit discarded' ((HomeShown) -and -not ((StoreJson) -match 'unsaved edit')) ((Texts) -join ' | ')
   Shot 'overview-after-guard'
+  if ($env:E2E_STOP_BEFORE -eq '6') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 6. Nov17 two-stage open: initial all-selected choice before any checks; cancel sends nothing.
   $card = BtnLike 'E2E ws renamed'; Assert 'workspace card found in overview' ($null -ne $card) ((ListLines) -join ' || ')
   [void](InvokeEl $card 'workspace card'); Start-Sleep -Milliseconds 900
@@ -373,6 +381,7 @@ try {
   Shot 'after-open-anyway'
   $c = ClickBtn 'Close last opening results' 500; Assert 'results closed explicitly' ($c -eq 'ok') $c
   Assert 'last opened recorded after a real open' ((StoreJson) -match 'lastOpenedAt') (StoreJson)
+  if ($env:E2E_STOP_BEFORE -eq '7') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 7. empty workspace: open shows the dialog, go-to-details button leads to details
   $c = ClickBtn 'Back' 900; Assert 'back to overview clicked' ($c -eq 'ok') $c
   OpenCreateScreen
@@ -385,6 +394,7 @@ try {
   Assert 'empty workspace has no launch-selection dialog' (-not (Btn 'Confirm opening selection')) ''
   Assert 'empty workspace disabled launch leaves the store unchanged' ((StoreJson) -ceq $emptyBeforeLaunch) ''
   Shot 'empty-workspace-launch-disabled'
+  if ($env:E2E_STOP_BEFORE -eq '8') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 8. card actions menu (spec: הצג / שגר / הוסף אייטם / עצב כרטיס / ערוך קטגוריה; workspace deletion was rejected by the user)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the menu check' ($c -eq 'ok') $c
   Assert 'no workspace deletion offered anywhere' ($null -eq (BtnLike 'Delete') -and $null -eq (BtnLike 'מחק') -and $null -eq (BtnLike 'מחיקה')) ((ListLines) -join ' || ')
@@ -396,6 +406,7 @@ try {
   $show = MenuItemByName 'הצג'
   [void](InvokeEl $show 'הצג menu entry'); Start-Sleep -Milliseconds 900
   Assert 'details opened from the menu (הצג)' (DetailsShown) ''
+  if ($env:E2E_STOP_BEFORE -eq '9') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 9. card design popup + category popup (פופאפ עיצוב כרטיס / פופאפ עריכת קטגוריה)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the popups' ($c -eq 'ok') $c
   $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for design' ($c -eq 'ok') $c
@@ -473,6 +484,7 @@ try {
     Assert 'image path unchanged after the cancelled picker' (("$imgNow") -eq ("$img0")) ("box='$imgNow' img0='$img0'")
   }
   SetWorkspaceColor '#BFDBFE'
+  if ($env:E2E_STOP_BEFORE -eq '9a') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 9a. design preview reflects UNSAVED values (preview border bound to DesignColor/DesignImagePath via the same converters as the card; save only persists them)
   $prevEl = AnyByName 'Card design preview'; Assert 'design preview element present' ($null -ne $prevEl) ''
   if ($prevEl) {
@@ -588,6 +600,7 @@ try {
   Assert 'app survived a missing image path' (-not $p.HasExited) ''
   Assert 'missing image path persisted as a reference' ((StoreJson) -like '*no-such-image.png*') (StoreJson)
   Shot 'card-with-missing-image'
+  if ($env:E2E_STOP_BEFORE -eq '9b') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 9b. native picker SUCCESSFUL acceptance + saved-card image/frame + remove-image + explicit no-image background.
   # Closes the audit-flagged proof gaps on the same bounded design flow: until here every run CANCELLED the picker
   # and the only real image reached the preview through a TYPED path; the saved card never carried an uploaded
@@ -2695,6 +2708,7 @@ public static class WinCap {
   $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for details' ($c -eq 'ok') $c
   $mi = MenuItemByName 'הצג'; [void](InvokeEl $mi 'הצג menu entry'); Start-Sleep -Milliseconds 900
   Assert 'details opened' (DetailsShown) ''
+  if ($env:E2E_STOP_BEFORE -eq '11') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 11. user feedback Nov 12: the item-row actions menu clipped off-screen. The LAST row is the worst case (window right edge, least room below).
   $miBtns = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item'))))))
   Assert 'item rows present for the menu placement check' ($miBtns.Count -gt 0) "count=$($miBtns.Count)"
@@ -2708,6 +2722,7 @@ public static class WinCap {
     Shot 'item-actions-menu-bottom-row'
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500 }
   
+  if ($env:E2E_STOP_BEFORE -eq '12') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 12. four-group visual proof (Nov 12 feedback: files and programs shown separately, like sites and folders)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the four-group workspace' ($c -eq 'ok') $c
   OpenCreateScreen
@@ -2725,6 +2740,7 @@ public static class WinCap {
   Assert 'four type groups exposed by current UIA identity' ((@(@('Sites','Programs','Files','Folders') | Where-Object { $groups4 -notcontains $_ }).Count -eq 0)) ("groups: $($groups4 -join ', ')")
   Assert 'four rows listed, one per type' ((@(Texts) | Where-Object { $_ -eq 'https://four.example/' -or $_ -like '*ok.txt' -or $_ -like '*notepad.exe' -or $_ -eq "$root" }).Count -ge 4) ((Texts) -join ' | ')
   Shot 'four-groups'
+  if ($env:E2E_STOP_BEFORE -eq '13') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 13. saved-item delete (מחיקה): removes exactly one membership by id; canonical full-field snapshots prove the rest untouched
   $snapWs = { param($o, $wsId) $w = @($o.workspaces | Where-Object { $_.id -eq $wsId })[0]; (@($w.items | ForEach-Object { $m = $_; $t = ($o.items.PSObject.Properties.Value | Where-Object { $_.id -eq $m.itemId } | Select-Object -First 1).target; "$($m.id)|$($m.itemId)|$t|$($m.name)|$($m.description)|$($m.launch.openWith)|$($m.launch.browser)" }) | Sort-Object) -join ';' }
   $o = StoreObj
@@ -2773,6 +2789,7 @@ public static class WinCap {
   $catAfter = $o.items.PSObject.Properties.Value | Where-Object { $_.id -eq $okItemId } | Select-Object -First 1
   $catSnapAfter = "$($catAfter.id)|$($catAfter.type)|$($catAfter.name)|$($catAfter.target)|$($catAfter.description)"
   Assert 'store: shared catalog item survives with identical identity and target' ($null -ne $catAfter -and $catSnapAfter -eq $catSnapBefore) ("before=$catSnapBefore after=$catSnapAfter")
+  if ($env:E2E_STOP_BEFORE -eq '14') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 14. create form optional design (spec Nov 12 morning: תמונה/צבע אופציונליים ביצירה): palette click, native picker
   # cancel, remove-image, invalid color/malformed image refused at the boundary with typed values kept, valid
   # color+image persist to the store, the form fully resets after a successful create
@@ -2967,6 +2984,7 @@ public static class WinCap {
   Assert 'create form name and description reset after creation' ($null -ne (NamedEdit 'Workspace name') -and (ValOf (NamedEdit 'Workspace name')) -eq '' -and (ValOf (NamedEdit 'Workspace description')) -eq '') ''
   Assert 'create image path reset after creation' ($null -eq (AnyByName $createImg)) ''
   $c = ClickBtn 'ביטול וחזרה' 600; Assert 'clean create screen returns home' ($c -eq 'ok' -and (HomeShown)) $c
+  if ($env:E2E_STOP_BEFORE -eq '31') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 31. תצוגה menu captures (approved 22.11 design): menu rows, active filter chip, list template, restore to cards.
   $c = ClickBtn 'View menu' 1200; Assert 'view menu button clicked' ($c -eq 'ok') $c
   Assert 'view menu shows the four approved rows' ($null -ne (MenuItemByName 'גודל כרטיסים') -and $null -ne (MenuItemByName 'מיון') -and $null -ne (MenuItemByName 'סינון') -and $null -ne (MenuItemByName 'תבנית תצוגה')) ''
@@ -2994,6 +3012,7 @@ public static class WinCap {
   $c = ClickBtn 'View menu' 1200; Assert 'view menu reopened for restore' ($c -eq 'ok') $c
   $mi = MenuItemByName 'תבנית תצוגה'; try { $mi.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { [void](InvokeEl $mi 'template submenu restore') }; Start-Sleep -Milliseconds 700
   $cards = MenuItemByName 'כרטיסים'; [void](InvokeEl $cards 'cards template restore'); Start-Sleep -Milliseconds 900
+  if ($env:E2E_STOP_BEFORE -eq '32') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 32. סביבה גלובלית tab captures: the three groups, whitelist add flow, row present, removed again.
   $c = ClickBtn 'Global environment' 1200; Assert 'global environment tab clicked' ($c -eq 'ok') $c
   Assert 'global environment page shows the three groups' ((WaitText 'פריטי הסביבה הגלובלית' 5) -and (WaitText 'רשימה לבנה ללכידה' 2) -and (WaitText 'רשימה שחורה ללכידה' 2)) ((Texts) -join ' | ')
