@@ -3061,6 +3061,8 @@ public static class WinCap {
   [void](SetType 'File'); SetText $ciTarget "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert 'add file on create screen clicked' ($c -eq 'ok') $c
   Assert 'staged file row shown' (WaitText 'ok.txt' 5) ((Texts) -join ' | ')
   $c = ClickBtn 'Remove create item' 600; Assert 'remove staged item clicked' ($c -eq 'ok') $c
+  try { $rmEl = Btn 'Remove create item'; $rmEl.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  Start-Sleep -Milliseconds 600
   Shot 'create-with-items'
   $c = ClickBtn 'Create workspace' 1200; Assert 'create with staged items clicked' ($c -eq 'ok') $c
   $o = StoreObj
