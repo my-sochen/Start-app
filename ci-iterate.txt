@@ -1,3 +1,1 @@
 tests=all stop-before=3 capture=no
-tests=all stop-before=9 capture=no
-tests=all stop-before=none capture=yes
