@@ -220,7 +220,7 @@
                         AutomationProperties.Name="Help menu">
                     <Button.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="אודות Start-app" Click="AboutMenuItem_Click"/>
+                            <MenuItem Header="מדריך מקוון" Click="OnlineGuideMenuItem_Click"/>
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>

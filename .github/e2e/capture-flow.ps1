@@ -154,7 +154,7 @@ function OpenCreateScreen() {
 function StateVisible($name, $seconds) {
   $clock=[Diagnostics.Stopwatch]::StartNew()
   do {
-    $matches=@((CurWin).FindAll($TS::Descendants,(New-Object $PC($A::NameProperty,$name))) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.BoundingRectangle.Height -gt 0 })
+    $sw=CurWin; $matches=@(); if($sw){ $matches=@(($sw).FindAll($TS::Descendants,(New-Object $PC($A::NameProperty,$name))) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.BoundingRectangle.Height -gt 0 }) }
     if($matches.Count -eq 1){return $true}
     Start-Sleep -Milliseconds 100
   } while($clock.Elapsed.TotalSeconds -lt $seconds)
