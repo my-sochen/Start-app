@@ -101,6 +101,7 @@ public sealed partial class MainViewModel : ObservableBase
     public MainViewModel(IStoreRepository repo, IItemLauncher launcher, IItemPreflight? preflight = null, IOpenStateDetector? detector = null, IOpenItemCapturer? capturer = null, IFileRevealer? fileRevealer = null)
     {
         _fileRevealer = fileRevealer;
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(InOverview) or nameof(InSettings) or nameof(InGlobalEnv) or nameof(CaptureOpen)) Raise(nameof(ViewMenuAvailable)); };
         _repo = repo; _launcher = launcher; _preflight = preflight; _detector = detector ?? new NoOpenStateDetection(); _capturer = capturer ?? new NoCapture();
         _categoryEdit.PropertyChanged += OnCategorySessionChanged;
         InitCaptureCommands();
@@ -199,6 +200,8 @@ public sealed partial class MainViewModel : ObservableBase
     /// <summary>False = overview (workspace cards + create form); true = the details screen of <see cref="Selected"/>.</summary>
     public bool InDetails { get => _inDetails; private set { Set(ref _inDetails, value); Raise(nameof(InOverview)); Raise(nameof(ShowEmptyItemsMessage)); RaiseCommands(); } }
     private bool _inDetails;
+    /// <summary>The תצוגה menu only applies to the main screen; it is disabled on create, details, items list, settings, global environment and capture.</summary>
+    public bool ViewMenuAvailable => InOverview && !InSettings && !InGlobalEnv && !CaptureOpen;
     public bool InOverview => !_inDetails && !InCreate && !InAllItems;
     private bool _inCreate;
     public bool InCreate
