@@ -281,6 +281,7 @@ try {
       try { ShowEl (NamedEdit 'Workspace name') } catch { }
       Start-Sleep -Milliseconds 600
       Shot 'doc-create-screen'
+      try { $sn = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Added item name'))); if ($sn) { [void][W]::SetCursorPos(5,5); $sc = $sn; $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($sn); while ($null -ne $anc) { try { $sp = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($sp.Current.VerticallyScrollable) { $sp.SetScrollPercent(-1, 70); break } } catch { }; $anc = $walk.GetParent($anc) }; Start-Sleep -Milliseconds 700; Shot 'doc-create-items' } } catch { }
       [void](ClickBtn 'Create workspace' 900); DHome
     }
     DStep 'ws2' { DCreate 'משימות יומיות' 'הקבצים של היום' }
@@ -338,9 +339,10 @@ try {
       DHome; [void](OpenNewCard 'סביבת דוגמה'); EnsureDetailsAddForm
       DAdd 'Link' 'https://www.wikipedia.org/' 'ויקיפדיה'; DAdd 'Folder' $docs 'מסמכים'; DAdd 'File' $notes 'הערות'; DAdd 'Program' 'C:\Windows\notepad.exe' 'פנקס רשימות'
       Start-Sleep -Milliseconds 900
-      try { $tg = Btn 'הוסף אייטם +'; if ($tg) { [void](InvokeEl $tg 'toggle add form'); Start-Sleep -Milliseconds 700 } } catch { }
-      try { $g1 = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Sites'))); if ($g1) { ShowEl $g1 } } catch { }
-      Start-Sleep -Milliseconds 700; Shot 'doc-four-groups'
+      $g1 = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Sites')))
+      $sp4 = $null; if ($g1) { $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($g1); while ($null -ne $anc -and $null -eq $sp4) { try { $q = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($q.Current.VerticallyScrollable) { $sp4 = $q } } catch { }; $anc = $walk.GetParent($anc) } }
+      $k4 = 0; foreach ($pc4 in 45, 75, 100) { if ($sp4) { $sp4.SetScrollPercent(-1, $pc4); Start-Sleep -Milliseconds 700 }; $k4++; Shot "doc-four-groups-$k4" }
+      Shot 'doc-four-groups'
     }
     DStep 'decision' {
       DHome; [void](OpenNewCard 'משימות יומיות')
