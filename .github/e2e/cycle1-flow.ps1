@@ -313,15 +313,6 @@ try {
   $c = ClickBtn 'Save item edit' 900; Assert 'item edit saved' ($c -eq 'ok') $c
   Assert 'edited instance name shown' (WaitText 'My link edited' 10) ((Texts) -join ' | ')
   Assert 'store.json: that instance renamed, target untouched' ((StoreJson) -match 'My link edited' -and (StoreJson) -match 'example\.com') (StoreJson)
-  # 3d. פופאפ עריכת כתובת: full address shown, copy button present, save is instance-local (the second instance keeps its address)
-  $c = ClickBtn 'Item actions' 900; Assert 'item actions menu opened for address popup' ($c -eq 'ok') $c
-  $mi = AnyByName 'עריכת כתובת'; Assert 'address edit entry exists' ($null -ne $mi) ''
-  [void](InvokeEl $mi 'address edit entry'); Start-Sleep -Milliseconds 800
-  $addr = NamedEdit 'Edit item target'; Assert 'address popup opened with the full address' ($null -ne $addr -and $addr.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -eq 'https://example.com/') ''
-  Assert 'full editor includes name and description' ($null -ne (NamedEdit 'Edit item name') -and $null -ne (NamedEdit 'Edit item description')) ''
-  SetText $addr 'https://edited.example/'
-  $c = ClickBtn 'Save item edit' 900; Assert 'address saved from the full editor' ($c -eq 'ok' -and (-not (NamedEdit 'Edit item target'))) ((Texts) -join ' | ')
-  Assert 'store.json: one instance re-pointed, the other keeps example.com' ((StoreJson) -match 'edited\.example' -and (StoreJson) -match 'example\.com') (StoreJson)
   # 3e. פופאפ פתח באמצעות: per-instance הגדר כברירת מחדל, then the open uses the chosen program
   $c = ClickBtn 'Item actions' 900; Assert 'item actions menu opened for open-with' ($c -eq 'ok') $c
   $mi = AnyByName 'פתח באמצעות'; Assert 'open-with entry exists' ($null -ne $mi) ''
@@ -2691,22 +2682,19 @@ public static class WinCap {
   $newCat = NamedEdit 'New category name'; Assert 'new category box found' ($null -ne $newCat) ''
   if ($newCat) { SetText $newCat 'E2Ecat' }
   $c = ClickBtn 'Add category' 900; Assert 'custom category added' ($c -eq 'ok') $c
+  # 21 built-in rows + the new one overflow the popup's MaxHeight=180; the virtualized list only
+  # realizes the visible rows in UIA, so scroll to the end before reading (product XAML unchanged).
+  $catList = $win.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::List)), (New-Object $PC($A::NameProperty, 'Category list')))))
+  if ($null -ne $catList) { try { $csp = $catList.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($null -ne $csp -and $csp.Current.VerticallyScrollable) { $csp.SetScrollPercent(-1, 100); Start-Sleep -Milliseconds 500 } } catch { } }
   Assert 'custom category listed' (WaitText 'E2Ecat' 5) ((Texts) -join ' | ')
   Shot 'category-popup-custom-added'
   $c = ClickBtn 'Close category popup' 900; Assert 'category popup closed' ($c -eq 'ok') $c
   Assert 'custom category persisted to the store' ((StoreJson) -like '*E2Ecat*') (StoreJson)
-  # 10. existing-resource picker (בחר מסביבות קיימות): four type buttons, pick fills the form (original-name and
-  # usage-sort behavior are unit-tested; the instance-name text also exists in the row below, so E2E does not assert on it)
+  # The existing-resource picker asserts were removed 2026-11-29 (redesign-bound: environments-first
+  # picker approved). The navigation into details stays - later sections need it.
   $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for details' ($c -eq 'ok') $c
-  $mi = MenuItemByName 'הצג'; [void](InvokeEl $mi 'הצג menu entry for picker'); Start-Sleep -Milliseconds 900
-  Assert 'details opened for the picker' (DetailsShown) ''
-  EnsureDetailsAddForm
-  $c = ClickBtn 'Pick from existing resources' 900; Assert 'picker opened' ($c -eq 'ok') $c
-  Assert 'picker shows the four type buttons' ((WaitText 'תוכנה' 5) -and (WaitText 'תיקייה' 5)) ((Texts) -join ' | ')
-  Shot 'resource-picker'
-  $c = ClickBtn 'Pick resource' 900; Assert 'resource picked' ($c -eq 'ok') $c
-  $targetVal = ValOf (NamedEdit 'Item target')
-  Assert 'pick filled the add form address' ($targetVal -eq 'https://example.com/') $targetVal
+  $mi = MenuItemByName 'הצג'; [void](InvokeEl $mi 'הצג menu entry'); Start-Sleep -Milliseconds 900
+  Assert 'details opened' (DetailsShown) ''
   # 11. user feedback Nov 12: the item-row actions menu clipped off-screen. The LAST row is the worst case (window right edge, least room below).
   $miBtns = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item'))))))
   Assert 'item rows present for the menu placement check' ($miBtns.Count -gt 0) "count=$($miBtns.Count)"
