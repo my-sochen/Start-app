@@ -12,7 +12,7 @@
                       <TextBox x:Name="TargetBox" Text="{Binding NewTarget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" FlowDirection="LeftToRight" AutomationProperties.Name="Item target"/>
                       <Button Grid.Column="1" x:Name="BrowseButton" Content="עיון" MinWidth="72" Click="OnBrowse" Visibility="{Binding ShowBrowse, Converter={StaticResource B2V}}" Style="{StaticResource HomeToolbarButton}" Margin="8,0,0,0" AutomationProperties.Name="Browse"/>
                     </Grid>
-                    <TextBlock Text="{Binding AddItemError}" Foreground="#9B3030" TextWrapping="Wrap" AutomationProperties.Name="Item target error"/>
+                    <TextBlock Text="{Binding AddItemError}" Foreground="#9B3030" TextWrapping="Wrap" AutomationProperties.Name="Item target error" AutomationProperties.HelpText="{Binding AddItemError}"/>
                     <TextBlock Text="שם (לא חובה)" Style="{StaticResource DetailsLabel}" Margin="0,10,0,0"/>
                     <TextBox Text="{Binding NewItemName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" AutomationProperties.Name="Item name"/>
                     <TextBlock Text="תיאור (לא חובה)" Style="{StaticResource DetailsLabel}" Margin="0,10,0,0"/>
