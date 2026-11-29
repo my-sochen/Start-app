@@ -267,6 +267,20 @@ try {
   [void](SetType 'Link'); Start-Sleep -Milliseconds 300
   $browseLink = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Browse')))))
   Assert 'website add form has no עיון button' ($null -eq $browseLink -or $browseLink.Current.IsOffscreen) ''
+  # open-with in the add form (user 29.11): the same option as everywhere else an item is edited
+  [void](SetType 'File'); Start-Sleep -Milliseconds 400
+  Assert 'file add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
+  $owCombo = NamedCombo 'Item open with'
+  try { $tc = NamedCombo 'Item type'; $tc.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+  Start-Sleep -Milliseconds 300
+  try { $owCombo.SetFocus() } catch { }
+  ShowEl $owCombo
+  Start-Sleep -Milliseconds 700
+  Shot 'add-form-open-with'
+  [void](SetType 'Link'); Start-Sleep -Milliseconds 300
+  Assert 'site add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
+  [void](SetType 'Program'); Start-Sleep -Milliseconds 300
+  Assert 'program add form has no open-with dropdown' ($null -eq (NamedCombo 'Item open with')) ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
   [void](SetType 'File'); SetText $targetBox $missing; $c = ClickBtn 'Add item' 600; Assert "add missing file" ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 600
