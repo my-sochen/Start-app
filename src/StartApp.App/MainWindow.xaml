@@ -212,9 +212,11 @@
                 <Button x:Name="OptionsCaptionButton" Content="אופציות" Click="OptionsMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Options menu"/>
-                <Button Content="תצוגה" Click="ViewMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
-                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
-                        AutomationProperties.Name="View menu"/>
+                <Button Content="תצוגה" Click="ViewMenu_Click" IsEnabled="{Binding ViewMenuAvailable}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
+                         PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="View menu">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource TitleBarTab}"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#9AA3B2"/></Trigger></Style.Triggers></Style></Button.Style>
+                </Button>
                 <Button Content="עזרה" Click="HelpMenu_Click" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Help menu">

@@ -75,7 +75,7 @@ public class ItemPopupsTests
         AddLink(vm, "https://a.example/", "site");
         vm.Selected = vm.Workspaces.Single(w => w.Id == wsId);
         var row = vm.Items.Single();
-        vm.EditAddressCommand.Execute(row);
+        vm.EditItemCommand.Execute(row);
         Assert.True(vm.ItemEditOpen); Assert.False(vm.ItemEditDirty);
         Assert.Equal("https://a.example/", vm.EditItemTarget); // the popup shows the full address
         vm.EditItemTarget = "https://b.example/";
@@ -100,7 +100,7 @@ public class ItemPopupsTests
         vm.NewItemName = "";
         Assert.Equal(2, vm.Items.Count);
         var row = vm.Items.Single(r => r.Name == "one");
-        vm.EditAddressCommand.Execute(row);
+        vm.EditItemCommand.Execute(row);
         vm.EditItemTarget = "https://b.example/";
         vm.SaveItemEditCommand.Execute(null);
         var items = repo.Load().Workspaces.Single().Items;
@@ -116,12 +116,12 @@ public class ItemPopupsTests
         var vm = Vm(repo, new RecordingLauncher());
         AddLink(vm, "https://a.example/", "site");
         string? copied = null; vm.CopyAddressRequested += a => copied = a;
-        vm.EditAddressCommand.Execute(vm.Items.Single());
+        vm.EditItemCommand.Execute(vm.Items.Single());
         // clean X closes silently
         vm.CancelItemEditCommand.Execute(null);
         Assert.False(vm.ItemEditOpen); Assert.False(vm.UnsavedOpen);
         // dirty X asks via the unsaved-exit dialog
-        vm.EditAddressCommand.Execute(vm.Items.Single());
+        vm.EditItemCommand.Execute(vm.Items.Single());
         vm.EditItemTarget = "https://draft.example/";
         vm.CancelItemEditCommand.Execute(null);
         Assert.True(vm.UnsavedOpen); Assert.True(vm.UnsavedForItemEdit); Assert.True(vm.ItemEditOpen);
@@ -129,7 +129,7 @@ public class ItemPopupsTests
         Assert.False(vm.ItemEditOpen);
         Assert.DoesNotContain("draft", repo.Load().Items.Values.Single().Target);
         // row copy still copies the full saved address
-        vm.EditAddressCommand.Execute(vm.Items.Single());
+        vm.EditItemCommand.Execute(vm.Items.Single());
         vm.CopyAddressCommand.Execute(vm.Items.Single());
         Assert.Equal("https://a.example/", copied); Assert.Equal("Address copied", vm.Status);
     }

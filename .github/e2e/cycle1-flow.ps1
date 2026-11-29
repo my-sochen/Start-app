@@ -253,6 +253,14 @@ try {
   Assert 'sites and files groups exposed by current UIA identity' (($groups -contains 'Sites') -and ($groups -contains 'Files')) ("groups: $($groups -join ', ')")
   Assert 'details category combo still shows כללי after adds' ((ComboValue (NamedCombo 'Workspace category')) -eq 'כללי') (ComboValue (NamedCombo 'Workspace category'))
   Shot 'details-items-added'
+  # existing-resource picker (design ledger): two tabs; the full list splits items and marks the ones this environment already has
+  $pickRes = ClickBtn 'Pick from existing resources' 600; Assert 'picker opens from the add form' ($pickRes -eq 'ok') $pickRes
+  Assert 'picker shows the environments tab' (WaitText 'סביבות' 5) ((Texts) -join ' | ')
+  Assert 'picker shows the full list tab' (WaitText 'הרשימה המלאה' 5) ((Texts) -join ' | ')
+  $pickRes = ClickBtn 'Picker tab full list' 600; Assert 'full list tab opens' ($pickRes -eq 'ok') $pickRes
+  Assert 'full list marks items already in the environment' (WaitText 'נוסף ✓' 5) ((Texts) -join ' | ')
+  Shot 'resource-picker-full-list'
+  $pickRes = ClickBtn 'Close resource picker' 600; Assert 'picker closes' ($pickRes -eq 'ok') $pickRes
   if ($env:E2E_STOP_BEFORE -eq '3') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 3. duplicate add: warn, cancel keeps one instance, confirm adds an independent second instance
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; $c = ClickBtn 'Add item' 600; Assert "re-add link clicked" ($c -eq 'ok') $c
@@ -325,6 +333,28 @@ try {
   Assert 'saved item add-to offers all five destinations' (@($destinations | Where-Object { $null -ne (MenuItemByName $_) }).Count -eq 5) ''
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
+  # 3c-addr. עריכת כתובת opens the address-only popup (approved 29.11), not the full item editor
+  $c = ClickBtn 'Item actions' 900; Assert 'item actions menu opened for address popup' ($c -eq 'ok') $c
+  $mi = AnyByName 'עריכת כתובת'; Assert 'address entry exists' ($null -ne $mi) ''
+  [void](InvokeEl $mi 'address entry'); Start-Sleep -Milliseconds 800
+  $aBox = $null; for ($t=0; $t -lt 40 -and -not $aBox; $t++) { $aBox = NamedEdit 'Full address'; if (-not $aBox) { Start-Sleep -Milliseconds 100 } }
+  Assert 'address popup opened' ($null -ne $aBox) ''
+  Assert 'address popup is address-only (no item name field)' ($null -eq (NamedEdit 'Edit item name')) ''
+  Assert 'website address popup is titled עריכת כתובת' (WaitText 'עריכת כתובת' 5) ((Texts) -join ' | ')
+  Shot 'address-popup'
+  $c = ClickBtn 'Close address edit' 900; Assert 'address popup closed' ($c -eq 'ok') $c
+  Start-Sleep -Milliseconds 400
+  # path variant: a folder/file/program row holds a path, so its popup is titled עריכת נתיב (user, 29.11)
+  $pathRow = @(ContextAnchors 'Item actions') | Select-Object -Skip 1 | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 } | Select-Object -Last 1
+  if ($pathRow) {
+    $c = OpenContextEl $pathRow 900; Assert 'path row item menu opened' ($c -eq 'ok') $c
+    $mi = AnyByName 'עריכת כתובת'; Assert 'path row offers the address entry' ($null -ne $mi) ''
+    [void](InvokeEl $mi 'path address entry'); Start-Sleep -Milliseconds 800
+    Assert 'path popup is titled עריכת נתיב' (WaitText 'עריכת נתיב' 8) ((Texts) -join ' | ')
+    Shot 'address-popup-path'
+    $c = ClickBtn 'Close address edit' 900; Assert 'path popup closed' ($c -eq 'ok') $c
+    Start-Sleep -Milliseconds 400
+  } else { Info 'path row for the path popup variant' 'no visible non-site row' }
   $c = ClickBtn 'Edit item' 900; Assert 'direct row edit button clicked' ($c -eq 'ok') $c
   $eName = $null; for ($t=0; $t -lt 40 -and -not $eName; $t++) { $eName = NamedEdit 'Edit item name'; if (-not $eName) { Start-Sleep -Milliseconds 100 } }; Assert 'item edit form opened' ($null -ne $eName) ''
   Assert 'edit form shows the address too' ($null -ne (NamedEdit 'Edit item target')) ''
@@ -3087,8 +3117,12 @@ public static class WinCap {
   $c = ClickBtn 'Settings' 900; Assert 'settings opened for the home tab check' ($c -eq 'ok') $c
   Assert 'settings screen shown' (WaitText 'ניהול עדכונים והתנהגות החלון' 5) ((Texts) -join ' | ')
   Assert 'settings has no back-to-workspaces button' ($null -eq (Btn 'Back to workspaces')) ''
+  # View menu (agreed 2026-11-27): usable on the main screen only
+  $viewBtnS = Btn 'View menu'; Assert 'view menu is disabled on the settings screen' ($null -ne $viewBtnS -and -not $viewBtnS.Current.IsEnabled) ''
+  Shot 'view-menu-disabled-settings'
   $c = ClickBtn 'Home' 900; Assert 'home tab clicked on settings' ($c -eq 'ok') $c
   Assert 'home tab closes settings' (-not (WaitText 'ניהול עדכונים והתנהגות החלון' 2)) ((Texts) -join ' | ')
+  $viewBtnH = Btn 'View menu'; Assert 'view menu is enabled again on the main screen' ($null -ne $viewBtnH -and $viewBtnH.Current.IsEnabled) ''
   Assert 'overview shown after the home tab from settings' (HomeShown) ''
   Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA
 }
