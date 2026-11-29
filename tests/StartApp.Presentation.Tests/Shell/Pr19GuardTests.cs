@@ -117,7 +117,7 @@ public class Pr19GuardTests
     {
         var (repo, vm) = ExistingStore(); using var _ = repo;
         vm.OpenDetailsCommand.Execute(vm.Workspaces.Single());
-        vm.EditAddressCommand.Execute(vm.Items.Single()); vm.EditItemTarget = "C:\\new.txt";
+        vm.EditItemCommand.Execute(vm.Items.Single()); vm.EditItemTarget = "C:\\new.txt";
         var loaded = repo.Load(); var wsId = loaded.Workspaces.Single().Id; var instId = loaded.Workspaces.Single().Items.Single().Id!;
         repo.Mutate(c => c.RemoveInstance(wsId, instId));
         vm.Reload();
@@ -172,31 +172,31 @@ public class Pr19GuardTests
         var row = vm.Items.Single();
         vm.EditItemCommand.Execute(row); vm.EditItemTarget = "C:\\inline.txt";
         vm.EditAddressCommand.Execute(row);                     // refused: a dirty editor owns the form
-        Assert.True(vm.ItemEditOpen);
+        Assert.True(vm.ItemEditOpen); Assert.False(vm.AddressEditOpen);
         Assert.Equal("C:\\inline.txt", vm.EditItemTarget);
         Assert.Contains("Save or cancel", vm.Status);
         vm.SaveItemEditCommand.Execute(null);                   // the accepted edit wins legitimately
         Assert.Equal("C:\\inline.txt", repo.Load().Items[repo.Load().Workspaces.Single().Items.Single().ItemId].Target);
-        vm.EditAddressCommand.Execute(row);                     // now clean: the popup opens
-        Assert.True(vm.ItemEditOpen);
-        vm.EditItemTarget = "C:\\popup.txt";
-        vm.SaveItemEditCommand.Execute(null);                    // explicit save
+        vm.EditAddressCommand.Execute(row);                     // now clean: the address-only popup opens (approved 29.11)
+        Assert.True(vm.AddressEditOpen); Assert.False(vm.ItemEditOpen);
+        vm.EditAddress = "C:\\popup.txt";
+        vm.SaveAddressCommand.Execute(null);                    // explicit save
         Assert.Equal("C:\\popup.txt", repo.Load().Items[repo.Load().Workspaces.Single().Items.Single().ItemId].Target);
         Assert.True(vm.RequestAppClose());                      // no stale draft remains to overwrite it on exit
         Assert.Equal("C:\\popup.txt", repo.Load().Items[repo.Load().Workspaces.Single().Items.Single().ItemId].Target);
     }
 
-    [Fact] public void Item_entry_does_not_replace_a_dirty_address_in_the_full_editor()
+    [Fact] public void Item_entry_does_not_replace_a_dirty_address_popup()
     {
         var (repo, vm) = ExistingStore(); using var _ = repo;
         vm.OpenDetailsCommand.Execute(vm.Workspaces.Single());
         var row = vm.Items.Single();
-        vm.EditAddressCommand.Execute(row); vm.EditItemTarget = "C:\\popup.txt";
+        vm.EditAddressCommand.Execute(row); vm.EditAddress = "C:\\popup.txt";
         vm.EditItemCommand.Execute(row);                        // reverse direction is guarded too
-        Assert.True(vm.ItemEditOpen);
-        Assert.Equal("C:\\popup.txt", vm.EditItemTarget);
+        Assert.True(vm.AddressEditOpen); Assert.False(vm.ItemEditOpen);
+        Assert.Equal("C:\\popup.txt", vm.EditAddress);
         Assert.Contains("Save or cancel", vm.Status);
-        vm.SaveItemEditCommand.Execute(null);
+        vm.SaveAddressCommand.Execute(null);
         Assert.Equal("C:\\popup.txt", repo.Load().Items[repo.Load().Workspaces.Single().Items.Single().ItemId].Target);
         vm.EditItemCommand.Execute(row);                        // opens once the popup is saved
         Assert.True(vm.ItemEditOpen);
@@ -256,7 +256,7 @@ public class Pr19GuardTests
     {
         var (repo, vm) = ExistingStore(); using var _ = repo;
         vm.OpenDetailsCommand.Execute(vm.Workspaces.Single());
-        vm.EditAddressCommand.Execute(vm.Items.Single()); vm.EditItemTarget = "C:\\new.txt";
+        vm.EditItemCommand.Execute(vm.Items.Single()); vm.EditItemTarget = "C:\\new.txt";
         var loaded = repo.Load(); var wsId = loaded.Workspaces.Single().Id; var instId = loaded.Workspaces.Single().Items.Single().Id!;
         repo.Mutate(c => c.RemoveInstance(wsId, instId));       // no vm.Reload
         vm.SaveItemEditCommand.Execute(null);                    // must not throw
