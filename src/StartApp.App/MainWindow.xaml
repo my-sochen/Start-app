@@ -435,7 +435,7 @@
                         <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelDeleteWorkspaceCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Cancel delete workspace"/>
                         <TextBlock DockPanel.Dock="Right" Text="מחיקת סביבה" FontSize="11" Foreground="#626B79" HorizontalAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding DeleteWorkspaceTitle}" AutomationProperties.Name="Delete workspace title" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                    <TextBlock Text="{Binding DeleteWorkspaceTitle}" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" TextWrapping="Wrap" Margin="0,14,0,0"/>
                     <Border Background="#EEF3FB" BorderBrush="#CED8E9" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="0,14,0,0">
                         <TextBlock Text="{Binding DeleteWorkspaceNotice}" FlowDirection="RightToLeft" TextAlignment="Left" FontSize="12" Foreground="#3F526D" TextWrapping="Wrap"/>
                     </Border>
