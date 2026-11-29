@@ -3103,7 +3103,32 @@ public static class WinCap {
   OpenCreateScreen
   Assert 'create form name and description reset after creation' ($null -ne (NamedEdit 'Workspace name') -and (ValOf (NamedEdit 'Workspace name')) -eq '' -and (ValOf (NamedEdit 'Workspace description')) -eq '') ''
   Assert 'create image path reset after creation' ($null -eq (AnyByName $createImg)) ''
-  $c = ClickBtn 'ביטול וחזרה' 600; Assert 'clean create screen returns home' ($c -eq 'ok' -and (HomeShown)) $c
+  # no cancel button on the create screen (agreed 2026-11-26): a clean screen is left through the home tab
+  Assert 'create screen has no cancel button' ($null -eq (Btn 'ביטול וחזרה') -and $null -eq (Btn 'ביטול')) ''
+  $c = ClickBtn 'Home' 600; Assert 'clean create screen returns home' ($c -eq 'ok' -and (HomeShown)) $c
+  # items added while creating (agreed 2026-11-26): staged on the create screen, saved with the environment
+  OpenCreateScreen
+  SetText (NamedEdit 'Workspace name') 'E2E create items'
+  $ciTarget = NamedEdit 'Item target'; Assert 'create screen has the add-item form' ($null -ne $ciTarget) ''
+  [void](SetType 'Link'); SetText $ciTarget 'ftp://example.com/x'; $c = ClickBtn 'Add item' 600; Assert 'add invalid site clicked' ($c -eq 'ok') $c
+  Start-Sleep -Milliseconds 400; Assert 'invalid site is refused on the create screen' ((HelpOf 'Item target error') -like '*כתובת אתר חייבת להתחיל*') (HelpOf 'Item target error')
+  SetText $ciTarget 'https://example.com/'; $c = ClickBtn 'Add item' 600; Assert 'add site on create screen clicked' ($c -eq 'ok') $c
+  Assert 'staged site row shown on the create screen' (WaitText 'example.com' 5) ((Texts) -join ' | ')
+  Assert 'staged item is not in the store before creation' ((StoreJson) -notmatch 'E2E create items') ''
+  [void](SetType 'File'); SetText $ciTarget "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert 'add file on create screen clicked' ($c -eq 'ok') $c
+  Assert 'staged file row shown' (WaitText 'ok.txt' 5) ((Texts) -join ' | ')
+  $ciOw = NamedCombo 'Item open with'; Assert 'create screen add form has the open-with dropdown' ($null -ne $ciOw) ''
+  ShowEl $ciOw; Start-Sleep -Milliseconds 500
+  Shot 'create-open-with'
+  $c = ClickBtn 'Remove create item' 600; Assert 'remove staged item clicked' ($c -eq 'ok') $c
+  ShowEl (Btn 'Remove create item')
+  Start-Sleep -Milliseconds 600
+  Shot 'create-with-items'
+  $c = ClickBtn 'Create workspace' 1200; Assert 'create with staged items clicked' ($c -eq 'ok') $c
+  $o = StoreObj
+  $wsCI = @($o.workspaces | Where-Object { $_.name -eq 'E2E create items' })[0]
+  Assert 'store: staged items saved with the new environment' ($null -ne $wsCI -and @($wsCI.items).Count -eq 1) ("items=$(@($wsCI.items).Count)")
+  $c = ClickBtn 'Home' 900; Assert 'home after creating with items' ($c -eq 'ok') $c
   if ($env:E2E_STOP_BEFORE -eq '31') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 31. תצוגה menu captures (approved 22.11 design): menu rows, active filter chip, list template, restore to cards.
   $c = ClickBtn 'View menu' 1200; Assert 'view menu button clicked' ($c -eq 'ok') $c

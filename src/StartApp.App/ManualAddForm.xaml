@@ -23,7 +23,9 @@
                     <TextBox Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" Style="{StaticResource DetailsInput}" AutomationProperties.Name="Item description"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                       <Button Content="הוספה" Command="{Binding AddItemCommand}" Style="{StaticResource PrimaryActionButton}" AutomationProperties.Name="Add item"/>
-                      <Button Content="בחר מסביבות קיימות" MinWidth="180" Command="{Binding OpenPickerCommand}" Style="{StaticResource HomeToolbarButton}" Margin="8,0,0,0" AutomationProperties.Name="Pick from existing resources"/>
+                      <Button Content="בחר מסביבות קיימות" MinWidth="180" Command="{Binding OpenPickerCommand}" Margin="8,0,0,0" AutomationProperties.Name="Pick from existing resources">
+                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HomeToolbarButton}"><Style.Triggers><DataTrigger Binding="{Binding InCreate}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                      </Button>
                     </StackPanel>
                     <StackPanel Visibility="{Binding DuplicatePending, Converter={StaticResource B2V}}" Margin="0,8,0,0">
                       <TextBlock Text="{Binding DuplicateMessage}" TextWrapping="Wrap"/>

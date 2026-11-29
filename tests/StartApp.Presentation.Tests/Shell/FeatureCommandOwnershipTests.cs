@@ -92,6 +92,7 @@ public class FeatureCommandOwnershipTests
             "PickCreateImageCommand",
             "RemoveCreateImageCommand",
             "ApplyCreatePaletteColorCommand",
+            "RemoveCreateItemCommand",
             "RemoveImageCommand",
             "ApplyPaletteColorCommand",
             "SaveDesignCommand",
