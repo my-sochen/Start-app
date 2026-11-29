@@ -4,7 +4,7 @@ if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
   catch { Write-Warning 'Desktop resolution change was unavailable; actual capture dimensions are recorded.' }
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
-Add-Type -ReferencedAssemblies System.Windows.Forms @'
+Add-Type -ReferencedAssemblies 'System.Windows.Forms','System.Threading.Thread' @'
 using System;
 using System.Threading;
 using System.Windows.Forms;
