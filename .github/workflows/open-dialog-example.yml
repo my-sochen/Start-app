@@ -1,0 +1,20 @@
+name: open-dialog-example
+on:
+  push:
+    branches: [check/open-dialog-example-20261129]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Open standard Open File dialog with type filter expanded and capture
+        shell: pwsh
+        run: ./.github/e2e/open-dialog-example.ps1
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: open-dialog-example-20261129
+          path: design-captures/
