@@ -236,6 +236,9 @@ try {
   Assert 'file add form has an עיון button' ($null -ne $browseBtn -and -not $browseBtn.Current.IsOffscreen) ''
   Assert 'file add form labels the field נתיב קובץ' (WaitText 'נתיב קובץ' 5) ((Texts) -join ' | ')
   Assert 'file add form has the file-kind box' ($null -ne (NamedCombo 'Browse file kind')) ''
+  try { $targetBox.SetFocus() } catch { }
+  try { $browseBtn.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  Start-Sleep -Milliseconds 600
   Shot 'add-form-browse-file'
   [void](SetType 'Folder'); Start-Sleep -Milliseconds 300
   Assert 'folder add form labels the field נתיב תיקייה' (WaitText 'נתיב תיקייה' 5) ((Texts) -join ' | ')
