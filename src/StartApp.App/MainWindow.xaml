@@ -441,8 +441,8 @@
                     </Border>
                     <Border Height="1" Background="#E4E8EF" Margin="0,16"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" FlowDirection="RightToLeft">
-                        <Button Content="כן, מחק סביבה" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDeleteWorkspaceCommand}" AutomationProperties.Name="Confirm delete workspace"/>
-                        <Button Content="ביטול" Command="{Binding CancelDeleteWorkspaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
+                        <Button FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="כן, מחק סביבה" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDeleteWorkspaceCommand}" AutomationProperties.Name="Confirm delete workspace"/>
+                        <Button x:Name="DeleteWorkspaceCancelButton" FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="ביטול" Command="{Binding CancelDeleteWorkspaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
                                 Background="White" BorderBrush="#C5CAD4" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Cancel delete workspace button"/>
                     </StackPanel>
                 </StackPanel>
