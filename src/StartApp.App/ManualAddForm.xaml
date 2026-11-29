@@ -2,8 +2,16 @@
 <StackPanel.Resources><BooleanToVisibilityConverter x:Key="B2V"/></StackPanel.Resources>
                     <TextBlock Text="סוג הפריט" Style="{StaticResource DetailsLabel}"/>
                     <ComboBox ItemsSource="{Binding ItemTypeLabels}" SelectedIndex="{Binding NewItemTypeIndex}" Style="{StaticResource DetailsCombo}" AutomationProperties.Name="Item type"/>
-                    <TextBlock Text="כתובת או נתיב" Style="{StaticResource DetailsLabel}" Margin="0,10,0,0"/>
-                    <TextBox x:Name="TargetBox" Text="{Binding NewTarget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" FlowDirection="LeftToRight" AutomationProperties.Name="Item target"/>
+                    <StackPanel Visibility="{Binding ShowBrowseFileKind, Converter={StaticResource B2V}}" Margin="0,10,0,0">
+                      <TextBlock Text="סוג קובץ לעיון" Style="{StaticResource DetailsLabel}"/>
+                      <ComboBox ItemsSource="{Binding BrowseFileKindLabels}" SelectedIndex="{Binding BrowseFileKindIndex}" Style="{StaticResource DetailsCombo}" AutomationProperties.Name="Browse file kind"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding NewTargetLabel}" Style="{StaticResource DetailsLabel}" Margin="0,10,0,0"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBox x:Name="TargetBox" Text="{Binding NewTarget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" FlowDirection="LeftToRight" AutomationProperties.Name="Item target"/>
+                      <Button Grid.Column="1" x:Name="BrowseButton" Content="עיון" MinWidth="72" Click="OnBrowse" Visibility="{Binding ShowBrowse, Converter={StaticResource B2V}}" Style="{StaticResource HomeToolbarButton}" Margin="8,0,0,0" AutomationProperties.Name="Browse"/>
+                    </Grid>
                     <TextBlock Text="{Binding AddItemError}" Foreground="#9B3030" TextWrapping="Wrap" AutomationProperties.Name="Item target error"/>
                     <TextBlock Text="שם (לא חובה)" Style="{StaticResource DetailsLabel}" Margin="0,10,0,0"/>
                     <TextBox Text="{Binding NewItemName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" AutomationProperties.Name="Item name"/>
