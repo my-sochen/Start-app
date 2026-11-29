@@ -60,7 +60,5 @@ try {
   'expandedCombo' = $typeCombo.Current.Name
   'capture' = 'Actual desktop pixels via CopyFromScreen on windows-latest; example for filter-location option A (standard file-type dropdown inside the dialog)'
 } | ConvertTo-Json -Depth 5 | Set-Content design-captures/evidence.json -Encoding utf8
-try { $dlgPs.Stop() } catch {}
-try { $rs.Close() } catch {}
-# Force exit so a lingering dialog thread can never hang the CI step after the captures are written.
+# Force exit so a lingering dialog thread or runspace close can never hang the CI step after the captures are written.
 [Environment]::Exit(0)
