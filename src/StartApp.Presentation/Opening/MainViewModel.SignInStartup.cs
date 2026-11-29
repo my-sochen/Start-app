@@ -40,7 +40,7 @@ public sealed partial class MainViewModel
                 }
             if (missing) ShowToast("סביבת ברירת המחדל לא נמצאה. לא נפתחה סביבה אחרת במקומה.", true);
             if (snapshot.Count == 0) return;
-            _opening.WorkspaceId = workspace?.Id ?? ""; _opening.SingleItem = workspace is null; DedicatedBrowserWindows = false;
+            _opening.WorkspaceId = workspace?.Id ?? ""; _opening.SingleItem = workspace is null;
             _automaticSignInOpening = true;
             async Task BeforeLaunch(Item item, CancellationToken launchToken)
             {
