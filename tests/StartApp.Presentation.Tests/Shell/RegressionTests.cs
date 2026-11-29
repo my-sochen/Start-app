@@ -62,9 +62,9 @@ public class StartupFailureTests
         Assert.True(rem > 0); Assert.Empty(vm.Items);
     }
 
-    [Fact] public void Card_menu_has_no_workspace_deletion() // the user explicitly rejected it (Nov 11)
+    [Fact] public void Card_menu_offers_workspace_deletion() // approved 29.11, replacing the 11.11 rejection
     {
-        Assert.Null(typeof(MainViewModel).GetProperty("DeleteWorkspaceCommand"));
+        Assert.NotNull(typeof(MainViewModel).GetProperty("DeleteWorkspaceCommand"));
     }
 }
 

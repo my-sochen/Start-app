@@ -33,6 +33,8 @@
                     </MultiBinding>
                 </MenuItem.Header>
             </MenuItem>
+            <Separator/>
+            <MenuItem Header="מחק סביבה" Command="{Binding PlacementTarget.Tag.DeleteWorkspaceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
         </ContextMenu>
         <!-- תצוגה templates (approved 22.11): כרטיסים ברירת מחדל, רשימה, אייקונים (שם וצבע בלבד) -->
         <DataTemplate x:Key="WorkspaceCardTemplate">
@@ -406,6 +408,31 @@
                         <Button x:Name="DefaultConfirmPrimaryButton" FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="{Binding DefaultConfirmAcceptLabel}" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDefaultReplaceCommand}" AutomationProperties.Name="Confirm default-env replace"/>
                         <Button Content="ביטול" Command="{Binding CancelDefaultReplaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
                                 Background="White" BorderBrush="#C5CAD4" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Cancel default-env replace button"/>
+                    </StackPanel>
+                </StackPanel>
+            </local:DialogFrame>
+        </Grid>
+
+        <!-- ============ delete-workspace confirm (מחק סביבה, approved future design 29.11): names the workspace; cancel changes nothing ============ -->
+        <Grid x:Name="DeleteWorkspaceOverlay" Panel.ZIndex="41" Grid.RowSpan="3" Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabNavigation="Cycle" KeyDown="DeleteWorkspace_KeyDown" Visibility="{Binding DeleteWorkspaceConfirmOpen, Converter={StaticResource B2V}}" Background="#4417243C">
+            <local:DialogFrame CornerRadius="7" Width="560" Padding="28,24">
+                <local:DialogFrame.Effect>
+                    <DropShadowEffect BlurRadius="80" ShadowDepth="18" Direction="270" Color="#18243D" Opacity="0.19"/>
+                </local:DialogFrame.Effect>
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelDeleteWorkspaceCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Cancel delete workspace"/>
+                        <TextBlock DockPanel.Dock="Right" Text="מחיקת סביבה" FontSize="11" Foreground="#626B79" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding DeleteWorkspaceTitle}" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                    <Border Background="#EEF3FB" BorderBrush="#CED8E9" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding DeleteWorkspaceNotice}" FlowDirection="RightToLeft" TextAlignment="Left" FontSize="12" Foreground="#3F526D" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Height="1" Background="#E4E8EF" Margin="0,16"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" FlowDirection="RightToLeft">
+                        <Button FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="כן, מחק סביבה" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDeleteWorkspaceCommand}" AutomationProperties.Name="Confirm delete workspace"/>
+                        <Button x:Name="DeleteWorkspaceCancelButton" FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="ביטול" Command="{Binding CancelDeleteWorkspaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
+                                Background="White" BorderBrush="#C5CAD4" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Cancel delete workspace button"/>
                     </StackPanel>
                 </StackPanel>
             </local:DialogFrame>

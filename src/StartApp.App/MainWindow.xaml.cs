@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     private readonly WindowUpdateSession<UpdateAvailableWindow> _updateWindow = new();
     private readonly WindowSessionSubscriptions _sessionSubscriptions;
     private readonly DialogFocusSession<System.Windows.IInputElement> _defaultDialogFocus;
+    private readonly DialogFocusSession<System.Windows.IInputElement> _deleteWorkspaceFocus;
     private MainViewModel? _hooked => _sessionSubscriptions.Current;
     public MainWindow() : this(UpdateComposition.Create()) { }
     internal MainWindow(UpdateViewModel updates)
@@ -21,6 +22,17 @@ public partial class MainWindow : Window
             () => System.Windows.Input.Keyboard.FocusedElement,
             () => System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice,
             keyboard => { if (keyboard) DefaultConfirmPrimaryButton.Focus(); else DefaultConfirmOverlay.Focus(); },
+            (element, keyboard) =>
+            {
+                if (element is not UIElement { IsVisible: true, IsEnabled: true } target) return;
+                if (!keyboard && target is Control control) control.FocusVisualStyle = null;
+                target.Focus();
+            });
+        // Same keyboard/mouse focus handling as the default-env confirm; a destructive confirm starts on Cancel.
+        _deleteWorkspaceFocus = new(
+            () => System.Windows.Input.Keyboard.FocusedElement,
+            () => System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice,
+            keyboard => { if (keyboard) DeleteWorkspaceCancelButton.Focus(); else DeleteWorkspaceOverlay.Focus(); },
             (element, keyboard) =>
             {
                 if (element is not UIElement { IsVisible: true, IsEnabled: true } target) return;
@@ -133,11 +145,17 @@ public partial class MainWindow : Window
     { if (sender is Control tab) tab.ClearValue(Control.FocusVisualStyleProperty); }
     internal void CaptionTab_LostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
     { if (sender is Control tab) tab.ClearValue(Control.FocusVisualStyleProperty); }
+    private void UpdateDeleteWorkspaceFocus() => _deleteWorkspaceFocus.Update(_hooked?.DeleteWorkspaceConfirmOpen == true);
     private void UpdateDefaultDialogFocus() => _defaultDialogFocus.Update(_hooked?.DefaultConfirmOpen == true);
     private void DefaultConfirm_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key != System.Windows.Input.Key.Escape || _hooked?.DefaultConfirmOpen != true) return;
         _hooked.CancelDefaultReplaceCommand.Execute(null); e.Handled = true;
+    }
+    private void DeleteWorkspace_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || _hooked?.DeleteWorkspaceConfirmOpen != true) return;
+        _hooked.CancelDeleteWorkspaceCommand.Execute(null); e.Handled = true;
     }
     internal void RowContextMenu_Opening(object sender, ContextMenuEventArgs e)
     {
