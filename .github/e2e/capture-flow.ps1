@@ -914,6 +914,9 @@ try {
   [void](OpenContextEl $btns[1]); Start-Sleep -Milliseconds 800
   $mi = MenuItemByName 'מחיקה'; [void](InvokeEl $mi 'staged delete other program'); Start-Sleep -Milliseconds 700
   Assert 'second delete leaves the folder row only' (@(StagedNames).Count -eq 1 -and @(StagedNames)[0] -eq 'my capture folder') ((StagedNames) -join ' | ')
+  # The folder row may still own an open editor (rename step). A right-click on its name box would open the native text menu, so close it with its own toggle first.
+  $openRec = @(StagedRowRecords | Where-Object { $_.Edit.Current.Name -eq 'Toggle added capfolder' })
+  if ($openRec.Count -eq 1 -and @($openRec[0].Row.FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Added item name')))).Count -ge 1) { [void](InvokeEl $openRec[0].Edit 'close folder editor before menu'); Start-Sleep -Milliseconds 500 }
   $c = ClickBtn 'Staged item actions' 900; Assert 'staged folder menu opened' ($c -eq 'ok') $c
   $mi = MenuItemByName 'פתח באמצעות'
   Assert 'folder open-with remains visible and disabled' ($null -ne $mi -and -not $mi.Current.IsEnabled) ''
