@@ -15,7 +15,6 @@
    <StackPanel Margin="32,22,32,32">
     <TextBlock FontSize="12" Foreground="#636E7D" Margin="0,0,0,17"><Run Text="סביבות העבודה"/><Run Text="   /   "/><Run Text="סביבה חדשה" Foreground="#222833"/></TextBlock>
     <DockPanel FlowDirection="LeftToRight">
-     <Button DockPanel.Dock="Left" Content="ביטול וחזרה" Click="Cancel_Click" Style="{StaticResource HomeToolbarButton}" Padding="16,8" MinWidth="109" Height="38"/>
      <StackPanel FlowDirection="RightToLeft">
       <TextBlock Text="יצירת סביבת עבודה" FontSize="22" FontWeight="SemiBold"/>
       <TextBlock Text="אפשר להתחיל גם מסביבה ריקה ולהוסיף אייטמים בהמשך." Foreground="#626B79" FontSize="13" Margin="0,5,0,0"/>
@@ -50,15 +49,38 @@
         </StackPanel>
        </DockPanel>
       </Border>
-      <Border BorderBrush="#CED8E9" Background="#EEF3FB" BorderThickness="1" CornerRadius="4" Padding="14,11" Margin="0,22,0,22">
-       <TextBlock Text="לא נבחרו אייטמים. זו סביבה ריקה תקינה. לאחר היצירה תוכל להוסיף אייטם ידנית או ממה שפתוח." TextWrapping="Wrap" LineHeight="21.6" LineStackingStrategy="BlockLineHeight" FontSize="12" Foreground="#3F526D"/>
+      <Border BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,25,0,22">
+       <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#F0F3F8" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1" Padding="14,6"><TextBlock Text="אייטמים בסביבה · לא חובה" FontSize="12"/></Border>
+        <StackPanel Margin="18">
+         <local:ManualAddForm x:Name="CreateAddForm"/>
+         <TextBlock Text="עדיין לא נוספו אייטמים. אפשר ליצור גם סביבה ריקה." Foreground="#626B79" FontSize="12" Margin="0,14,0,0">
+          <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasCreateItems}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+         </TextBlock>
+         <ItemsControl ItemsSource="{Binding CreateItems}" Margin="0,14,0,0" AutomationProperties.Name="Create items list">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Border BorderBrush="#EEF0F4" BorderThickness="0,0,0,1" Padding="0,8">
+             <DockPanel FlowDirection="LeftToRight">
+              <Button DockPanel.Dock="Left" Content="הסר" Command="{Binding DataContext.RemoveCreateItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource HomeToolbarButton}" Padding="12,4" Margin="0,0,10,0" VerticalAlignment="Center" AutomationProperties.Name="Remove create item"/>
+              <StackPanel FlowDirection="RightToLeft">
+               <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="#222833" TextTrimming="CharacterEllipsis"/>
+               <TextBlock Text="{Binding TypeLabel}" FontSize="11" Foreground="#667388"/>
+               <TextBlock Text="{Binding Target}" FontSize="12" Foreground="#667388" FlowDirection="LeftToRight" TextAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
+              </StackPanel>
+             </DockPanel>
+            </Border>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </StackPanel>
+       </DockPanel>
       </Border>
       <TextBlock Text="{Binding CreateError}" Foreground="#9B3030" TextWrapping="Wrap">
        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
       </TextBlock>
       <StackPanel Orientation="Horizontal">
        <Button Content="צור סביבה" Command="{Binding CreateWorkspaceCommand}" Style="{StaticResource DialogPrimaryButton}" MinHeight="38" Padding="16,8" AutomationProperties.Name="Create workspace"/>
-       <Button Content="ביטול" Click="Cancel_Click" Style="{StaticResource HomeToolbarButton}" MinHeight="38" MinWidth="68" Margin="8,0,0,0"/>
       </StackPanel>
      </StackPanel>
      <Grid Grid.Column="2" Background="#F0F3F8">

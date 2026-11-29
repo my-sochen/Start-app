@@ -18,7 +18,7 @@ public sealed partial class MainViewModel
 
     private void InitManualAddCommands()
     {
-        AddItemCommand = Cmd(_ => AddItem(), _ => !ReadOnly && Selected != null && NewTarget.Length > 0);
+        AddItemCommand = Cmd(_ => AddItem(), _ => !ReadOnly && (Selected != null || InCreate) && NewTarget.Length > 0);
         ConfirmDuplicateCommand = Cmd(_ => { _manualAdd.DuplicatePending = false; DuplicateMessage = ""; AddItem(force: true); }, _ => _manualAdd.DuplicatePending);
         CancelDuplicateCommand = Cmd(_ => ClearDup("Add cancelled, nothing was added"), _ => _manualAdd.DuplicatePending);
     }

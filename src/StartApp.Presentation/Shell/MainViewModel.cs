@@ -139,6 +139,7 @@ public sealed partial class MainViewModel : ObservableBase
         InitCardDesignEntryCommands();
         InitWorkspaceColorCommands();
         InitWorkspaceCreateDesignCommands();
+        InitCreateItemCommands();
         InitCardDesignEditCommands();
         InitCategoryEntryCommand();
         InitResourcePickerCommands();
@@ -177,7 +178,7 @@ public sealed partial class MainViewModel : ObservableBase
     public string NewWorkspaceColor { get => _workspaceCreate.Color; set { var text = value ?? ""; if (_workspaceCreate.Color != text) { _workspaceCreate.Color = text; _workspaceCreate.AdvancedColorToRemember = null; Raise(nameof(NewWorkspaceColor)); } Raise(nameof(CreateDirty)); Raise(nameof(CreatePreview)); RaiseCommands(); } }
     public string NewWorkspaceImagePath { get => _workspaceCreate.ImagePath; set { var text = value ?? ""; if (_workspaceCreate.ImagePath != text) { _workspaceCreate.ImagePath = text; Raise(nameof(NewWorkspaceImagePath)); } Raise(nameof(CreateDirty)); Raise(nameof(CreatePreview)); RaiseCommands(); } }
     // Keep host setter order and notifications on successful create/discard.
-    private void ResetCreateForm() { _workspaceCreate.AdvancedColorToRemember = null; NewName = ""; NewWorkspaceDescription = ""; NewWorkspaceCategory = Workspace.DefaultCategory; NewWorkspaceColor = ""; NewWorkspaceImagePath = ""; }
+    private void ResetCreateForm() { ClearCreateItems(); _workspaceCreate.AdvancedColorToRemember = null; NewName = ""; NewWorkspaceDescription = ""; NewWorkspaceCategory = Workspace.DefaultCategory; NewWorkspaceColor = ""; NewWorkspaceImagePath = ""; }
     public bool CreateDirty => _workspaceCreate.IsDirty;
     /// <summary>True while the open unsaved-exit dialog guards the create form rather than the details screen.</summary>
     public bool UnsavedForCreate { get => _unsavedExit.ForCreate; private set { if (_unsavedExit.ForCreate != value) { _unsavedExit.ForCreate = value; Raise(nameof(UnsavedForCreate)); } } }
@@ -327,6 +328,7 @@ public sealed partial class MainViewModel : ObservableBase
     /// exists in this workspace first asks for confirmation; confirming adds a second, independent instance.</summary>
     private void AddItem(bool force = false)
     {
+        if (InCreate) { StageCreateItem(force); return; }
         var type = _manualAdd.EffectiveType; var target = NewTarget;
         var wsId = Selected!.Id; var desc = NewDescription; var name = NewItemName;
         var err = _manualAdd.ValidationError;
@@ -361,7 +363,7 @@ public sealed partial class MainViewModel : ObservableBase
         if (color.Length == 0) color = WorkspaceColors.Default;
         if (ValidateCreateDesign(color, image) is { } de) { FieldError("create", "בדקו את הצבע ואת נתיב התמונה. צבע יש להזין בצורה #RRGGBB ותמונה כנתיב מלא.", "Not created: " + de); return; }
         string? id = null;
-        if (Apply(c => { id = c.CreateWorkspace(n, d).Id; c.SetCategory(id, cat); c.SetCardDesign(id, color.Length > 0 ? color : null, image.Length > 0 ? image : null); RememberAdvancedColor(c, _workspaceCreate.AdvancedColorToRemember, color); }))
+        if (Apply(c => { id = c.CreateWorkspace(n, d).Id; c.SetCategory(id, cat); foreach (var staged in _workspaceCreate.Items) { var si = c.GetOrAddItem(staged.Type, DisplayName(staged.Type, staged.Target), staged.Target); c.AddToWorkspace(id, si.Id, null, string.IsNullOrWhiteSpace(staged.Name) ? null : staged.Name, staged.Description); } c.SetCardDesign(id, color.Length > 0 ? color : null, image.Length > 0 ? image : null); RememberAdvancedColor(c, _workspaceCreate.AdvancedColorToRemember, color); }))
         {
             ResetCreateForm();
             InCreate = false;
