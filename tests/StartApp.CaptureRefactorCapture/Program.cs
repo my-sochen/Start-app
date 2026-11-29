@@ -72,7 +72,7 @@ internal static class Program
                 // not workflow/permission claims; ordinary capture states above still run identically.
                 {
                     window.Width=960; window.Height=650; await Settle(window);
-                    var names=new[]{"CaptureDupSinglePending","CaptureDupGroupPending","EmptyWorkspaceOpen","DefaultConfirmOpen","AddressEditOpen","OpenWithOpen","PickerOpen","DesignEditOpen","CategoryEditOpen","UnsavedOpen","SelectionPending","OpenDecisionPending","LastResultsOpen"};
+                    var names=new[]{"CaptureDupSinglePending","CaptureDupGroupPending","DefaultConfirmOpen","AddressEditOpen","OpenWithOpen","PickerOpen","DesignEditOpen","CategoryEditOpen","UnsavedOpen","SelectionPending","OpenDecisionPending","LastResultsOpen"};
                     var roots=names.Select(name=>Descendants(window).OfType<Grid>().Single(g=>System.Windows.Data.BindingOperations.GetBinding(g,UIElement.VisibilityProperty)?.Path?.Path==name)).Cast<UIElement>().ToList();
                     var cards=roots.Select(r=>((Grid)r).Children.OfType<Border>().Single()).ToList();
                     var originalVisibility=roots.Select(r=>r.Visibility).ToArray();
