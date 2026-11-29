@@ -74,14 +74,24 @@ function Btn($name) { (CurWin).FindFirst($TS::Descendants, (New-Object System.Wi
 function CapPalette() { $m = @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Capture palette')))); if ($m.Count -eq 1) { return $m[0] }; return $null }
 function CapSwatch($hex) { $pal = CapPalette; if ($null -eq $pal) { return $null }; return $pal.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $hex))))) }
 function BtnLike($needle) { @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button)))) | Where-Object { $_.Current.Name -like "*$needle*" } | Select-Object -First 1 }
+function MenuDiag($note) {
+  try {
+    $fg = [W]::GetForegroundWindow(); $fgPid = [uint32]0; [void][W]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+    $li = New-Object InputTraceNative+LastInput; $li.Size = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf($li)
+    [void][InputTraceNative]::GetLastInputInfo([ref]$li)
+    "MENUDIAG $note fgPid=$fgPid appPid=$($p.Id) inputTick=$($li.Tick)" | Out-File -Append -Encoding utf8 diag/errors.txt
+  } catch { }
+}
 function OpenContextEl($el, $settle = 900) {
   if ($null -eq $el) { return 'context anchor missing' }
   for ($attempt = 0; $attempt -lt 3; $attempt++) {
     try {
       $r=$el.Current.BoundingRectangle
-      if($el.Current.IsOffscreen -or $r.Width -le 0 -or $r.Height -le 0){return 'context anchor offscreen'}
+      if($el.Current.IsOffscreen -or $r.Width -le 0 -or $r.Height -le 0){ MenuDiag "offscreen name=$($el.Current.Name)"; return 'context anchor offscreen' }
+      MenuDiag "attempt=$attempt before-rightclick name=$($el.Current.Name) rect=$([int]$r.Left),$([int]$r.Top),$([int]$r.Width)x$([int]$r.Height)"
       [void][W]::SetCursorPos([int]($r.Left+$r.Width/2),[int]($r.Top+$r.Height/2))
       [W]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero);[W]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero)
+      MenuDiag "attempt=$attempt after-rightclick"
       $waitMs = [Math]::Max($settle, 4000); $swM = [Diagnostics.Stopwatch]::StartNew()
       while ($swM.Elapsed.TotalMilliseconds -lt $waitMs) {
         if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
@@ -90,6 +100,18 @@ function OpenContextEl($el, $settle = 900) {
       [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 300
     } catch { return "native context menu failed: $_" }
   }
+  # Keyboard fallback: the row tooltip advertises Shift+F10 as a menu opener, so it is a user path too.
+  try {
+    MenuDiag "keyboard-fallback name=$($el.Current.Name)"
+    $el.SetFocus(); Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.SendKeys]::SendWait('+{F10}')
+    $swK = [Diagnostics.Stopwatch]::StartNew()
+    while ($swK.Elapsed.TotalMilliseconds -lt 4000) {
+      if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
+      Start-Sleep -Milliseconds 250
+    }
+  } catch { return "native context menu failed: $_" }
+  MenuDiag 'all-attempts-failed'
   return 'native context menu did not open'
 }
 function ContextAnchors($name) {
@@ -251,6 +273,7 @@ function DragRowToStage($like, $label) {
   $rr = $row.Current.BoundingRectangle; $wr = (CurWin).Current.BoundingRectangle
   $sx = [int]($rr.X + $rr.Width * 0.65); $sy = [int]($rr.Y + $rr.Height / 2)
   $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55)
+  MenuDiag "drag $label src=$sx,$sy dst=$tx,$ty rowRect=$([int]$rr.X),$([int]$rr.Y),$([int]$rr.Width)x$([int]$rr.Height)"
   TracePhase 'drag-before-input'
   [void][W]::SetCursorPos($sx, $sy); Start-Sleep -Milliseconds 250
   [W]::mouse_event(0x02, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 250
