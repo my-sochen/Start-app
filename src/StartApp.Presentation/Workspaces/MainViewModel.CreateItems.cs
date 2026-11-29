@@ -25,8 +25,9 @@ public sealed partial class MainViewModel
     private void StageCreateItem(bool force)
     {
         var type = _manualAdd.EffectiveType; var target = NewTarget; var desc = NewDescription; var name = NewItemName;
-        var err = _manualAdd.ValidationError;
-        if (err != null) { FieldError("add", err == Catalog.WebsiteTargetError ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
+        var launch = AddFormLaunch(type);
+        var err = _manualAdd.ValidationError ?? (launch is null ? null : Catalog.ValidateLaunch(type, launch));
+        if (err != null) { FieldError("add", Catalog.IsFriendlyTargetError(err) ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
         if (!force && _workspaceCreate.Items.Any(i => i.Type == type && i.Target == target))
         {
             _manualAdd.DuplicatePending = true; Raise(nameof(DuplicatePending)); RaiseCommands();
@@ -35,8 +36,8 @@ public sealed partial class MainViewModel
         }
         _manualAdd.DuplicatePending = false; DuplicateMessage = ""; Raise(nameof(DuplicatePending));
         ClearFieldErrors();
-        AddCreateItem(new StagedCreateItem(type, target, name, desc));
-        NewTarget = ""; NewDescription = ""; NewItemName = "";
+        AddCreateItem(new StagedCreateItem(type, target, name, desc, launch));
+        NewTarget = ""; NewDescription = ""; NewItemName = ""; NewItemOpenWith = "";
     }
 
     /// <summary>Adds one item to the environment being created. Also used by the resource picker while the create screen is open.</summary>

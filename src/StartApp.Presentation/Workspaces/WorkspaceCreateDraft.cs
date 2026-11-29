@@ -5,7 +5,7 @@ namespace StartApp.Presentation;
 /// <summary>Owns new-workspace form values, exact dirty state and detached card preview.
 /// No repository, commands, binding notifications or navigation access.</summary>
 /// <summary>An item added on the create screen. It is written to the catalog only when the environment is created.</summary>
-public sealed record StagedCreateItem(ItemType Type, string Target, string Name, string Description);
+public sealed record StagedCreateItem(ItemType Type, string Target, string Name, string Description, LaunchConfig? Launch = null);
 
 public sealed class WorkspaceCreateDraft
 {

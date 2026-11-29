@@ -53,8 +53,8 @@ public sealed partial class MainViewModel
         if (ws is null || !ws.Items.Any(x => (x.Id ?? x.ItemId) == _itemEdit.InstanceId))
         { Status = "Not saved: this item was removed; your changes are still in the form - cancel the edit or add the item again"; return false; }
         var editedItem = _current.Items.GetValueOrDefault(ws.Items.First(x => (x.Id ?? x.ItemId) == _itemEdit.InstanceId).ItemId);
-        if (editedItem is not null && (Catalog.ValidateInputTarget(editedItem.Type, EditItemTarget) ?? Catalog.ValidateDescription(EditItemDescription)) is { } itemError)
-        { FieldError("item", itemError == Catalog.WebsiteTargetError ? itemError : "בדקו את כתובת הפריט ואת התיאור לפני השמירה.", "Not saved: " + itemError); return false; }
+        if (editedItem is not null && ((EditItemTarget != _itemEdit.OriginalTarget ? Catalog.ValidateTypedTarget(editedItem.Type, EditItemTarget) : Catalog.ValidateInputTarget(editedItem.Type, EditItemTarget)) ?? Catalog.ValidateDescription(EditItemDescription)) is { } itemError)
+        { FieldError("item", Catalog.IsFriendlyTargetError(itemError) ? itemError : "בדקו את כתובת הפריט ואת התיאור לפני השמירה.", "Not saved: " + itemError); return false; }
         var targetChanged = EditItemTarget != _itemEdit.OriginalTarget;
         LaunchConfig? editedLaunch = string.IsNullOrWhiteSpace(EditItemOpenWith) ? null : _itemEdit.Type == ItemType.Link ? new LaunchConfig(Browser: EditItemOpenWith.Trim()) : new LaunchConfig(OpenWith: EditItemOpenWith.Trim());
         if (EditItemOpenWith != _itemEdit.OriginalOpenWith && Catalog.ValidateLaunch(_itemEdit.Type, editedLaunch) is { } launchError) { FieldError("item", "יש להזין נתיב מלא לתוכנה או לדפדפן.", launchError); return false; }

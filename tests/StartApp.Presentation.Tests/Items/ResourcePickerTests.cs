@@ -3,103 +3,137 @@ using StartApp.Presentation;
 using StartApp.Storage.Json;
 using Xunit;
 
-/// <summary>בחר מסביבות קיימות in the add form (settled Nov 11): items only (no workspaces), four type buttons
-/// (תוכנות / אתרים / קבצים / תיקיות), the ORIGINAL resource name (never an instance's local name), a search filter inside
-/// each list, sorting by the number of workspaces containing the exact address, and picking returns to the form with the
-/// address filled while the local name/description stay for the user.</summary>
+/// <summary>בחר מסביבות קיימות (design ledger): two tabs, סביבות (default) and הרשימה המלאה; an environment's items and the full list are split
+/// into programs, sites and everything else; search works in both tabs; clicking an item card adds it to the current environment at once and
+/// the window stays open; items the current environment already has are marked as added.</summary>
 public class ResourcePickerTests
 {
     private static string Tmp() => Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json");
 
-    private static MainViewModel Vm(JsonStore repo)
+    private static MainViewModel Vm(JsonStore repo, string name = "w")
     {
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = name; vm.CreateWorkspaceCommand.Execute(null);
         return vm;
     }
     private static void AddLink(MainViewModel vm, string url, string name)
     { vm.NewItemType = ItemType.Link; vm.NewTarget = url; vm.NewItemName = name; vm.AddItemCommand.Execute(null); }
 
-    [Fact] public void Picker_lists_items_only_with_original_names_not_instance_names()
+    /// <summary>Two environments: "src" holds a site, a program and a file; "dst" (current) is empty.</summary>
+    private static (MainViewModel vm, string srcId) Seeded(JsonStore repo)
     {
-        using var repo = new JsonStore(Tmp());
-        var vm = Vm(repo);
+        var vm = Vm(repo, "src");
+        var srcId = vm.Selected!.Id;
         AddLink(vm, "https://example.com/", "my local name");
-        vm.OpenPickerCommand.Execute(null);
-        Assert.True(vm.PickerOpen);
-        var row = Assert.Single(vm.PickerRows);
-        Assert.Equal("example.com", row.Name); // original resource name, not "my local name"
-        Assert.Equal("https://example.com/", row.Target); // sites also show the address
-        Assert.Equal(ItemType.Link, row.Type);
-    }
-
-    [Fact] public void Four_type_buttons_switch_the_list()
-    {
-        using var repo = new JsonStore(Tmp());
-        var vm = Vm(repo);
-        AddLink(vm, "https://example.com/", "");
+        vm.NewItemType = ItemType.Program; vm.NewTarget = "C:\\Apps\\tool.exe"; vm.AddItemCommand.Execute(null);
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
-        vm.OpenPickerCommand.Execute(null);
-        Assert.Equal(ItemType.Link, vm.PickerType); // אתרים default
-        Assert.Single(vm.PickerRows);
-        vm.PickTypeCommand.Execute(ItemType.File);
-        Assert.Equal("a.txt", Assert.Single(vm.PickerRows).Name);
-        vm.PickTypeCommand.Execute(ItemType.Program);
-        Assert.Empty(vm.PickerRows);
-        vm.PickTypeCommand.Execute(ItemType.Folder);
-        Assert.Empty(vm.PickerRows);
-        Assert.Equal(new[] { ItemType.Link, ItemType.Program, ItemType.File, ItemType.Folder }, vm.PickerTypes); // settled order
+        vm.NewName = "dst"; vm.CreateWorkspaceCommand.Execute(null);
+        return (vm, srcId);
     }
 
-    [Fact] public void Sort_is_by_workspace_count_of_the_exact_address_descending()
+    [Fact] public void Opens_on_the_environments_tab_listing_other_environments_only()
     {
         using var repo = new JsonStore(Tmp());
-        var vm = Vm(repo);
-        var first = vm.Selected!;
-        AddLink(vm, "https://popular.example/", "");
-        AddLink(vm, "https://rare.example/", "");
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
-        AddLink(vm, "https://popular.example/", "");
-        vm.Selected = vm.Workspaces.Single(w => w.Id == first.Id);
+        var (vm, srcId) = Seeded(repo);
         vm.OpenPickerCommand.Execute(null);
-        Assert.Equal(new[] { "popular.example", "rare.example" }, vm.PickerRows.Select(r => r.Name));
-        Assert.Equal(2, vm.PickerRows[0].Usage); // the same address in two workspaces
-        Assert.Equal(1, vm.PickerRows[1].Usage);
+        Assert.True(vm.PickerOpen); Assert.Equal(0, vm.PickerTab); Assert.True(vm.PickerShowsEnvironments);
+        var env = Assert.Single(vm.PickerEnvironments);
+        Assert.Equal(srcId, env.Id); Assert.Equal("src", env.Name); Assert.Equal(3, env.ItemCount);
     }
 
-    [Fact] public void Search_filters_inside_each_list()
+    [Fact] public void Clicking_an_environment_shows_its_items_split_programs_sites_files_folders_with_the_environments_own_names()
     {
         using var repo = new JsonStore(Tmp());
-        var vm = Vm(repo);
-        AddLink(vm, "https://alpha.example/", "");
-        AddLink(vm, "https://beta.example/", "");
+        var (vm, _) = Seeded(repo);
         vm.OpenPickerCommand.Execute(null);
-        Assert.Equal(2, vm.PickerRows.Count);
-        vm.PickerSearch = "alpha";
-        Assert.Equal("alpha.example", Assert.Single(vm.PickerRows).Name);
+        vm.PickEnvironmentCommand.Execute(vm.PickerEnvironments.Single());
+        Assert.True(vm.PickerInEnvironment); Assert.Equal("src", vm.PickerEnvironmentName);
+        Assert.Equal(new[] { "תוכנות", "אתרים", "קבצים" }, vm.PickerSections.Select(s => s.Title));
+        Assert.Equal("my local name", vm.PickerSections[1].Rows.Single().Name); // inside an environment the row shows that environment's own name
+        vm.PickerBackCommand.Execute(null);
+        Assert.True(vm.PickerShowsEnvironments); Assert.False(vm.PickerBackCommand.CanExecute(null));
+    }
+
+    [Fact] public void Full_list_tab_shows_every_item_in_the_same_split()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, _) = Seeded(repo);
+        vm.OpenPickerCommand.Execute(null);
+        vm.PickerTabCommand.Execute("1");
+        Assert.Equal(1, vm.PickerTab); Assert.True(vm.PickerShowsItems);
+        Assert.Equal(3, vm.PickerSections.Sum(s => s.Rows.Count));
+        vm.PickerTabCommand.Execute("0");
+        Assert.True(vm.PickerShowsEnvironments);
+    }
+
+    [Fact] public void Search_works_in_both_tabs()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, _) = Seeded(repo);
+        vm.OpenPickerCommand.Execute(null);
+        vm.PickerSearch = "nothing";
+        Assert.Empty(vm.PickerEnvironments); Assert.True(vm.PickerEmpty);
+        vm.PickerSearch = "SR";
+        Assert.Single(vm.PickerEnvironments);
+        vm.PickerTabCommand.Execute("1");
+        vm.PickerSearch = "tool";
+        Assert.Equal("tool.exe", Assert.Single(Assert.Single(vm.PickerSections).Rows).Name);
         vm.PickerSearch = "example";
-        Assert.Equal(2, vm.PickerRows.Count); // matches the address too
-        vm.PickerSearch = "";
+        Assert.Equal("example.com", Assert.Single(Assert.Single(vm.PickerSections).Rows).Name); // address matches too
     }
 
-    [Fact] public void Pick_returns_to_the_form_with_the_address_filled_and_add_keeps_the_local_name()
+    [Fact] public void Clicking_an_item_adds_it_at_once_marks_it_added_and_keeps_the_window_open()
     {
         using var repo = new JsonStore(Tmp());
-        var vm = Vm(repo);
-        var first = vm.Selected!;
-        AddLink(vm, "https://example.com/", "in w");
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null); // fresh form in w2
+        var (vm, _) = Seeded(repo);
         vm.OpenPickerCommand.Execute(null);
-        vm.PickResourceCommand.Execute(Assert.Single(vm.PickerRows));
-        Assert.False(vm.PickerOpen);
-        Assert.Equal(ItemType.Link, vm.NewItemType);
-        Assert.Equal("https://example.com/", vm.NewTarget);
-        Assert.Equal("", vm.NewItemName); // local name stays for the user
-        vm.NewItemName = "local to w2";
-        vm.AddItemCommand.Execute(null);
-        Assert.Equal("local to w2", vm.Items.Single().Name);
-        // and the instance in the first workspace kept its own name
-        Assert.Equal("in w", repo.Load().Workspaces.Single(w => w.Id == first.Id).Items.Single().Name);
+        vm.PickerTabCommand.Execute("1");
+        var row = vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "example.com");
+        Assert.True(vm.PickResourceCommand.CanExecute(row));
+        vm.PickResourceCommand.Execute(row);
+        Assert.True(vm.PickerOpen);
+        Assert.Equal("example.com", vm.Items.Single().Name);
+        Assert.True(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "example.com").Added);
+        Assert.False(vm.PickResourceCommand.CanExecute(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "example.com")));
+        vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "tool.exe"));
+        Assert.Equal(2, vm.Items.Count); // several in a row without reopening
+    }
+
+    [Fact] public void Picking_from_an_environment_copies_its_local_name_and_description()
+    {
+        using var repo = new JsonStore(Tmp());
+        var vm = Vm(repo, "src");
+        vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/"; vm.NewItemName = "local name"; vm.NewDescription = "local description"; vm.AddItemCommand.Execute(null);
+        vm.NewName = "dst"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.OpenPickerCommand.Execute(null);
+        vm.PickEnvironmentCommand.Execute(vm.PickerEnvironments.Single());
+        vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single());
+        var mine = repo.Load().Workspaces.Single(w => w.Id == vm.Selected!.Id).Items.Single();
+        Assert.Equal("local name", mine.Name);
+        Assert.Equal("local description", mine.Description);
+    }
+
+    [Fact] public void An_item_added_here_gets_no_local_name_and_the_source_environment_keeps_its_own()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, srcId) = Seeded(repo);
+        vm.OpenPickerCommand.Execute(null);
+        vm.PickerTabCommand.Execute("1");
+        vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "example.com"));
+        var s = repo.Load();
+        Assert.Equal("my local name", s.Workspaces.Single(w => w.Id == srcId).Items.First().Name);
+        var mine = s.Workspaces.Single(w => w.Id == vm.Selected!.Id).Items.Single();
+        Assert.Null(mine.Name);
+    }
+
+    [Fact] public void Reopening_starts_again_on_the_environments_tab_with_an_empty_search()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, _) = Seeded(repo);
+        vm.OpenPickerCommand.Execute(null); vm.PickerTabCommand.Execute("1"); vm.PickerSearch = "x";
+        vm.ClosePickerCommand.Execute(null);
+        vm.OpenPickerCommand.Execute(null);
+        Assert.Equal(0, vm.PickerTab); Assert.Equal("", vm.PickerSearch);
     }
 
     [Fact] public void Address_existing_only_in_another_workspace_adds_without_a_duplicate_warning()

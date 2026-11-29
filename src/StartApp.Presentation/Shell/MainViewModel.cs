@@ -101,6 +101,7 @@ public sealed partial class MainViewModel : ObservableBase
     public MainViewModel(IStoreRepository repo, IItemLauncher launcher, IItemPreflight? preflight = null, IOpenStateDetector? detector = null, IOpenItemCapturer? capturer = null, IFileRevealer? fileRevealer = null)
     {
         _fileRevealer = fileRevealer;
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(InOverview) or nameof(InSettings) or nameof(InGlobalEnv) or nameof(CaptureOpen)) Raise(nameof(ViewMenuAvailable)); };
         _repo = repo; _launcher = launcher; _preflight = preflight; _detector = detector ?? new NoOpenStateDetection(); _capturer = capturer ?? new NoCapture();
         _categoryEdit.PropertyChanged += OnCategorySessionChanged;
         InitCaptureCommands();
@@ -159,8 +160,8 @@ public sealed partial class MainViewModel : ObservableBase
     // deletion, so a preserved form can neither crash nor silently retarget.
     public string Status { get => _status; private set { Set(ref _status, value); PresentLegacyStatus(value); } }
     public bool ReadOnly { get => _readOnly; private set { Set(ref _readOnly, value); Raise(nameof(SaveBlocked)); Raise(nameof(CanChangeTrayPreference)); Raise(nameof(CanChooseWorkspaceColor)); RaiseCommands(); } }
-    public ItemType NewItemType { get => _manualAdd.Type; set { if (_manualAdd.Type != value) { _manualAdd.Type = value; Raise(nameof(NewItemType)); } Raise(nameof(NewItemTypeIndex)); ClearDup(); } }
-    public string NewTarget { get => _manualAdd.Target; set { if (_manualAdd.Target != value) { _manualAdd.Target = value; Raise(nameof(NewTarget)); }
+    public ItemType NewItemType { get => _manualAdd.Type; set { if (_manualAdd.Type != value) { _manualAdd.Type = value; Raise(nameof(NewItemType)); NewItemOpenWith = ""; } Raise(nameof(NewItemTypeIndex)); RaiseAddOpenWith(); RaiseBrowseState(); ClearDup(); } }
+    public string NewTarget { get => _manualAdd.Target; set { if (_manualAdd.Target != value) { _manualAdd.Target = value; Raise(nameof(NewTarget)); RaiseAddOpenWith(); }
         if (Uri.TryCreate(value, UriKind.Absolute, out var pasted) && (pasted.Scheme == Uri.UriSchemeHttp || pasted.Scheme == Uri.UriSchemeHttps)) NewItemType = ItemType.Link;
         ClearDup(); RaiseCommands(); } }
     public static IReadOnlyList<string> ItemTypeLabels { get; } = new[] { "אתר", "קובץ", "תיקייה", "תוכנה" };
@@ -200,6 +201,8 @@ public sealed partial class MainViewModel : ObservableBase
     /// <summary>False = overview (workspace cards + create form); true = the details screen of <see cref="Selected"/>.</summary>
     public bool InDetails { get => _inDetails; private set { Set(ref _inDetails, value); Raise(nameof(InOverview)); Raise(nameof(ShowEmptyItemsMessage)); RaiseCommands(); } }
     private bool _inDetails;
+    /// <summary>The תצוגה menu only applies to the main screen; it is disabled on create, details, items list, settings, global environment and capture.</summary>
+    public bool ViewMenuAvailable => InOverview && !InSettings && !InGlobalEnv && !CaptureOpen;
     public bool InOverview => !_inDetails && !InCreate && !InAllItems;
     private bool _inCreate;
     public bool InCreate
@@ -331,8 +334,9 @@ public sealed partial class MainViewModel : ObservableBase
         if (InCreate) { StageCreateItem(force); return; }
         var type = _manualAdd.EffectiveType; var target = NewTarget;
         var wsId = Selected!.Id; var desc = NewDescription; var name = NewItemName;
-        var err = _manualAdd.ValidationError;
-        if (err != null) { FieldError("add", err == Catalog.WebsiteTargetError ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
+        var launch = AddFormLaunch(type);
+        var err = _manualAdd.ValidationError ?? (launch is null ? null : Catalog.ValidateLaunch(type, launch));
+        if (err != null) { FieldError("add", Catalog.IsFriendlyTargetError(err) ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
         if (!force && new Catalog(_current).HasTarget(wsId, type, target))
         {
             _manualAdd.DuplicatePending = true; Raise(nameof(DuplicatePending)); RaiseCommands();
@@ -340,9 +344,9 @@ public sealed partial class MainViewModel : ObservableBase
             return;
         }
         _manualAdd.DuplicatePending = false; DuplicateMessage = ""; Raise(nameof(DuplicatePending));
-        if (Apply(c => { var it = c.GetOrAddItem(type, DisplayName(type, target), target); c.AddToWorkspace(wsId, it.Id, null, string.IsNullOrWhiteSpace(name) ? null : name, desc); }))
+        if (Apply(c => { var it = c.GetOrAddItem(type, DisplayName(type, target), target); c.AddToWorkspace(wsId, it.Id, launch, string.IsNullOrWhiteSpace(name) ? null : name, desc); }))
         {
-            NewTarget = ""; NewDescription = ""; NewItemName = "";
+            NewTarget = ""; NewDescription = ""; NewItemName = ""; NewItemOpenWith = "";
         }
     }
 
@@ -363,7 +367,7 @@ public sealed partial class MainViewModel : ObservableBase
         if (color.Length == 0) color = WorkspaceColors.Default;
         if (ValidateCreateDesign(color, image) is { } de) { FieldError("create", "בדקו את הצבע ואת נתיב התמונה. צבע יש להזין בצורה #RRGGBB ותמונה כנתיב מלא.", "Not created: " + de); return; }
         string? id = null;
-        if (Apply(c => { id = c.CreateWorkspace(n, d).Id; c.SetCategory(id, cat); foreach (var staged in _workspaceCreate.Items) { var si = c.GetOrAddItem(staged.Type, DisplayName(staged.Type, staged.Target), staged.Target); c.AddToWorkspace(id, si.Id, null, string.IsNullOrWhiteSpace(staged.Name) ? null : staged.Name, staged.Description); } c.SetCardDesign(id, color.Length > 0 ? color : null, image.Length > 0 ? image : null); RememberAdvancedColor(c, _workspaceCreate.AdvancedColorToRemember, color); }))
+        if (Apply(c => { id = c.CreateWorkspace(n, d).Id; c.SetCategory(id, cat); foreach (var staged in _workspaceCreate.Items) { var si = c.GetOrAddItem(staged.Type, DisplayName(staged.Type, staged.Target), staged.Target); c.AddToWorkspace(id, si.Id, staged.Launch, string.IsNullOrWhiteSpace(staged.Name) ? null : staged.Name, staged.Description); } c.SetCardDesign(id, color.Length > 0 ? color : null, image.Length > 0 ? image : null); RememberAdvancedColor(c, _workspaceCreate.AdvancedColorToRemember, color); }))
         {
             ResetCreateForm();
             InCreate = false;

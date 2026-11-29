@@ -61,8 +61,8 @@ public sealed partial class MainViewModel
     {
         if (_addressEdit.StagedTarget is { } sa)
         {
-            var errS = Catalog.ValidateInputTarget(sa.Type, EditAddress);
-            if (errS != null) { FieldError("address", errS == Catalog.WebsiteTargetError ? errS : AddressInvalidText, "Not saved: " + errS); return false; }
+            var errS = Catalog.ValidateTypedTarget(sa.Type, EditAddress);
+            if (errS != null) { FieldError("address", Catalog.IsFriendlyTargetError(errS) ? errS : AddressInvalidText, "Not saved: " + errS); return false; }
             sa.Target = EditAddress; Status = "Address updated on the staged item (saved to the workspace on שמור)"; AddressEditOpen = false;
             return true;
         }
@@ -71,8 +71,8 @@ public sealed partial class MainViewModel
         var wsA = _current.Workspaces.FirstOrDefault(w => w.Id == _addressEdit.WorkspaceId);
         var m = wsA?.Items.FirstOrDefault(x => (x.Id ?? x.ItemId) == _addressEdit.InstanceId);
         if (m is null || !_current.Items.TryGetValue(m.ItemId, out var it)) { Status = "Not saved: the saved item record is missing; your address is still in the form"; return false; }
-        var err = Catalog.ValidateInputTarget(it.Type, EditAddress);
-        if (err != null) { FieldError("address", err == Catalog.WebsiteTargetError ? err : AddressInvalidText, "Not saved: " + err); return false; }
+        var err = Catalog.ValidateTypedTarget(it.Type, EditAddress);
+        if (err != null) { FieldError("address", Catalog.IsFriendlyTargetError(err) ? err : AddressInvalidText, "Not saved: " + err); return false; }
         // The change applies to the captured workspace only, for every type including sites: ReplaceTargetLocal re-points this one
         // instance at the new address; the same item in other workspaces and other instances here keep their own address.
         var ok = Apply(c =>

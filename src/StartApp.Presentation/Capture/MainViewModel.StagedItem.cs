@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         public string Name { get => _name; set => Set(ref _name, value ?? ""); }
         public string Description { get => _description; set => Set(ref _description, value ?? ""); }
         public string Target { get => _target; set { Set(ref _target, value ?? ""); Raise(nameof(TargetError)); Raise(nameof(FileTarget)); } }
-        public string TargetError => Catalog.ValidateInputTarget(Type, Target) ?? "";
+        public string TargetError => Catalog.ValidateTypedTarget(Type, Target) ?? "";
         public string OpenWith { get => _openWith; set => Set(ref _openWith, value ?? ""); }
         /// <summary>פתח באמצעות does not apply to a program item (it is the program) - the menu entry hides.</summary>
         public bool IsProgram => Type == ItemType.Program;

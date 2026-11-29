@@ -39,6 +39,7 @@ internal static class Program
             id = c.CreateWorkspace("Feature view workspace", "Fixture details", "כללי").Id;
             c.AddToWorkspace(id, c.GetOrAddItem(ItemType.Link, "Example site", "https://example.com/").Id);
             c.AddToWorkspace(id, c.GetOrAddItem(ItemType.File, "Fixture file", @"C:\Fixture\note.txt").Id);
+            c.GetOrAddItem(ItemType.Program, "Spare tool", @"C:\Fixture\spare.exe"); // in the catalog only, so the picker has something to add
             c.AddCustomCategory("Fixture category");
         });
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
@@ -65,11 +66,14 @@ internal static class Program
                 await TabsFrom(window, "open-with", "Program path", 4); await Take(window, output, "04-open-with");
                 vm.CloseOpenWithCommand.Execute(null); Check("Open-with close command", !vm.OpenWithOpen);
                 vm.OpenPickerCommand.Execute(null); await Idle(window);
-                Check("Picker has source rows", vm.PickerRows.Count == 1 && Descendants(window).OfType<ListBox>().Any(x => x.IsVisible && AutomationProperties.GetName(x) == "Resource list" && x.Items.Count == 1));
+                Check("Picker opens on the environments tab with no other environment", vm.PickerOpen && vm.PickerTab == 0 && vm.PickerEnvironments.Count == 0 && vm.PickerEmpty);
+                vm.PickerTabCommand.Execute("1"); await Idle(window);
+                Check("Full list shows catalog items", vm.PickerSections.Sum(s => s.Rows.Count) == 3 && Descendants(window).OfType<ScrollViewer>().Any(x => x.IsVisible && AutomationProperties.GetName(x) == "Resource list"));
                 await TabsFrom(window, "picker", "Search resources", 4); await Take(window, output, "05-picker");
-                var pick = Descendants(window).OfType<Button>().Single(x => x.IsVisible && AutomationProperties.GetName(x) == "Pick resource");
+                var pick = Descendants(window).OfType<Button>().Single(x => x.IsVisible && x.IsEnabled && AutomationProperties.GetName(x) == "Pick resource");
                 Check("Picker row command reaches view model", ReferenceEquals(pick.Command, vm.PickResourceCommand));
-                pick.Command!.Execute(pick.CommandParameter); Check("Picker selection fills target and closes", !vm.PickerOpen && vm.NewTarget == row.Target);
+                pick.Command!.Execute(pick.CommandParameter); Check("Picker selection adds the item and stays open", vm.PickerOpen && vm.Items.Count == 3);
+                vm.ClosePickerCommand.Execute(null);
                 vm.DesignCardCommand.Execute(vm.Selected); await Idle(window);
                 Check("Design binding", Descendants(window).OfType<WorkspaceColorPicker>().Single(x => x.IsVisible && x.Target == "design").SelectedColor == vm.DesignColor);
                 Descendants(window).OfType<Button>().Single(x => x.IsVisible && AutomationProperties.GetName(x) == "Advanced color selection").Focus(); await Idle(window); await Tabs(window, "design", 6); await Take(window, output, "06-design");

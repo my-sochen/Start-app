@@ -37,6 +37,31 @@ public class CreateItemsTests
         Assert.Contains("כתובת אתר חייבת", vm.AddItemError);
     }
 
+    [Fact] public void Open_with_chosen_on_the_create_screen_is_saved_with_the_item()
+    {
+        using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
+        vm.ShowCreateScreen();
+        vm.NewItemType = ItemType.File; vm.NewTarget = @"C:\a.txt"; vm.NewItemOpenWith = @"C:\Apps\viewer.exe";
+        vm.AddItemCommand.Execute(null);
+        vm.NewTarget = "https://example.com/"; vm.NewItemOpenWith = @"C:\Apps\browser.exe";
+        vm.AddItemCommand.Execute(null);
+        Assert.Equal("", vm.NewItemOpenWith);
+        vm.NewName = "ow"; vm.CreateWorkspaceCommand.Execute(null);
+        var items = repo.Load().Workspaces.Single().Items;
+        Assert.Equal(@"C:\Apps\viewer.exe", items[0].Launch?.OpenWith);
+        Assert.Equal(@"C:\Apps\browser.exe", items[1].Launch?.Browser);
+    }
+
+    [Fact] public void Default_open_with_on_the_create_screen_stores_no_launch_setting()
+    {
+        using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
+        vm.ShowCreateScreen();
+        vm.NewItemType = ItemType.File; vm.NewTarget = @"C:\a.txt";
+        vm.AddItemCommand.Execute(null);
+        vm.NewName = "ow"; vm.CreateWorkspaceCommand.Execute(null);
+        Assert.Null(repo.Load().Workspaces.Single().Items.Single().Launch);
+    }
+
     [Fact] public void Removing_a_staged_item_drops_it()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
