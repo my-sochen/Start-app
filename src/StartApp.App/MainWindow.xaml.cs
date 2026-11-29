@@ -139,6 +139,17 @@ public partial class MainWindow : Window
         if (e.Key != System.Windows.Input.Key.Escape || _hooked?.DefaultConfirmOpen != true) return;
         _hooked.CancelDefaultReplaceCommand.Execute(null); e.Handled = true;
     }
+    /// <summary>Approved 29.11: a click anywhere on a card in cards view opens its details. The buttons inside
+    /// the card (שגר, הצגת פרטים, the title) keep their own actions, and a disabled button never opens details.</summary>
+    private void Card_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: StartApp.Core.Workspace workspace } card || _hooked is not { } vm) return;
+        for (var node = e.OriginalSource as DependencyObject; node is not null && !ReferenceEquals(node, card); node = node is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+            if (node is System.Windows.Controls.Primitives.ButtonBase) return;
+        if (!vm.OpenDetailsCommand.CanExecute(workspace)) return;
+        vm.OpenDetailsCommand.Execute(workspace);
+        e.Handled = true;
+    }
     internal void RowContextMenu_Opening(object sender, ContextMenuEventArgs e)
     {
         if (sender is not FrameworkElement { ContextMenu: { } menu } host) return;

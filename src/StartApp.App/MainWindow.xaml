@@ -38,7 +38,7 @@
         <DataTemplate x:Key="WorkspaceCardTemplate">
                             <!-- White card, 5px workspace-color top bar and neutral hairline outline.
                                  A chosen image remains the card surface, without the obsolete wrapping color frame. -->
-                            <Border ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions" FlowDirection="LeftToRight" Margin="8,0,8,16" CornerRadius="4" BorderBrush="#D6DCE5" BorderThickness="1" MinHeight="173">
+                            <Border MouseLeftButtonUp="Card_MouseLeftButtonUp" Cursor="Hand" ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions" FlowDirection="LeftToRight" Margin="8,0,8,16" CornerRadius="4" BorderBrush="#D6DCE5" BorderThickness="1" MinHeight="173">
                                 <Border.Background>
                                     <MultiBinding Converter="{StaticResource CardSurface}">
                                         <Binding Path="Color"/>
