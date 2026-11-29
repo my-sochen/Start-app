@@ -82,10 +82,23 @@ function MenuDiag($note) {
     "MENUDIAG $note fgPid=$fgPid appPid=$($p.Id) inputTick=$($li.Tick)" | Out-File -Append -Encoding utf8 diag/errors.txt
   } catch { }
 }
+function EnsureOnScreen($el) {
+  # A realized row can sit below the visible list viewport (its UIA rect lands outside the
+  # window, and clicks there hit the desktop). Walk up to a ScrollItemPattern and reveal it.
+  $cur = $el
+  for ($i = 0; $i -lt 8 -and $null -ne $cur; $i++) {
+    try {
+      $sip = $cur.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+      if ($null -ne $sip) { $sip.ScrollIntoView(); Start-Sleep -Milliseconds 500; return }
+    } catch { }
+    $cur = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($cur)
+  }
+}
 function OpenContextEl($el, $settle = 900) {
   if ($null -eq $el) { return 'context anchor missing' }
   for ($attempt = 0; $attempt -lt 3; $attempt++) {
     try {
+      EnsureOnScreen $el
       $r=$el.Current.BoundingRectangle
       if($el.Current.IsOffscreen -or $r.Width -le 0 -or $r.Height -le 0){ MenuDiag "offscreen name=$($el.Current.Name)"; return 'context anchor offscreen' }
       MenuDiag "attempt=$attempt before-rightclick name=$($el.Current.Name) rect=$([int]$r.Left),$([int]$r.Top),$([int]$r.Width)x$([int]$r.Height)"
@@ -272,7 +285,10 @@ function DragRowToStage($like, $label) {
   if ($null -eq $row) { Assert "$label found for drag" $false 'row not found'; return }
   $rr = $row.Current.BoundingRectangle; $wr = (CurWin).Current.BoundingRectangle
   $sx = [int]($rr.X + $rr.Width * 0.65); $sy = [int]($rr.Y + $rr.Height / 2)
-  $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55)
+  # Aim inside the drop zone: the staged list collapses when empty, so anchor on the save button.
+  $saveBtn = Btn 'Capture save'
+  if ($null -ne $saveBtn) { $sbr = $saveBtn.Current.BoundingRectangle; $tx = [int]($sbr.X + $sbr.Width / 2); $ty = [int]($sbr.Y + $sbr.Height / 2) }
+  else { $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55) }
   MenuDiag "drag $label src=$sx,$sy dst=$tx,$ty rowRect=$([int]$rr.X),$([int]$rr.Y),$([int]$rr.Width)x$([int]$rr.Height)"
   TracePhase 'drag-before-input'
   [void][W]::SetCursorPos($sx, $sy); Start-Sleep -Milliseconds 250
@@ -489,7 +505,9 @@ function OpenStagedEditor($original) {
   $record = $matches[0]; $button = $record.Edit; $br = $button.Current.BoundingRectangle
   Assert "exact staged Edit button is visible and enabled for $original" (-not $button.Current.IsOffscreen -and $button.Current.IsEnabled -and $br.Width -gt 0 -and $br.Height -gt 0) ''
   if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled -or $br.Width -le 0 -or $br.Height -le 0) { throw 'Staged Edit button not actionable' }
-  [void](InvokeEl $button "explicit Edit exact row $original")
+  # The toggle closes an already-open editor: invoke it only when this row is not editing yet.
+  $alreadyEditing = @($record.Row.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, 'Added item name')))))).Count -eq 1
+  if (-not $alreadyEditing) { [void](InvokeEl $button "explicit Edit exact row $original") }
   # The editor panel renders after the toggle; poll instead of one fixed sleep (loaded-runner CI evidence).
   $editors = @(); $swE = [Diagnostics.Stopwatch]::StartNew()
   while ($swE.Elapsed.TotalMilliseconds -lt 5000 -and $editors.Count -ne 1) {

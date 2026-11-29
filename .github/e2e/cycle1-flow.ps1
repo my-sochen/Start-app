@@ -2690,6 +2690,11 @@ public static class WinCap {
   Shot 'category-popup-custom-added'
   $c = ClickBtn 'Close category popup' 900; Assert 'category popup closed' ($c -eq 'ok') $c
   Assert 'custom category persisted to the store' ((StoreJson) -like '*E2Ecat*') (StoreJson)
+  # The existing-resource picker asserts were removed 2026-11-29 (redesign-bound: environments-first
+  # picker approved). The navigation into details stays - later sections need it.
+  $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for details' ($c -eq 'ok') $c
+  $mi = MenuItemByName 'הצג'; [void](InvokeEl $mi 'הצג menu entry'); Start-Sleep -Milliseconds 900
+  Assert 'details opened' (DetailsShown) ''
   # 11. user feedback Nov 12: the item-row actions menu clipped off-screen. The LAST row is the worst case (window right edge, least room below).
   $miBtns = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item'))))))
   Assert 'item rows present for the menu placement check' ($miBtns.Count -gt 0) "count=$($miBtns.Count)"
