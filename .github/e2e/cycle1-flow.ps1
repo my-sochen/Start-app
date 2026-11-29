@@ -175,6 +175,8 @@ function SetType($typeName) {
   return 'ok'
 }
 function NotepadCount() { @(Get-Process notepad -ErrorAction SilentlyContinue).Count }
+# the error text of a named TextBlock is exposed as HelpText (its UIA Name is the fixed automation name)
+function HelpOf($name) { $e = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if ($e) { $e.Current.HelpText } else { '' } }
 function AnyByName($name) { $e = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if (-not $e) { $e = $A::RootElement.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))) }; $e }
 function StoreJson() { if (Test-Path $store) { (Get-Content $store -Raw -Encoding UTF8) -replace '\s+', ' ' } else { '' } }
 try {
@@ -3052,7 +3054,7 @@ public static class WinCap {
   SetText (NamedEdit 'Workspace name') 'E2E create items'
   $ciTarget = NamedEdit 'Item target'; Assert 'create screen has the add-item form' ($null -ne $ciTarget) ''
   [void](SetType 'Link'); SetText $ciTarget 'ftp://example.com/x'; $c = ClickBtn 'Add item' 600; Assert 'add invalid site clicked' ($c -eq 'ok') $c
-  Assert 'invalid site is refused on the create screen' (WaitText 'כתובת אתר חייבת להתחיל' 5) ((Texts) -join ' | ')
+  Start-Sleep -Milliseconds 400; Assert 'invalid site is refused on the create screen' ((HelpOf 'Item target error') -like '*כתובת אתר חייבת להתחיל*') (HelpOf 'Item target error')
   SetText $ciTarget 'https://example.com/'; $c = ClickBtn 'Add item' 600; Assert 'add site on create screen clicked' ($c -eq 'ok') $c
   Assert 'staged site row shown on the create screen' (WaitText 'example.com' 5) ((Texts) -join ' | ')
   Assert 'staged item is not in the store before creation' ((StoreJson) -notmatch 'E2E create items') ''
