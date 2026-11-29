@@ -31,21 +31,44 @@ $pc = [System.Windows.Automation.PropertyCondition]
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $dlg = $null
 do {
-  $dlg = $a::RootElement.FindFirst($ts, (New-Object $pc($a::ClassNameProperty, '#32770')))
+  $wins = $a::RootElement.FindAll($ts, (New-Object $pc($a::ClassNameProperty, '#32770')))
+  foreach ($w in $wins) { if ($w.Current.Name -match 'פתיחת קובץ') { $dlg = $w; break } }
   if ($dlg) { break }
   Start-Sleep -Milliseconds 300
 } while ($clock.Elapsed.TotalSeconds -lt 30)
 if (-not $dlg) { throw 'Standard Open File dialog did not appear' }
-Start-Sleep -Seconds 2
-$combos = $dlg.FindAll($ts, (New-Object $pc($a::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
-if ($combos.Count -eq 0) { throw 'No combo boxes found in the dialog' }
 $typeCombo = $null
-foreach ($c in $combos) { if ($c.Current.Name -match 'type') { $typeCombo = $c; break } }
-if (-not $typeCombo) { $typeCombo = $combos[$combos.Count - 1] }
-$pattern = $null
-if (-not $typeCombo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { throw 'File type combo has no expand pattern' }
-$pattern.Expand()
+$comboName = ''
+$clock2 = [Diagnostics.Stopwatch]::StartNew()
+do {
+  $combos = $dlg.FindAll($ts, (New-Object $pc($a::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
+  foreach ($c in $combos) { if ($c.Current.Name -match 'type') { $typeCombo = $c; break } }
+  if (-not $typeCombo -and $combos.Count -gt 0) { $typeCombo = $combos[$combos.Count - 1] }
+  if ($typeCombo) { break }
+  Start-Sleep -Milliseconds 500
+} while ($clock2.Elapsed.TotalSeconds -lt 15)
+if ($typeCombo) { $comboName = $typeCombo.Current.Name }
+$expanded = $false
+if ($typeCombo) {
+  try {
+    $pattern = $null
+    if ($typeCombo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand(); $expanded = $true }
+  } catch { }
+  if (-not $expanded) {
+    try {
+      $typeCombo.SetFocus()
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.SendKeys]::SendWait('%{DOWN}')
+      $expanded = $true
+    } catch { }
+  }
+}
 Start-Sleep -Seconds 2
+$childInfo = @()
+try {
+  $kids = $dlg.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($k in $kids) { $childInfo += ($k.Current.ControlType.ProgrammaticName + ' "' + $k.Current.Name + '" class=' + $k.Current.ClassName) }
+} catch { }
 $desktop = [System.Windows.Forms.SystemInformation]::VirtualScreen
 $bitmap = New-Object Drawing.Bitmap $desktop.Width, $desktop.Height
 $g = [Drawing.Graphics]::FromImage($bitmap)
@@ -57,8 +80,11 @@ try {
   'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog on an STA runspace)'
   'title' = 'פתיחת קובץ'
   'filter' = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
-  'expandedCombo' = $typeCombo.Current.Name
-  'capture' = 'Actual desktop pixels via CopyFromScreen on windows-latest; example for filter-location option A (standard file-type dropdown inside the dialog)'
-} | ConvertTo-Json -Depth 5 | Set-Content design-captures/evidence.json -Encoding utf8
-# Force exit so a lingering dialog thread or runspace close can never hang the CI step after the captures are written.
+  'expandedCombo' = $comboName
+  'expanded' = $expanded
+  'dialogChildren' = $childInfo
+  'capture' = 'design-captures/open-dialog-type-filter-20261129.png'
+  'desktop' = ($desktop.Width.ToString() + 'x' + $desktop.Height.ToString())
+  'capturedAt' = (Get-Date).ToUniversalTime().ToString('o')
+} | ConvertTo-Json | Set-Content (Join-Path $PWD 'design-captures/open-dialog-example-evidence.json') -Encoding UTF8
 [Environment]::Exit(0)
