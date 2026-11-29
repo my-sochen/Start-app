@@ -330,7 +330,7 @@ public sealed partial class MainViewModel : ObservableBase
         var type = _manualAdd.EffectiveType; var target = NewTarget;
         var wsId = Selected!.Id; var desc = NewDescription; var name = NewItemName;
         var err = _manualAdd.ValidationError;
-        if (err != null) { FieldError("add", err == Catalog.WebsiteTargetError ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
+        if (err != null) { FieldError("add", Catalog.IsFriendlyTargetError(err) ? err : "פרטי האייטם אינם תקינים. בדקו את הכתובת בהתאם לסוג, את השם ואת התיאור.", "Not added: " + err); return; }
         if (!force && new Catalog(_current).HasTarget(wsId, type, target))
         {
             _manualAdd.DuplicatePending = true; Raise(nameof(DuplicatePending)); RaiseCommands();

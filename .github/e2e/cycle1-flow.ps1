@@ -230,6 +230,11 @@ try {
   [void](SetType 'Link'); SetText $targetBox 'https://example.com/'; SetText $itemNameBox 'My link'; $c = ClickBtn 'Add item' 600; Assert "add link" ($c -eq 'ok') $c
   Assert 'instance name shown instead of derived name' (WaitText 'My link' 10) ((Texts) -join ' | ')
   Assert 'empty message gone after first add' (-not (WaitText 'עדיין אין אייטמים בסביבה' 2)) ''
+  # path rule (user, 29.11): a file needs a full Windows path; the add is refused with a clear message
+  [void](SetType 'File'); SetText $targetBox 'relative.txt'; $c = ClickBtn 'Add item' 600; Assert 'add relative file path clicked' ($c -eq 'ok') $c
+  Assert 'relative file path is refused with the path message' (WaitText 'נתיב חייב להיות מלא' 5) ((Texts) -join ' | ')
+  Shot 'path-rejected'
+  SetText $targetBox ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
   [void](SetType 'File'); SetText $targetBox $missing; $c = ClickBtn 'Add item' 600; Assert "add missing file" ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 600

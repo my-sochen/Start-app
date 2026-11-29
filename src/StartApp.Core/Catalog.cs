@@ -69,6 +69,16 @@ public sealed class Catalog
         return ValidateTarget(type, target);
     }
 
+    public const string PathTargetError = "נתיב חייב להיות מלא, כולל אות הכונן. לדוגמה: C:\\Docs\\file.txt";
+
+    /// <summary>What the user typed or edited: the input rules plus, for files, folders and programs, a full Windows path
+    /// (user, 29.11). Saved data and the catalog's own checks keep their shape rules; this is for the typing surfaces only.</summary>
+    public static string? ValidateTypedTarget(ItemType type, string target) =>
+        ValidateInputTarget(type, target) ?? (type != ItemType.Link && !IsAbsoluteWindowsPath(target) ? PathTargetError : null);
+
+    /// <summary>Errors worded for the user as they are; any other error gets the generic text of its form.</summary>
+    public static bool IsFriendlyTargetError(string? error) => error == WebsiteTargetError || error == PathTargetError;
+
     /// <summary>Explicit absolute Windows path (drive or UNC share). Pure string rule; no filesystem access.</summary>
     public static bool IsAbsoluteWindowsPath(string v) => AbsWin.IsMatch(v);
 
