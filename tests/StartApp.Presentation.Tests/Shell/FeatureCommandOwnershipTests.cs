@@ -65,6 +65,7 @@ public class FeatureCommandOwnershipTests
             "OpenWorkspaceForCommand",
             "AddItemToCommand",
             "BackCommand",
+            "GoHomeCommand",
             "SaveDetailsCommand",
             "SaveAndExitCommand",
             "ExitWithoutSavingCommand",
