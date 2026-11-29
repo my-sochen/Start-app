@@ -419,6 +419,13 @@ try {
     Assert 'clicking the disabled שגר does not open details' (HomeShown) ((Texts) -join ' | ')
   } else { Assert 'disabled שגר found on the empty card' $false ((Texts) -join ' | ') }
   Shot 'card-click-overview'
+  # עזרה menu (approved 29.11): only the online-guide link, About removed
+  $c = ClickBtn 'Help menu' 700; Assert 'help menu opened' ($c -eq 'ok') $c
+  Assert 'help menu offers the online guide' ($null -ne (MenuItemByName 'מדריך מקוון')) ''
+  Assert 'help menu no longer offers About' ($null -eq (MenuItemByName 'אודות Start-app')) ''
+  Shot 'help-menu'
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
+  Assert 'help menu closed' ($null -eq (MenuItemByName 'מדריך מקוון')) ''
   $c = ClickBtn 'Workspace actions' 900; Assert 'card actions menu opened' ($c -eq 'ok') $c
   $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה','מחק סביבה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'menu shows the six actions including מחק סביבה' (@($found).Count -eq 6) ("found: $($found -join ', ')")
