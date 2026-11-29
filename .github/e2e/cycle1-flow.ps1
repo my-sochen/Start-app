@@ -310,6 +310,16 @@ try {
   Assert 'saved item add-to offers all five destinations' (@($destinations | Where-Object { $null -ne (MenuItemByName $_) }).Count -eq 5) ''
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
+  # 3c-addr. עריכת כתובת opens the address-only popup (approved 29.11), not the full item editor
+  $c = ClickBtn 'Item actions' 900; Assert 'item actions menu opened for address popup' ($c -eq 'ok') $c
+  $mi = AnyByName 'עריכת כתובת'; Assert 'address entry exists' ($null -ne $mi) ''
+  [void](InvokeEl $mi 'address entry'); Start-Sleep -Milliseconds 800
+  $aBox = $null; for ($t=0; $t -lt 40 -and -not $aBox; $t++) { $aBox = NamedEdit 'Full address'; if (-not $aBox) { Start-Sleep -Milliseconds 100 } }
+  Assert 'address popup opened' ($null -ne $aBox) ''
+  Assert 'address popup is address-only (no item name field)' ($null -eq (NamedEdit 'Edit item name')) ''
+  Shot 'address-popup'
+  $c = ClickBtn 'Close address edit' 900; Assert 'address popup closed' ($c -eq 'ok') $c
+  Start-Sleep -Milliseconds 400
   $c = ClickBtn 'Edit item' 900; Assert 'direct row edit button clicked' ($c -eq 'ok') $c
   $eName = $null; for ($t=0; $t -lt 40 -and -not $eName; $t++) { $eName = NamedEdit 'Edit item name'; if (-not $eName) { Start-Sleep -Milliseconds 100 } }; Assert 'item edit form opened' ($null -ne $eName) ''
   Assert 'edit form shows the address too' ($null -ne (NamedEdit 'Edit item target')) ''
