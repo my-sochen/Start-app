@@ -139,6 +139,11 @@ public partial class MainWindow : Window
         if (e.Key != System.Windows.Input.Key.Escape || _hooked?.DefaultConfirmOpen != true) return;
         _hooked.CancelDefaultReplaceCommand.Execute(null); e.Handled = true;
     }
+    private void DeleteWorkspace_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || _hooked?.DeleteWorkspaceConfirmOpen != true) return;
+        _hooked.CancelDeleteWorkspaceCommand.Execute(null); e.Handled = true;
+    }
     internal void RowContextMenu_Opening(object sender, ContextMenuEventArgs e)
     {
         if (sender is not FrameworkElement { ContextMenu: { } menu } host) return;
