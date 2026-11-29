@@ -398,6 +398,13 @@ try {
   # 8. card actions menu (spec: הצג / שגר / הוסף אייטם / עצב כרטיס / ערוך קטגוריה; workspace deletion was rejected by the user)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the menu check' ($c -eq 'ok') $c
   Assert 'no workspace deletion offered anywhere' ($null -eq (BtnLike 'Delete') -and $null -eq (BtnLike 'מחק') -and $null -eq (BtnLike 'מחיקה')) ((ListLines) -join ' || ')
+  # עזרה menu (approved 29.11): only the online-guide link, About removed
+  $c = ClickBtn 'Help menu' 700; Assert 'help menu opened' ($c -eq 'ok') $c
+  Assert 'help menu offers the online guide' ($null -ne (MenuItemByName 'מדריך מקוון')) ''
+  Assert 'help menu no longer offers About' ($null -eq (MenuItemByName 'אודות Start-app')) ''
+  Shot 'help-menu'
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
+  Assert 'help menu closed' ($null -eq (MenuItemByName 'מדריך מקוון')) ''
   $c = ClickBtn 'Workspace actions' 900; Assert 'card actions menu opened' ($c -eq 'ok') $c
   $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'menu shows the five spec actions' (@($found).Count -eq 5) ("found: $($found -join ', ')")

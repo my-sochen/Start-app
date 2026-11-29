@@ -110,8 +110,12 @@ public partial class MainWindow : Window
             }
         }
 
-        private void AboutMenuItem_Click(object sender, RoutedEventArgs e) =>
-            System.Windows.MessageBox.Show(this, "Start-app\n" + Updates?.Status, "אודות Start-app", MessageBoxButton.OK, MessageBoxImage.Information);
+        private void OnlineGuideMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(StartApp.Presentation.OnlineGuide.Url) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+            { System.Windows.MessageBox.Show(this, "לא ניתן לפתוח את המדריך. הכתובת:\n" + StartApp.Presentation.OnlineGuide.Url, "מדריך מקוון", MessageBoxButton.OK, MessageBoxImage.Information); }
+        }
 
         private void NewWorkspaceFocus_Click(object sender, RoutedEventArgs e)
         {
