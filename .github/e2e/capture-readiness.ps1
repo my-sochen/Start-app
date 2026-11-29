@@ -38,7 +38,7 @@ function Test-CaptureSavedInstance {
     $members = @($workspace[0].items | Where-Object { $_.itemId -ceq $item[0].id })
     if ($members.Count -ne 1) { return $false }
     $member = $members[0]
-    return ($member.name -ceq $Name -and $member.description -ceq $Description -and $member.launch.openWith -ceq $OpenWith)
+    return ($member.name -ceq $Name -and $member.description -ceq $Description -and ($member.launch.openWith -ceq $OpenWith -or ([string]::IsNullOrEmpty($OpenWith) -and [string]::IsNullOrEmpty($member.launch.openWith))))
   } catch { return $false }
 }
 

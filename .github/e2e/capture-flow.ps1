@@ -285,9 +285,10 @@ function DragRowToStage($like, $label) {
   if ($null -eq $row) { Assert "$label found for drag" $false 'row not found'; return }
   $rr = $row.Current.BoundingRectangle; $wr = (CurWin).Current.BoundingRectangle
   $sx = [int]($rr.X + $rr.Width * 0.65); $sy = [int]($rr.Y + $rr.Height / 2)
-  # Aim inside the drop zone: the staged list collapses when empty, so anchor on the save button.
-  $saveBtn = Btn 'Capture save'
-  if ($null -ne $saveBtn) { $sbr = $saveBtn.Current.BoundingRectangle; $tx = [int]($sbr.X + $sbr.Width / 2); $ty = [int]($sbr.Y + $sbr.Height / 2) }
+  # Aim inside the drop zone: it is the workspace-side pane (the save button sits in the footer, outside it).
+  # Anchor on the pane's own header text, which is always present and inside the zone.
+  $hdr = @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))) | Where-Object { $_.Current.Name -like '*כבר שמור בסביבה*' -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
+  if ($hdr.Count -ge 1) { $hr = $hdr[0].Current.BoundingRectangle; $tx = [int]($hr.X - 150); if ($tx -lt $wr.X + 20) { $tx = [int]($wr.X + 40) }; $ty = [int]($hr.Y + $hr.Height + 30) }
   else { $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55) }
   MenuDiag "drag $label src=$sx,$sy dst=$tx,$ty rowRect=$([int]$rr.X),$([int]$rr.Y),$([int]$rr.Width)x$([int]$rr.Height)"
   TracePhase 'drag-before-input'
