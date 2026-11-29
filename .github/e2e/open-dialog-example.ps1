@@ -18,72 +18,52 @@ $dlgPs = [powershell]::Create().AddScript({
   $ofd.Filter = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
   $ofd.FilterIndex = 1
   $timer = New-Object System.Windows.Forms.Timer
-  $timer.Interval = 15000
+  $timer.Interval = 25000
   $timer.add_Tick({ [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); $this.Stop() })
   $timer.Start()
   [void]$ofd.ShowDialog()
 })
 $dlgPs.Runspace = $rs
 $handle = $dlgPs.BeginInvoke()
+# Let the dialog fully render undisturbed (tight UIA polling starves its message pump).
+Start-Sleep -Seconds 8
 $a = [System.Windows.Automation.AutomationElement]
 $ts = [System.Windows.Automation.TreeScope]::Descendants
 $pc = [System.Windows.Automation.PropertyCondition]
-$clock = [Diagnostics.Stopwatch]::StartNew()
 $dlg = $null
+$clock = [Diagnostics.Stopwatch]::StartNew()
 do {
   $wins = $a::RootElement.FindAll($ts, (New-Object $pc($a::ClassNameProperty, '#32770')))
   foreach ($w in $wins) { if ($w.Current.Name -match 'פתיחת קובץ') { $dlg = $w; break } }
   if ($dlg) { break }
-  Start-Sleep -Milliseconds 300
-} while ($clock.Elapsed.TotalSeconds -lt 30)
+  Start-Sleep -Seconds 1
+} while ($clock.Elapsed.TotalSeconds -lt 10)
 if (-not $dlg) { throw 'Standard Open File dialog did not appear' }
-$typeCombo = $null
-$comboName = ''
-$clock2 = [Diagnostics.Stopwatch]::StartNew()
-do {
-  $combos = $dlg.FindAll($ts, (New-Object $pc($a::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
-  foreach ($c in $combos) { if ($c.Current.Name -match 'type') { $typeCombo = $c; break } }
-  if (-not $typeCombo -and $combos.Count -gt 0) { $typeCombo = $combos[$combos.Count - 1] }
-  if ($typeCombo) { break }
-  Start-Sleep -Milliseconds 500
-} while ($clock2.Elapsed.TotalSeconds -lt 15)
-if ($typeCombo) { $comboName = $typeCombo.Current.Name }
-$expanded = $false
-if ($typeCombo) {
-  try {
-    $pattern = $null
-    if ($typeCombo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand(); $expanded = $true }
-  } catch { }
-  if (-not $expanded) {
-    try {
-      $typeCombo.SetFocus()
-      Start-Sleep -Milliseconds 400
-      [System.Windows.Forms.SendKeys]::SendWait('%{DOWN}')
-      $expanded = $true
-    } catch { }
-  }
-}
-Start-Sleep -Seconds 2
-$childInfo = @()
-try {
-  $kids = $dlg.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-  foreach ($k in $kids) { $childInfo += ($k.Current.ControlType.ProgrammaticName + ' "' + $k.Current.Name + '" class=' + $k.Current.ClassName) }
-} catch { }
+try { $dlg.SetFocus() } catch { }
+Start-Sleep -Milliseconds 800
 $desktop = [System.Windows.Forms.SystemInformation]::VirtualScreen
-$bitmap = New-Object Drawing.Bitmap $desktop.Width, $desktop.Height
-$g = [Drawing.Graphics]::FromImage($bitmap)
-try {
-  $g.CopyFromScreen($desktop.Left, $desktop.Top, 0, 0, $bitmap.Size)
-  $bitmap.Save((Join-Path $PWD 'design-captures/open-dialog-type-filter-20261129.png'))
-} finally { $g.Dispose(); $bitmap.Dispose() }
+function Save-Shot($name) {
+  $bitmap = New-Object Drawing.Bitmap $desktop.Width, $desktop.Height
+  $g = [Drawing.Graphics]::FromImage($bitmap)
+  try {
+    $g.CopyFromScreen($desktop.Left, $desktop.Top, 0, 0, $bitmap.Size)
+    $bitmap.Save((Join-Path $PWD "design-captures/$name"))
+  } finally { $g.Dispose(); $bitmap.Dispose() }
+}
+Save-Shot 'open-dialog-before-filter-20261129.png'
+# Open the file-type dropdown: Alt+t focuses the "File type:" combo (en-US runner chrome), F4 opens it.
+[System.Windows.Forms.SendKeys]::SendWait('%t')
+Start-Sleep -Milliseconds 800
+[System.Windows.Forms.SendKeys]::SendWait('{F4}')
+Start-Sleep -Seconds 2
+Save-Shot 'open-dialog-type-filter-20261129.png'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 @{
   'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog on an STA runspace)'
   'title' = 'פתיחת קובץ'
   'filter' = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
-  'expandedCombo' = $comboName
-  'expanded' = $expanded
-  'dialogChildren' = $childInfo
-  'capture' = 'design-captures/open-dialog-type-filter-20261129.png'
+  'expansionMethod' = 'keyboard: Alt+t (File type combo accelerator) then F4 (open dropdown)'
+  'captures' = @('design-captures/open-dialog-before-filter-20261129.png', 'design-captures/open-dialog-type-filter-20261129.png')
   'desktop' = ($desktop.Width.ToString() + 'x' + $desktop.Height.ToString())
   'capturedAt' = (Get-Date).ToUniversalTime().ToString('o')
 } | ConvertTo-Json | Set-Content (Join-Path $PWD 'design-captures/open-dialog-example-evidence.json') -Encoding UTF8
