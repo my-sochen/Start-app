@@ -13,7 +13,7 @@ public class AdvancedColorTests
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#12ab34"));
         Assert.Equal("#12AB34", vm.NewWorkspaceColor); Assert.Equal("draft", vm.NewName);
         Assert.Equal("description", vm.NewWorkspaceDescription); Assert.Empty(repo.Load().Workspaces);
-        vm.CreateWorkspaceCommand.Execute(null); Assert.Equal("#12AB34", repo.Load().Workspaces.Single().Color);
+        vm.CreateAndOpenDetails(); Assert.Equal("#12AB34", repo.Load().Workspaces.Single().Color);
     }
     [Fact] public void Advanced_design_selection_preserves_image_and_cancel_does_not_change_workspace()
     {
@@ -76,7 +76,7 @@ public class AdvancedColorTests
         using var repo = Repo(); var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.ShowCreateScreen(); vm.NewName = "draft";
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#112233"));
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#445566")); Assert.Empty(repo.Load().AdvancedColorHistory);
-        vm.CreateWorkspaceCommand.Execute(null);
+        vm.CreateAndOpenDetails();
         Assert.Equal(new[] { "#445566" }, repo.Load().AdvancedColorHistory);
         var reopened = new MainViewModel(repo, new NotImplementedLauncher()); Assert.Contains("#445566", reopened.FilterColorOptions);
     }
@@ -85,13 +85,13 @@ public class AdvancedColorTests
         using var repo = Repo(); var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.ShowCreateScreen(); vm.NewName = "discard";
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#112233")); vm.LeaveCreateScreen();
         Assert.True(vm.UnsavedOpen); vm.ExitWithoutSavingCommand.Execute(null); Assert.Empty(repo.Load().AdvancedColorHistory);
-        vm.ShowCreateScreen(); vm.NewName = "new"; vm.CreateWorkspaceCommand.Execute(null); Assert.Empty(repo.Load().AdvancedColorHistory);
+        vm.ShowCreateScreen(); vm.NewName = "new"; vm.CreateAndOpenDetails(); Assert.Empty(repo.Load().AdvancedColorHistory);
     }
     [Fact] public void Preset_replacing_advanced_choice_does_not_remember_abandoned_color()
     {
         using var repo = Repo(); var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.ShowCreateScreen(); vm.NewName = "new";
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#112233")); vm.ApplyCreatePaletteColorCommand.Execute(vm.DesignPalette[1]);
-        vm.CreateWorkspaceCommand.Execute(null); Assert.Empty(repo.Load().AdvancedColorHistory); Assert.Equal(vm.DesignPalette[1], repo.Load().Workspaces.Single().Color);
+        vm.CreateAndOpenDetails(); Assert.Empty(repo.Load().AdvancedColorHistory); Assert.Equal(vm.DesignPalette[1], repo.Load().Workspaces.Single().Color);
     }
     [Fact] public void Design_history_commits_on_save_but_not_on_discard_and_is_deduplicated()
     {
@@ -107,8 +107,8 @@ public class AdvancedColorTests
     {
         using var repo = Repo(); var failing = new RetryRepo(repo); var vm = new MainViewModel(failing, new NotImplementedLauncher());
         vm.ShowCreateScreen(); vm.NewName = "retry"; vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#112233"));
-        vm.CreateWorkspaceCommand.Execute(null); Assert.Empty(repo.Load().AdvancedColorHistory); Assert.Empty(repo.Load().Workspaces); Assert.Equal("#112233", vm.NewWorkspaceColor);
-        failing.Fail = false; vm.CreateWorkspaceCommand.Execute(null); Assert.Single(repo.Load().Workspaces); Assert.Equal(new[] { "#112233" }, repo.Load().AdvancedColorHistory);
+        vm.CreateAndOpenDetails(); Assert.Empty(repo.Load().AdvancedColorHistory); Assert.Empty(repo.Load().Workspaces); Assert.Equal("#112233", vm.NewWorkspaceColor);
+        failing.Fail = false; vm.CreateAndOpenDetails(); Assert.Single(repo.Load().Workspaces); Assert.Equal(new[] { "#112233" }, repo.Load().AdvancedColorHistory);
     }
     sealed class RetryRepo(IStoreRepository inner) : IStoreRepository
     {
@@ -128,7 +128,7 @@ public class AdvancedColorTests
     {
         using var repo=Repo();repo.Mutate(c=>{c.CreateWorkspace("legacy none");var w=c.CreateWorkspace("legacy blue");c.SetCardDesign(w.Id,"#7189BB",null);});
         var vm=new MainViewModel(repo,new NotImplementedLauncher(),capturer:new EmptyCapturer()){ScanMinVisible=TimeSpan.Zero};
-        vm.ShowCreateScreen();vm.NewName="ordinary";Assert.Equal(WorkspaceColors.Default,vm.CreatePreview.Color);vm.CreateWorkspaceCommand.Execute(null);vm.BackCommand.Execute(null);
+        vm.ShowCreateScreen();vm.NewName="ordinary";Assert.Equal(WorkspaceColors.Default,vm.CreatePreview.Color);vm.CreateAndOpenDetails();vm.BackCommand.Execute(null);
         vm.CaptureNewCommand.Execute(null);await vm.CurrentScan!;vm.NewName="capture";Assert.Equal(WorkspaceColors.Default,vm.CreatePreview.Color);vm.CaptureCreateCommand.Execute(null);
         var saved=repo.Load();Assert.Equal(WorkspaceColors.Default,saved.Workspaces.Single(w=>w.Name=="ordinary").Color);Assert.Equal(WorkspaceColors.Default,saved.Workspaces.Single(w=>w.Name=="capture").Color);
         Assert.Null(saved.Workspaces.Single(w=>w.Name=="legacy none").Color);Assert.Equal("#7189BB",saved.Workspaces.Single(w=>w.Name=="legacy blue").Color);Assert.Empty(saved.AdvancedColorHistory);
@@ -155,7 +155,7 @@ public class AdvancedColorTests
         vm.ApplyAdvancedColorCommand.Execute(new AdvancedColorChoice("create", "#112233"));
         vm.ManageCategoriesCommand.Execute("create"); vm.NewCategoryName = "personal"; vm.AddCategoryCommand.Execute(null);
         Assert.Empty(repo.Load().AdvancedColorHistory); Assert.Empty(repo.Load().Workspaces); Assert.Equal("#112233", vm.NewWorkspaceColor);
-        vm.CloseCategoryPopupCommand.Execute(null); vm.CreateWorkspaceCommand.Execute(null); Assert.Equal(new[] { "#112233" }, repo.Load().AdvancedColorHistory);
+        vm.CloseCategoryPopupCommand.Execute(null); vm.CreateAndOpenDetails(); Assert.Equal(new[] { "#112233" }, repo.Load().AdvancedColorHistory);
     }
     [Fact] public void Design_failure_retains_draft_and_history_for_retry()
     {

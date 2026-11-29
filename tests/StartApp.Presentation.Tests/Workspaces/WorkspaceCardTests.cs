@@ -30,7 +30,7 @@ public class WorkspaceCardTests
         Assert.False(vm.CreateDirty);
         vm.NewWorkspaceCategory = "מוזיקה אישית";
         Assert.True(vm.CreateDirty); // a non-default category is unsaved input
-        vm.NewName = "music ws"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "music ws"; vm.CreateAndOpenDetails();
         Assert.Equal("מוזיקה אישית", repo.Load().Workspaces.Single().Category);
         Assert.Equal(Workspace.DefaultCategory, vm.NewWorkspaceCategory); // reset after create
     }
@@ -42,7 +42,7 @@ public class WorkspaceCardTests
         using var repo = new JsonStore(Tmp());
         var vm = Vm(repo);
         var ws = vm.Selected!;
-        vm.NewName = "other"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "other"; vm.CreateAndOpenDetails();
         vm.DesignCardCommand.Execute(ws);
         Assert.True(vm.DesignEditOpen); Assert.False(vm.DesignDirty);
         Assert.Equal("", vm.DesignColor); Assert.Equal("", vm.DesignImagePath);
@@ -195,7 +195,7 @@ public class WorkspaceCardTests
         using var repo = new JsonStore(Tmp());
         var vm = Vm(repo);
         var first = vm.Selected!;
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         repo.Mutate(c => { c.AddCustomCategory("מוזיקה אישית"); foreach (var w in c.Store.Workspaces) c.SetCategory(w.Id, "מוזיקה אישית"); }); vm.Reload();
         vm.EditCategoryPopupCommand.Execute(first);
         vm.DeleteCategoryCommand.Execute(vm.CategoryRows.Single(r => r.Name == "מוזיקה אישית"));

@@ -10,7 +10,7 @@ public class PathValidationTests
     {
         repo = new JsonStore(Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json"));
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         return vm;
     }
 

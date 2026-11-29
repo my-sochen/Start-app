@@ -358,7 +358,7 @@ public sealed partial class MainViewModel : ObservableBase
     }
 
     /// <summary>Creates the workspace from the create form (name required; כללי is the default category; description optional)
-    /// and then opens its details screen, as the spec requires (אחרי היצירה נפתחים פרטי סביבה).</summary>
+    /// and then returns to the main screen (agreed 2026-11-29; it used to open the details screen).</summary>
     private void Create()
     {
         var n = NewName; var d = NewWorkspaceDescription; var cat = NewWorkspaceCategory;
@@ -372,7 +372,7 @@ public sealed partial class MainViewModel : ObservableBase
             ResetCreateForm();
             InCreate = false;
             Selected = Workspaces.FirstOrDefault(w => w.Id == id);
-            LoadDetails(); InDetails = true;
+            LoadDetails(); InDetails = false; // agreed 29.11: after צור סביבה the app returns to the main screen
         }
     }
 

@@ -69,7 +69,7 @@ public class CreateFormBrowserRetentionTests
         using var repo = new JsonStore(Tmp());
         var cap = new FixedCapturer(new CapturedItem(ItemType.Link, "example.com", "https://example.com/", Chrome));
         var vm = new MainViewModel(repo, new NotImplementedLauncher(), capturer: cap) { ScanMinVisible = TimeSpan.Zero };
-        vm.NewName = "existing"; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null);
+        vm.NewName = "existing"; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null);
         vm.CaptureExistingCommand.Execute(null); ScanDone(vm);
         vm.CapturePickWorkspaceCommand.Execute(vm.Workspaces.Single(w => w.Name == "existing"));
         var row = vm.CaptureRows.Single();
@@ -86,7 +86,7 @@ public class CreateFormBrowserRetentionTests
         using var repo = new JsonStore(Tmp());
         var cap = new FixedCapturer(new CapturedItem(ItemType.Link, "example.com", "https://example.com/", Chrome));
         var vm = new MainViewModel(repo, new NotImplementedLauncher(), capturer: cap) { ScanMinVisible = TimeSpan.Zero };
-        vm.NewName = "existing"; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null);
+        vm.NewName = "existing"; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null);
         vm.CaptureExistingCommand.Execute(null); ScanDone(vm);
         vm.CapturePickWorkspaceCommand.Execute(vm.Workspaces.Single(w => w.Name == "existing"));
         vm.DropCaptured(vm.CaptureRows.Single());
@@ -131,7 +131,7 @@ public class CreateFormBrowserRetentionTests
         using var repo = new JsonStore(Tmp());
         var cap = new FixedCapturer(new CapturedItem(ItemType.Link, "example.com", "https://example.com/", "not-a-path"));
         var vm = new MainViewModel(repo, new NotImplementedLauncher(), capturer: cap) { ScanMinVisible = TimeSpan.Zero };
-        vm.NewName = "existing"; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null);
+        vm.NewName = "existing"; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null);
         vm.CaptureExistingCommand.Execute(null); ScanDone(vm);
         vm.CapturePickWorkspaceCommand.Execute(vm.Workspaces.Single(w => w.Name == "existing"));
         vm.DropCaptured(vm.CaptureRows.Single());

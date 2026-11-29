@@ -13,7 +13,7 @@ public class ResourcePickerTests
     private static MainViewModel Vm(JsonStore repo, string name = "w")
     {
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = name; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = name; vm.CreateAndOpenDetails();
         return vm;
     }
     private static void AddLink(MainViewModel vm, string url, string name)
@@ -27,7 +27,7 @@ public class ResourcePickerTests
         AddLink(vm, "https://example.com/", "my local name");
         vm.NewItemType = ItemType.Program; vm.NewTarget = "C:\\Apps\\tool.exe"; vm.AddItemCommand.Execute(null);
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
-        vm.NewName = "dst"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "dst"; vm.CreateAndOpenDetails();
         return (vm, srcId);
     }
 
@@ -104,7 +104,7 @@ public class ResourcePickerTests
         using var repo = new JsonStore(Tmp());
         var vm = Vm(repo, "src");
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/"; vm.NewItemName = "local name"; vm.NewDescription = "local description"; vm.AddItemCommand.Execute(null);
-        vm.NewName = "dst"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "dst"; vm.CreateAndOpenDetails();
         vm.OpenPickerCommand.Execute(null);
         vm.PickEnvironmentCommand.Execute(vm.PickerEnvironments.Single());
         vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single());
@@ -141,7 +141,7 @@ public class ResourcePickerTests
         using var repo = new JsonStore(Tmp());
         var vm = Vm(repo);
         AddLink(vm, "https://example.com/", "");
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/"; vm.AddItemCommand.Execute(null);
         Assert.False(vm.DuplicatePending); // the warning is only for the current workspace
         Assert.Single(vm.Items);
@@ -179,7 +179,7 @@ public class CaptureViewModelTests
         vm.CurrentScan!.GetAwaiter().GetResult();
         Assert.False(vm.IsScanning);
     }
-    private static void Ws(MainViewModel vm, string name) { vm.NewName = name; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null); }
+    private static void Ws(MainViewModel vm, string name) { vm.NewName = name; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null); }
     private static Workspace Find(MainViewModel vm, string name) => vm.Workspaces.Single(w => w.Name == name);
     private static int Saved(JsonStore repo, string ws) => repo.Load().Workspaces.Single(w => w.Name == ws).Items.Count;
 

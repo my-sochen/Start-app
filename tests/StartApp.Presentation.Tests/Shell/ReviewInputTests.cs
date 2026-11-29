@@ -38,7 +38,7 @@ public class ReviewInputTests
     [Fact] public void Pasted_web_target_becomes_website_even_when_file_selected()
     {
         using var repo = Repo(); var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "work"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "work"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.File; vm.NewTarget = "https://example.com/pasted";
         Assert.Equal(ItemType.Link, vm.NewItemType);
         vm.NewItemType = ItemType.File; // submission checks again, even if the dropdown was changed afterward
@@ -94,7 +94,7 @@ public class ReviewInputTests
     [Fact] public void Saved_website_editor_and_batch_reject_non_web_target_without_mutation()
     {
         using var repo=Repo(); var vm=new MainViewModel(repo,new NotImplementedLauncher());
-        vm.NewName="work"; vm.CreateWorkspaceCommand.Execute(null); vm.NewTarget="https://example.com/"; vm.AddItemCommand.Execute(null);
+        vm.NewName="work"; vm.CreateAndOpenDetails(); vm.NewTarget="https://example.com/"; vm.AddItemCommand.Execute(null);
         var row=vm.Items.Single(); vm.EditItemCommand.Execute(row); vm.EditItemTarget="javascript:alert(1)";vm.SaveItemEditCommand.Execute(null);
         Assert.True(vm.ItemEditOpen); Assert.Equal(Catalog.WebsiteTargetError,vm.ItemEditError);
         Assert.Equal("https://example.com/",repo.Load().Items.Values.Single().Target);
@@ -111,7 +111,7 @@ public class ReviewInputTests
     [Fact] public void Staged_website_address_and_inline_save_reject_unsupported_schemes()
     {
         using var repo=Repo();var vm=new MainViewModel(repo,new NotImplementedLauncher(),capturer:new WebsiteCapturer()){ScanMinVisible=TimeSpan.Zero};
-        vm.NewName="work";vm.CreateWorkspaceCommand.Execute(null);vm.BackCommand.Execute(null);vm.CaptureExistingCommand.Execute(null);
+        vm.NewName="work";vm.CreateAndOpenDetails();vm.BackCommand.Execute(null);vm.CaptureExistingCommand.Execute(null);
         Assert.True(vm.CurrentScan!.Wait(TimeSpan.FromSeconds(15)));vm.CapturePickWorkspaceCommand.Execute(vm.Workspaces.Single());
         vm.CaptureRows.Single().IsChecked=true;vm.CaptureAddCommand.Execute(null);var staged=vm.StagedRows.Single();
         vm.StagedEditAddressCommand.Execute(staged);vm.EditAddress="ftp://example.com/file";vm.SaveAddressCommand.Execute(null);

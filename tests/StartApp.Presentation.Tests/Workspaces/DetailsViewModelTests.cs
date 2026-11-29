@@ -8,11 +8,13 @@ public class DetailsViewModelTests
     private static string Tmp() => Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json");
     private static MainViewModel Vm(JsonStore repo) => new(repo, new NotImplementedLauncher());
 
-    [Fact] public void Create_opens_the_details_screen_with_the_spec_defaults()
+    [Fact] public void Create_returns_to_the_main_screen_and_the_new_card_opens_details_with_the_spec_defaults()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
         Assert.True(vm.InOverview);
         vm.NewName = "my ws"; vm.NewWorkspaceDescription = "about it"; vm.CreateWorkspaceCommand.Execute(null);
+        Assert.False(vm.InDetails); Assert.True(vm.InOverview); // agreed 2026-11-29: creating returns to the main screen
+        vm.OpenDetailsCommand.Execute(vm.Selected);
         Assert.True(vm.InDetails); Assert.False(vm.InOverview);
         Assert.Equal("my ws", vm.EditName); Assert.Equal("about it", vm.EditDescription);
         Assert.Equal(Workspace.DefaultCategory, vm.EditCategory);
@@ -25,7 +27,7 @@ public class DetailsViewModelTests
     [Fact] public void Direct_edit_shows_save_and_save_persists_without_touching_other_fields()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         Assert.False(vm.DetailsDirty);
         vm.EditDescription = "new desc"; Assert.True(vm.DetailsDirty);
         vm.SaveDetailsCommand.Execute(null);
@@ -40,7 +42,7 @@ public class DetailsViewModelTests
     [Fact] public void Save_rejects_an_empty_name_and_keeps_editing()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.EditName = "   "; vm.SaveDetailsCommand.Execute(null);
         Assert.Contains("Not saved", vm.Status); Assert.True(vm.DetailsDirty); Assert.True(vm.InDetails);
         Assert.Equal("w", repo.Load().Workspaces.Single().Name);
@@ -48,7 +50,7 @@ public class DetailsViewModelTests
     [Fact] public void Back_with_unsaved_changes_opens_the_dialog_and_x_returns_to_editing()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.EditName = "changed";
         vm.BackCommand.Execute(null);
         Assert.True(vm.UnsavedOpen); Assert.True(vm.InDetails); // dialog, still in details
@@ -58,7 +60,7 @@ public class DetailsViewModelTests
     [Fact] public void Exit_without_saving_discards_and_leaves()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.EditName = "changed"; vm.BackCommand.Execute(null);
         vm.ExitWithoutSavingCommand.Execute(null);
         Assert.False(vm.UnsavedOpen); Assert.True(vm.InOverview);
@@ -69,7 +71,7 @@ public class DetailsViewModelTests
     [Fact] public void Save_and_exit_saves_then_leaves()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         vm.EditName = "changed"; vm.BackCommand.Execute(null);
         vm.SaveAndExitCommand.Execute(null);
         Assert.False(vm.UnsavedOpen); Assert.True(vm.InOverview);
@@ -78,7 +80,7 @@ public class DetailsViewModelTests
     [Fact] public void Window_close_is_guarded_the_same_way()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         Assert.True(vm.RequestAppClose()); // nothing unsaved: closes
         vm.EditName = "changed";
         Assert.False(vm.RequestAppClose()); Assert.True(vm.UnsavedOpen);
@@ -89,7 +91,7 @@ public class DetailsViewModelTests
     [Fact] public void Adding_the_first_item_hides_the_empty_state_message()
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
-        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w"; vm.CreateAndOpenDetails();
         Assert.True(vm.ShowEmptyItemsMessage);
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
         Assert.False(vm.ShowEmptyItemsMessage);

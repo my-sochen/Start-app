@@ -6,7 +6,7 @@ using Xunit;
 public class DescriptionViewModelTests
 {
     private static string Tmp() => Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json");
-    private static MainViewModel Vm(JsonStore repo) { var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null); return vm; }
+    private static MainViewModel Vm(JsonStore repo) { var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "w"; vm.CreateAndOpenDetails(); return vm; }
 
     [Fact] public void Add_with_description_saves_shows_and_clears_the_field()
     {
@@ -32,7 +32,7 @@ public class DescriptionViewModelTests
     {
         using var repo = new JsonStore(Tmp()); var vm = Vm(repo);
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.NewDescription = "first"; vm.AddItemCommand.Execute(null);
-        vm.NewName = "w2"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "w2"; vm.CreateAndOpenDetails();
         vm.Selected = vm.Workspaces.Single(w => w.Name == "w2");
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.NewDescription = "second"; vm.AddItemCommand.Execute(null);
         Assert.Equal("second", vm.Items.Single().Description); Assert.Single(repo.Load().Items); // one shared catalog item

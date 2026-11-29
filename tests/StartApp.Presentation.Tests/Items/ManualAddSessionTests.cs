@@ -49,7 +49,7 @@ public class ManualAddSessionTests
     [Fact] public void Host_clears_confirmation_on_same_value_assignment_without_spurious_field_notification()
     {
         using var repo = new JsonStore(Path.Combine(Path.GetTempPath(), "manual-add-" + Guid.NewGuid(), "store.json"));
-        var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "work"; vm.CreateWorkspaceCommand.Execute(null);
+        var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "work"; vm.CreateAndOpenDetails();
         vm.NewTarget = "https://example.com"; vm.AddItemCommand.Execute(null);
         vm.NewTarget = "https://example.com"; vm.AddItemCommand.Execute(null); Assert.True(vm.DuplicatePending);
         var events = new List<string?>(); vm.PropertyChanged += (_, e) => events.Add(e.PropertyName);
@@ -61,7 +61,7 @@ public class ManualAddSessionTests
     [Fact] public void Host_confirmation_adds_independent_instance_and_resets_draft_only_on_success()
     {
         using var repo = new JsonStore(Path.Combine(Path.GetTempPath(), "manual-add-" + Guid.NewGuid(), "store.json"));
-        var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "work"; vm.CreateWorkspaceCommand.Execute(null);
+        var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.NewName = "work"; vm.CreateAndOpenDetails();
         vm.NewTarget = "https://example.com"; vm.AddItemCommand.Execute(null);
         vm.NewTarget = "https://example.com"; vm.NewItemName = "local"; vm.NewDescription = "description"; vm.AddItemCommand.Execute(null);
         Assert.True(vm.DuplicatePending); Assert.Single(repo.Load().Workspaces.Single().Items);

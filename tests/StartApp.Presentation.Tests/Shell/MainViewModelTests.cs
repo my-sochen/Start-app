@@ -11,7 +11,7 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "work"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "work"; vm.CreateAndOpenDetails();
         Assert.Equal("work", vm.Selected!.Name);
         Assert.Single(repo.Load().Workspaces);
     }
@@ -37,10 +37,10 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "a"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "a"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/x"; vm.AddItemCommand.Execute(null);
         Assert.Equal("example.com", vm.Items.Single().Name); Assert.Equal("", vm.NewTarget);
-        vm.NewName = "b"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "b"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/x"; vm.AddItemCommand.Execute(null);
         Assert.Single(repo.Load().Items); Assert.Equal(2, repo.Load().Workspaces.Count);
         vm.NewTarget = " https://example.com/y"; vm.AddItemCommand.Execute(null);
@@ -50,7 +50,7 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "a"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "a"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/x"; vm.AddItemCommand.Execute(null);
         Assert.Single(vm.Items); Assert.False(vm.DuplicatePending);
         vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/x"; vm.NewItemName = "again"; vm.AddItemCommand.Execute(null);
@@ -65,7 +65,7 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "a"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "a"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
         vm.NewTarget = "C:\\a.txt"; vm.AddItemCommand.Execute(null);
         Assert.True(vm.DuplicatePending);
@@ -78,7 +78,7 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "a"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "a"; vm.CreateAndOpenDetails();
         vm.NewItemType = ItemType.File; vm.NewTarget = "C:\\docs\\spec.docx"; vm.NewItemName = "My spec"; vm.AddItemCommand.Execute(null);
         Assert.Equal("My spec", vm.Items.Single().Name); Assert.Equal("", vm.NewItemName);
         Assert.Equal("My spec", repo.Load().Workspaces.Single().Items.Single().Name);
@@ -89,7 +89,7 @@ public class MainViewModelTests
     {
         var p = Tmp(); using var repo = new JsonStore(p);
         var vm = new MainViewModel(repo, new NotImplementedLauncher());
-        vm.NewName = "plain"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewName = "plain"; vm.CreateAndOpenDetails();
         Assert.Equal(Workspace.DefaultCategory, vm.Selected!.EffectiveCategory);
         Assert.Null(repo.Load().Workspaces.Single().Category);
     }

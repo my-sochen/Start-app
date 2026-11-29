@@ -29,7 +29,7 @@ public class StagedItemActionsTests
     {
         var repo = new JsonStore(Tmp()); launcher = new RecordingLauncher();
         var vm = new MainViewModel(repo, launcher, capturer: new FakeCapturer()) { ScanMinVisible = TimeSpan.Zero };
-        vm.NewName = "A"; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null);
+        vm.NewName = "A"; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null);
         return (vm, repo);
     }
     private static void ScanDone(MainViewModel vm)
@@ -115,7 +115,7 @@ public class StagedItemActionsTests
     {
         var repo = new JsonStore(Tmp()); using var _ = repo;
         var vm = new MainViewModel(repo, new RecordingLauncher(), capturer: new TwoFoldersCapturer()) { ScanMinVisible = TimeSpan.Zero };
-        vm.NewName = "A"; vm.CreateWorkspaceCommand.Execute(null); vm.BackCommand.Execute(null);
+        vm.NewName = "A"; vm.CreateAndOpenDetails(); vm.BackCommand.Execute(null);
         vm.CaptureExistingCommand.Execute(null); ScanDone(vm);
         vm.CapturePickWorkspaceCommand.Execute(vm.Workspaces.Single(w => w.Name == "A"));
         foreach (var r in vm.CaptureRows) r.IsChecked = true;
