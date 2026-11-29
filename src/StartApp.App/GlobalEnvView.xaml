@@ -41,7 +41,6 @@
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="32,22,32,0" Style="{StaticResource DisableDuringConflict}">
-            <Button Content="חזרה לסביבות" Style="{StaticResource GlobalSecondaryButton}" MinWidth="123" HorizontalAlignment="Left" VerticalAlignment="Top" Command="{Binding CloseGlobalEnvCommand}" AutomationProperties.Name="Back to workspaces"/>
             <StackPanel HorizontalAlignment="Right" FlowDirection="RightToLeft">
                 <TextBlock Text="סביבה גלובלית" FontSize="22" FontWeight="SemiBold" Foreground="#222833" AutomationProperties.Name="Global environment title"/>
                 <TextBlock Text="מרכז אחד לכל מה שקורה תמיד: פריטים שנפתחים עם הפעלת המחשב, ורשימות הלכידה." FontSize="13" Foreground="#626B79"/>

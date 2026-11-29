@@ -135,7 +135,7 @@ function ContextAnchors($name) {
   return @()
 }
 function ClickBtn($name, $settle = 900) {
-  if ($name -eq 'Back') { $name = 'Back to workspaces' }
+  if ($name -eq 'Back') { $name = 'Home' }
   if ($name -like 'Remove added *') { return RemoveStagedRow ($name.Substring(13)) $settle }
   if ($name -in @('Workspace actions','Item actions','Staged item actions')) { return OpenContextEl (@(ContextAnchors $name) | Select-Object -First 1) $settle }
   $b = $null; for ($i = 0; $i -lt 40; $i++) { $b = Btn $name; if ($b -and $b.Current.IsEnabled) { break }; Start-Sleep -Milliseconds 250 }
@@ -161,7 +161,7 @@ function StateVisible($name, $seconds) {
   return $false
 }
 function CaptureShown($seconds=2) { StateVisible 'Open now list' $seconds }
-function DetailsShown($seconds=2) { (StateVisible 'Back to workspaces' $seconds) -and $null -ne (NamedEdit 'Workspace name') }
+function DetailsShown($seconds=2) { (StateVisible 'Workspace heading' $seconds) -and $null -ne (NamedEdit 'Workspace name') }
 function ComboValue($combo) {
   if($null -eq $combo){return ''}
   $selected=@($combo.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection())

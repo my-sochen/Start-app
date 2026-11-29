@@ -3,7 +3,7 @@ using StartApp.Storage.Json;
 using Xunit;
 
 /// <summary>The in-window הגדרות screen (approved settings handoff): opened from the top bar,
-/// closed by חזרה לסביבות, independent of the overview/details navigation below it.</summary>
+/// closed by CloseSettingsCommand (Escape) or the בית tab, independent of the overview/details navigation below it.</summary>
 public class SettingsNavigationTests
 {
     private static string Tmp() => Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json");

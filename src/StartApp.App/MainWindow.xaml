@@ -204,6 +204,9 @@
                 <Image Source="Assets/start-app-ufo.png" Width="25" Height="25" Margin="14,0,9,0" VerticalAlignment="Center"/>
                 <TextBlock Text="Start-app" FontWeight="Normal" FontSize="13" VerticalAlignment="Center"/>
                 <Border Width="1" Height="18" Background="#C6CCD8" Margin="20,0,12,0" VerticalAlignment="Center"/>
+                <Button Content="בית" Command="{Binding GoHomeCommand}" Padding="12,0"
+                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="Home"/>
                 <Button x:Name="OptionsCaptionButton" Content="אופציות" Click="OptionsMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Options menu"/>

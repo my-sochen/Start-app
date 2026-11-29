@@ -64,9 +64,9 @@ $env:STARTAPP_CRASHLOG='1'
 try{
  Scenario '01-long-heading' {
   StopApp;$o=Get-Content $store -Raw|ConvertFrom-Json;$o.workspaces[0].name=('סביבה ארוכה לבדיקה ' * 15);$o|ConvertTo-Json -Depth 10|Set-Content $store;StartApp
-  Click $o.workspaces[0].name;Shot '01-long-heading';Dump '01-long-heading';$title=Wait 'Workspace heading';$back=Wait 'Back to workspaces' $CT::Button;$tr=$title.Current.BoundingRectangle;$br=$back.Current.BoundingRectangle
+  Click $o.workspaces[0].name;Shot '01-long-heading';Dump '01-long-heading';$title=Wait 'Workspace heading';$back=Wait 'Home' $CT::Button;$tr=$title.Current.BoundingRectangle;$br=$back.Current.BoundingRectangle
   Record 'Long title does not overlap back control' (-not $tr.IntersectsWith($br)) "title=$tr back=$br"
-  Click 'Back to workspaces'
+  Click 'Home'
  }
  Scenario '02-pasted-website' {
   Click 'Review one';Click '+ הוסף אייטם';Text 'Item target' 'https://example.com/pasted';Text 'Item name' 'Pasted website';Shot '02-hebrew-add';Click 'Add item';Shot '02-saved';$o=Get-Content $store -Raw|ConvertFrom-Json;$it=@($o.items.PSObject.Properties.Value|Where-Object target -eq 'https://example.com/pasted')[0];Record 'Pasted web URL saved as Link' ($it.type -eq 'link') "actual=$($it.type)"
