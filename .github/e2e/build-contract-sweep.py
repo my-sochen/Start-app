@@ -67,8 +67,10 @@ Section 'saved-menu-and-picker' {
   foreach($label in @('סביבה חדשה','סביבה נבחרת','רשימה שחורה','רשימה לבנה','סביבה גלובלית')){Assert "destination $label" ($null -ne (MenuItemByName $label)) ''}
   [Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}');Start-Sleep -Milliseconds 200
   EnsureDetailsAddForm;$c=ClickBtn 'Pick from existing resources' 300;Assert 'resource picker opens' ($c -eq 'ok') $c
-  foreach($label in @('אתר','תוכנה','קובץ','תיקייה')){Assert "resource type $label" (WaitText $label 2) ''}
-  $c=ClickBtn 'Pick resource' 300;Assert 'resource picker fills exact address' ($c -eq 'ok' -and (ValOf (NamedEdit 'Item target')) -eq 'https://example.com/') $c
+  Assert 'picker has the environments tab' (WaitText 'סביבות' 2) ''
+  Assert 'picker has the full list tab' (WaitText 'הרשימה המלאה' 2) ''
+  $c=ClickBtn 'Picker tab full list' 300;Assert 'full list tab opens' ($c -eq 'ok') $c
+  Assert 'full list marks the item already in this environment as added' (WaitText 'נוסף ✓' 3) ((Texts) -join ' | ')
 }
 Section 'category-and-unsaved' {
   ResetContractApp;MakeWorkspace
