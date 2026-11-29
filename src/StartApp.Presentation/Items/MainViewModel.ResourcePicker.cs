@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
     // both tabs. Clicking an item card adds it to the current environment immediately and the window stays open; items the
     // current environment already has are marked as added. ----
     /// <summary>One resource in the picker. Name is the catalog item's original name; Usage is the number of workspaces containing the same address.</summary>
-    public sealed record PickerRow(string ItemId, string Name, string Target, int Usage, ItemType Type, bool Added);
+    public sealed record PickerRow(string ItemId, string Name, string Target, int Usage, ItemType Type, bool Added, string? Description = null);
     public sealed record PickerEnvironment(string Id, string Name, int ItemCount);
     public sealed record PickerSection(string Title, IReadOnlyList<PickerRow> Rows);
     private readonly ResourcePickerSession _resourcePicker = new();
@@ -63,7 +63,7 @@ public sealed partial class MainViewModel
             {
                 var rows = ResourcePickerQuery.Items(_current, _resourcePicker.EnvironmentId, wsId, _resourcePicker.Search);
                 foreach (var (title, list) in ResourcePickerQuery.Sections(rows))
-                    PickerSections.Add(new PickerSection(title, list.Select(r => new PickerRow(r.ItemId, r.Name, r.Target, r.Usage, r.Type, r.Added)).ToList()));
+                    PickerSections.Add(new PickerSection(title, list.Select(r => new PickerRow(r.ItemId, r.Name, r.Target, r.Usage, r.Type, r.Added, r.Description)).ToList()));
             }
         }
         Raise(nameof(PickerShowsEnvironments)); Raise(nameof(PickerShowsItems)); Raise(nameof(PickerInEnvironment));
@@ -73,7 +73,10 @@ public sealed partial class MainViewModel
     private void PickResource(PickerRow row)
     {
         var wsId = Selected!.Id;
-        if (Apply(c => c.AddToWorkspace(wsId, row.ItemId, null, null, null)))
+        // From a chosen environment the local name and description come along; from the full list the original item is added.
+        var fromEnv = _resourcePicker.EnvironmentId != null;
+        var localName = fromEnv && _current.Items.TryGetValue(row.ItemId, out var orig) && row.Name != orig.Name ? row.Name : null;
+        if (Apply(c => c.AddToWorkspace(wsId, row.ItemId, null, localName, fromEnv ? row.Description : null)))
             Status = "Added to the environment from an existing resource";
         RefreshPicker();
     }

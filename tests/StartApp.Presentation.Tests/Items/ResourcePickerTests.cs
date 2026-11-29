@@ -41,15 +41,15 @@ public class ResourcePickerTests
         Assert.Equal(srcId, env.Id); Assert.Equal("src", env.Name); Assert.Equal(3, env.ItemCount);
     }
 
-    [Fact] public void Clicking_an_environment_shows_its_items_split_programs_sites_then_the_rest_with_original_names()
+    [Fact] public void Clicking_an_environment_shows_its_items_split_programs_sites_files_folders_with_the_environments_own_names()
     {
         using var repo = new JsonStore(Tmp());
         var (vm, _) = Seeded(repo);
         vm.OpenPickerCommand.Execute(null);
         vm.PickEnvironmentCommand.Execute(vm.PickerEnvironments.Single());
         Assert.True(vm.PickerInEnvironment); Assert.Equal("src", vm.PickerEnvironmentName);
-        Assert.Equal(new[] { "תוכנות", "אתרים", "קבצים ותיקיות" }, vm.PickerSections.Select(s => s.Title));
-        Assert.Equal("example.com", vm.PickerSections[1].Rows.Single().Name); // original name, not "my local name"
+        Assert.Equal(new[] { "תוכנות", "אתרים", "קבצים" }, vm.PickerSections.Select(s => s.Title));
+        Assert.Equal("my local name", vm.PickerSections[1].Rows.Single().Name); // inside an environment the row shows that environment's own name
         vm.PickerBackCommand.Execute(null);
         Assert.True(vm.PickerShowsEnvironments); Assert.False(vm.PickerBackCommand.CanExecute(null));
     }
@@ -97,6 +97,20 @@ public class ResourcePickerTests
         Assert.False(vm.PickResourceCommand.CanExecute(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "example.com")));
         vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Name == "tool.exe"));
         Assert.Equal(2, vm.Items.Count); // several in a row without reopening
+    }
+
+    [Fact] public void Picking_from_an_environment_copies_its_local_name_and_description()
+    {
+        using var repo = new JsonStore(Tmp());
+        var vm = Vm(repo, "src");
+        vm.NewItemType = ItemType.Link; vm.NewTarget = "https://example.com/"; vm.NewItemName = "local name"; vm.NewDescription = "local description"; vm.AddItemCommand.Execute(null);
+        vm.NewName = "dst"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.OpenPickerCommand.Execute(null);
+        vm.PickEnvironmentCommand.Execute(vm.PickerEnvironments.Single());
+        vm.PickResourceCommand.Execute(vm.PickerSections.SelectMany(s => s.Rows).Single());
+        var mine = repo.Load().Workspaces.Single(w => w.Id == vm.Selected!.Id).Items.Single();
+        Assert.Equal("local name", mine.Name);
+        Assert.Equal("local description", mine.Description);
     }
 
     [Fact] public void An_item_added_here_gets_no_local_name_and_the_source_environment_keeps_its_own()

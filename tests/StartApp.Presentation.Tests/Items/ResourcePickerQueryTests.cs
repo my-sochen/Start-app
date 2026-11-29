@@ -58,12 +58,12 @@ public class ResourcePickerQueryTests
         Assert.DoesNotContain(ResourcePickerQuery.Environments(Fixture(), "w1", ""), e => e.Id == "w1");
     }
 
-    [Fact] public void Sections_are_programs_then_sites_then_files_and_folders_and_empty_ones_are_left_out()
+    [Fact] public void Sections_are_programs_sites_files_folders_and_empty_ones_are_left_out()
     {
         var sections = ResourcePickerQuery.Sections(ResourcePickerQuery.Items(Fixture(), null, "w3", ""));
-        Assert.Equal(new[] { "תוכנות", "אתרים", "קבצים ותיקיות" }, sections.Select(s => s.Title));
+        Assert.Equal(new[] { "תוכנות", "אתרים", "קבצים" }, sections.Select(s => s.Title));
         var onlyFile = ResourcePickerQuery.Sections(ResourcePickerQuery.Items(Fixture(), "w2", "w3", "file"));
-        Assert.Equal("קבצים ותיקיות", Assert.Single(onlyFile).Title);
+        Assert.Equal("קבצים", Assert.Single(onlyFile).Title);
     }
 
     [Fact] public void Reading_leaves_the_entire_store_unchanged()
