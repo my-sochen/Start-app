@@ -54,3 +54,25 @@ public class AddressPopupTests
         Assert.Equal("https://a.example/", repo.Load().Items.Values.Single().Target);
     }
 }
+
+public class AddressPopupTitleTests
+{
+    [Fact] public void Website_popup_is_titled_address_and_a_path_item_popup_is_titled_path()
+    {
+        using var repo = new JsonStore(Path.Combine(Path.GetTempPath(), "sa-" + Guid.NewGuid().ToString("N"), "store.json"));
+        var vm = new MainViewModel(repo, new NotImplementedLauncher());
+        vm.NewName = "w"; vm.CreateWorkspaceCommand.Execute(null);
+        vm.NewTarget = "https://a.example/"; vm.AddItemCommand.Execute(null);
+        vm.NewTarget = "C:\\docs\\a.txt"; vm.AddItemCommand.Execute(null);
+        var site = vm.Items.Single(r => r.Type == nameof(ItemType.Link));
+        var file = vm.Items.Single(r => r.Type != nameof(ItemType.Link));
+        vm.EditAddressCommand.Execute(site);
+        Assert.Equal("עריכת כתובת", vm.AddressEditTitle);
+        vm.CloseAddressEditCommand.Execute(null);
+        vm.EditAddressCommand.Execute(file);
+        Assert.Equal("עריכת נתיב", vm.AddressEditTitle);
+        vm.EditAddress = "relative.txt";
+        vm.SaveAddressCommand.Execute(null);
+        Assert.StartsWith("הנתיב", vm.AddressError);
+    }
+}

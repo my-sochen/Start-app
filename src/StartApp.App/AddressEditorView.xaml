@@ -10,7 +10,7 @@
             <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CloseAddressEditCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Close address edit" ToolTip="Close"/>
             <TextBlock DockPanel.Dock="Right" Text="עריכת פריט" FontSize="11" Foreground="#626B79" HorizontalAlignment="Right"/>
         </DockPanel>
-        <TextBlock Text="עריכת כתובת" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" Margin="0,14,0,0"/>
+        <TextBlock Text="{Binding AddressEditTitle}" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" Margin="0,14,0,0"/>
         <TextBox Text="{Binding EditAddress, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DetailsInput}" Margin="0,14,0,0" AutomationProperties.Name="Full address"/>
         <TextBlock Text="{Binding AddressError}" Foreground="#9B3030" FontSize="12" TextWrapping="Wrap" FlowDirection="RightToLeft" Margin="0,6,0,0"/>
         <Border Height="1" Background="#E4E8EF" Margin="0,16"/>
