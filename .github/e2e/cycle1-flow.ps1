@@ -191,6 +191,15 @@ function OpenNewCard($wsTitle) {
   $rc = $anchor.Current.BoundingRectangle
   [void][W]::SetCursorPos([int]($rc.Left + 30), [int]($rc.Bottom + 60)); Start-Sleep -Milliseconds 300
   [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+  if (-not (DetailsShown)) {
+    # the card body click can land on a design image; use the card's own 'הצגת פרטים' link, the nearest one below the title
+    $links = @((ActiveAppWindow).FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) | Where-Object { $_.Current.Name -like 'הצגת פרטים*' -and $_.Current.BoundingRectangle.Top -ge $rc.Bottom } | Sort-Object { $_.Current.BoundingRectangle.Top }
+    $lk = $links | Select-Object -First 1
+    if ($null -eq $lk) { return 'card click did not open details and no details link found' }
+    $lr = $lk.Current.BoundingRectangle
+    [void][W]::SetCursorPos([int]($lr.Left + $lr.Width / 2), [int]($lr.Top + $lr.Height / 2)); Start-Sleep -Milliseconds 300
+    [W]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900
+  }
   return 'ok'
 }
 function SetType($typeName) {
