@@ -79,7 +79,7 @@ function MenuDiag($note) {
     $fg = [W]::GetForegroundWindow(); $fgPid = [uint32]0; [void][W]::GetWindowThreadProcessId($fg, [ref]$fgPid)
     $li = New-Object InputTraceNative+LastInput; $li.Size = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf($li)
     [void][InputTraceNative]::GetLastInputInfo([ref]$li)
-    "MENUDIAG $note fgPid=$fgPid appPid=$($p.Id) inputTick=$($li.Tick)" | Out-File -Append -Encoding utf8 diag/errors.txt
+    "MENUDIAG $note fgPid=$fgPid appPid=$($p.Id) inputTick=$($li.Tick)" | Out-File -Append -Encoding utf8 diag/menu-diag.txt
   } catch { }
 }
 function EnsureOnScreen($el) {
