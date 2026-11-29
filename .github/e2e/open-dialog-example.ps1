@@ -39,6 +39,12 @@ do {
   Start-Sleep -Seconds 1
 } while ($clock.Elapsed.TotalSeconds -lt 10)
 if (-not $dlg) { throw 'Standard Open File dialog did not appear' }
+# Move the dialog clear of the runner console window, then focus it.
+$moved = $false
+try {
+  $tp = $null
+  if ($dlg.TryGetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern, [ref]$tp)) { $tp.Move(700, 120); $moved = $true }
+} catch { }
 try { $dlg.SetFocus() } catch { }
 Start-Sleep -Milliseconds 800
 $desktop = [System.Windows.Forms.SystemInformation]::VirtualScreen
@@ -51,10 +57,36 @@ function Save-Shot($name) {
   } finally { $g.Dispose(); $bitmap.Dispose() }
 }
 Save-Shot 'open-dialog-before-filter-20261129.png'
-# Open the file-type dropdown: Alt+t focuses the "File type:" combo (en-US runner chrome), F4 opens it.
-[System.Windows.Forms.SendKeys]::SendWait('%t')
-Start-Sleep -Milliseconds 800
-[System.Windows.Forms.SendKeys]::SendWait('{F4}')
+# Find the file type combo politely (1s cadence; tight polling starves the dialog).
+$typeCombo = $null
+$comboName = ''
+$clock2 = [Diagnostics.Stopwatch]::StartNew()
+do {
+  $combos = $dlg.FindAll($ts, (New-Object $pc($a::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
+  foreach ($c in $combos) { if ($c.Current.Name -match 'type') { $typeCombo = $c; break } }
+  if (-not $typeCombo -and $combos.Count -gt 0) { $typeCombo = $combos[$combos.Count - 1] }
+  if ($typeCombo) { break }
+  Start-Sleep -Seconds 1
+} while ($clock2.Elapsed.TotalSeconds -lt 12)
+$expanded = $false
+$expandMethod = 'none'
+if ($typeCombo) {
+  $comboName = $typeCombo.Current.Name
+  try {
+    $pattern = $null
+    if ($typeCombo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+      $pattern.Expand(); $expanded = $true; $expandMethod = 'ExpandCollapsePattern'
+    }
+  } catch { }
+  if (-not $expanded) {
+    try {
+      $typeCombo.SetFocus()
+      Start-Sleep -Milliseconds 500
+      [System.Windows.Forms.SendKeys]::SendWait('%{DOWN}')
+      $expanded = $true; $expandMethod = 'Alt+Down'
+    } catch { }
+  }
+}
 Start-Sleep -Seconds 2
 Save-Shot 'open-dialog-type-filter-20261129.png'
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
@@ -62,7 +94,10 @@ Save-Shot 'open-dialog-type-filter-20261129.png'
   'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog on an STA runspace)'
   'title' = 'פתיחת קובץ'
   'filter' = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
-  'expansionMethod' = 'keyboard: Alt+t (File type combo accelerator) then F4 (open dropdown)'
+  'expandedCombo' = $comboName
+  'expanded' = $expanded
+  'expandMethod' = $expandMethod
+  'dialogMoved' = $moved
   'captures' = @('design-captures/open-dialog-before-filter-20261129.png', 'design-captures/open-dialog-type-filter-20261129.png')
   'desktop' = ($desktop.Width.ToString() + 'x' + $desktop.Height.ToString())
   'capturedAt' = (Get-Date).ToUniversalTime().ToString('o')
