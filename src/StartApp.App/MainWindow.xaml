@@ -430,6 +430,9 @@
         <!-- ============ delete-workspace confirm (מחק סביבה, approved future design 29.11): names the workspace; cancel changes nothing ============ -->
         <Grid x:Name="DeleteWorkspaceOverlay" Panel.ZIndex="41" Grid.RowSpan="3" Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabNavigation="Cycle" KeyDown="DeleteWorkspace_KeyDown" Visibility="{Binding DeleteWorkspaceConfirmOpen, Converter={StaticResource B2V}}" Background="#4417243C">
             <local:DialogFrame CornerRadius="7" Width="560" Padding="28,24">
+                <local:DialogFrame.Effect>
+                    <DropShadowEffect BlurRadius="80" ShadowDepth="18" Direction="270" Color="#18243D" Opacity="0.19"/>
+                </local:DialogFrame.Effect>
                 <StackPanel>
                     <DockPanel>
                         <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelDeleteWorkspaceCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Cancel delete workspace"/>
