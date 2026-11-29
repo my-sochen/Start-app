@@ -71,7 +71,7 @@ public class AddressPopupTitleTests
         vm.CloseAddressEditCommand.Execute(null);
         vm.EditAddressCommand.Execute(file);
         Assert.Equal("עריכת נתיב", vm.AddressEditTitle);
-        vm.EditAddress = "relative.txt";
+        vm.EditAddress = " C:\\docs\\b.txt";
         vm.SaveAddressCommand.Execute(null);
         Assert.StartsWith("הנתיב", vm.AddressError);
     }
