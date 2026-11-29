@@ -4,30 +4,23 @@ if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
   catch { Write-Warning 'Desktop resolution change was unavailable; actual capture dimensions are recorded.' }
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
-Add-Type -ReferencedAssemblies 'System.Windows.Forms','System.Threading.Thread' @'
-using System;
-using System.Threading;
-using System.Windows.Forms;
-public static class OpenDialogHost {
-    public static void ShowOnBackgroundThread() {
-        var t = new Thread(() => {
-            try {
-                var ofd = new OpenFileDialog();
-                ofd.Title = "\u05E4\u05EA\u05D9\u05D7\u05EA \u05E7\u05D5\u05D1\u05E5";
-                ofd.Filter = "\u05EA\u05DE\u05D5\u05E0\u05D5\u05EA (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|\u05D5\u05D9\u05D3\u05D0\u05D5 (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|\u05E9\u05DE\u05E2 (MP3, WAV)|*.mp3;*.wav|\u05DB\u05DC \u05D4\u05E7\u05D1\u05E6\u05D9\u05DD (*.*)|*.*";
-                ofd.FilterIndex = 1;
-                ofd.ShowDialog();
-            } catch {}
-        });
-        t.SetApartmentState(ApartmentState.STA);
-        t.IsBackground = true;
-        t.Start();
-    }
-}
-'@
 # Throwaway example only: a standard Windows Open File dialog (comdlg32 via WinForms) on a fresh hosted runner. No app code, no user data.
 New-Item -ItemType Directory -Force design-captures | Out-Null
-[OpenDialogHost]::ShowOnBackgroundThread()
+# Show the dialog on an STA runspace (WinForms dialogs require STA); no C# compilation needed.
+$rs = [runspacefactory]::CreateRunspace()
+$rs.ApartmentState = 'STA'
+$rs.ThreadOptions = 'ReuseThread'
+$rs.Open()
+$dlgPs = [powershell]::Create().AddScript({
+  Add-Type -AssemblyName System.Windows.Forms
+  $ofd = New-Object System.Windows.Forms.OpenFileDialog
+  $ofd.Title = 'פתיחת קובץ'
+  $ofd.Filter = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
+  $ofd.FilterIndex = 1
+  [void]$ofd.ShowDialog()
+})
+$dlgPs.Runspace = $rs
+$handle = $dlgPs.BeginInvoke()
 $a = [System.Windows.Automation.AutomationElement]
 $ts = [System.Windows.Automation.TreeScope]::Descendants
 $pc = [System.Windows.Automation.PropertyCondition]
@@ -57,9 +50,11 @@ try {
   $bitmap.Save((Join-Path $PWD 'design-captures/open-dialog-type-filter-20261129.png'))
 } finally { $g.Dispose(); $bitmap.Dispose() }
 @{
-  'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog)'
+  'dialog' = 'Standard Windows Open File dialog (comdlg32 through WinForms OpenFileDialog on an STA runspace)'
   'title' = 'פתיחת קובץ'
   'filter' = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
   'expandedCombo' = $typeCombo.Current.Name
   'capture' = 'Actual desktop pixels via CopyFromScreen on windows-latest; example for filter-location option A (standard file-type dropdown inside the dialog)'
 } | ConvertTo-Json -Depth 5 | Set-Content design-captures/evidence.json -Encoding utf8
+try { $dlgPs.Stop() } catch {}
+try { $rs.Close() } catch {}
