@@ -175,6 +175,8 @@ function SetType($typeName) {
   return 'ok'
 }
 function NotepadCount() { @(Get-Process notepad -ErrorAction SilentlyContinue).Count }
+# the error text of a named TextBlock is exposed as HelpText (its UIA Name is the fixed automation name)
+function HelpOf($name) { $e = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if ($e) { $e.Current.HelpText } else { '' } }
 function AnyByName($name) { $e = $win.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if (-not $e) { $e = $A::RootElement.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))) }; $e }
 function StoreJson() { if (Test-Path $store) { (Get-Content $store -Raw -Encoding UTF8) -replace '\s+', ' ' } else { '' } }
 try {
@@ -232,7 +234,7 @@ try {
   Assert 'empty message gone after first add' (-not (WaitText 'עדיין אין אייטמים בסביבה' 2)) ''
   # path rule (user, 29.11): a file needs a full Windows path; the add is refused with a clear message
   [void](SetType 'File'); SetText $targetBox 'relative.txt'; $c = ClickBtn 'Add item' 600; Assert 'add relative file path clicked' ($c -eq 'ok') $c
-  Assert 'relative file path is refused with the path message' (WaitText 'נתיב חייב להיות מלא' 5) ((Texts) -join ' | ')
+  Start-Sleep -Milliseconds 400; Assert 'relative file path is refused with the path message' ((HelpOf 'Item target error') -like '*נתיב חייב להיות מלא*') (HelpOf 'Item target error')
   Shot 'path-rejected'
   SetText $targetBox ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
