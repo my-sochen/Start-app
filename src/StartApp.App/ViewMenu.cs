@@ -117,6 +117,8 @@ public partial class MainWindow
                 try { ShowItemDialog(_itemEditWindow); }
                 finally { _itemEditWindow = null; }
             }));
+        if (e.PropertyName == nameof(MainViewModel.DeleteWorkspaceConfirmOpen))
+            Dispatcher.BeginInvoke(new Action(UpdateDeleteWorkspaceFocus));
         if (e.PropertyName == nameof(MainViewModel.DefaultConfirmOpen))
             Dispatcher.BeginInvoke(new Action(UpdateDefaultDialogFocus));
         if (e.PropertyName == nameof(MainViewModel.UnsavedOpen) && _hooked?.UnsavedOpen == true)

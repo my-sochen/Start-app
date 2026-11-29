@@ -405,17 +405,30 @@ try {
   Assert 'empty workspace disabled launch leaves the store unchanged' ((StoreJson) -ceq $emptyBeforeLaunch) ''
   Shot 'empty-workspace-launch-disabled'
   if ($env:E2E_STOP_BEFORE -eq '8') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
-  # 8. card actions menu (spec: הצג / שגר / הוסף אייטם / עצב כרטיס / ערוך קטגוריה; workspace deletion was rejected by the user)
+  # 8. card actions menu (הצג / שגר / הוסף אייטם / עצב כרטיס / ערוך קטגוריה / מחק סביבה; מחק סביבה approved 29.11)
+  Shot 'home-tab-on-details'
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the menu check' ($c -eq 'ok') $c
-  Assert 'no workspace deletion offered anywhere' ($null -eq (BtnLike 'Delete') -and $null -eq (BtnLike 'מחק') -and $null -eq (BtnLike 'מחיקה')) ((ListLines) -join ' || ')
+  Shot 'home-tab-overview'
+  Assert 'overview shows no stray delete button outside the card menu' ($null -eq (BtnLike 'Delete') -and $null -eq (BtnLike 'מחק')) ((ListLines) -join ' || ')
   $c = ClickBtn 'Workspace actions' 900; Assert 'card actions menu opened' ($c -eq 'ok') $c
-  $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה') | Where-Object { $null -ne (MenuItemByName $_) }
-  Assert 'menu shows the five spec actions' (@($found).Count -eq 5) ("found: $($found -join ', ')")
+  $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה','מחק סביבה') | Where-Object { $null -ne (MenuItemByName $_) }
+  Assert 'menu shows the six actions including מחק סביבה' (@($found).Count -eq 6) ("found: $($found -join ', ')")
   MenuInsideWindow 'card actions menu'
   Shot 'card-actions-menu'
+  # מחק סביבה: the confirmation names the workspace, and cancel changes nothing
+  $delBefore = StoreJson
+  [void](InvokeEl (MenuItemByName 'מחק סביבה') 'מחק סביבה menu entry'); Start-Sleep -Milliseconds 900
+  Assert 'delete confirmation opened and names the workspace' (WaitText 'למחוק את הסביבה' 10) ((Texts) -join ' | ')
+  Shot 'delete-workspace-confirm'
+  $c = ClickBtn 'Cancel delete workspace button' 700; Assert 'delete confirmation cancelled' ($c -eq 'ok') $c
+  Assert 'delete confirmation closed' ($null -eq (Btn 'Confirm delete workspace')) ''
+  Assert 'cancelling the delete leaves the store unchanged' ((StoreJson) -ceq $delBefore) ''
+  $c = ClickBtn 'Workspace actions' 900; Assert 'card menu reopened after the delete cancel' ($c -eq 'ok') $c
   $show = MenuItemByName 'הצג'
   [void](InvokeEl $show 'הצג menu entry'); Start-Sleep -Milliseconds 900
   Assert 'details opened from the menu (הצג)' (DetailsShown) ''
+  Assert 'details offers מחק סביבה' ($null -ne (Btn 'Delete workspace')) ''
+  Shot 'details-delete-button'
   if ($env:E2E_STOP_BEFORE -eq '9') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 9. card design popup + category popup (פופאפ עיצוב כרטיס / פופאפ עריכת קטגוריה)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the popups' ($c -eq 'ok') $c
