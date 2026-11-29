@@ -233,8 +233,9 @@ try {
   # open-with in the add form (user 29.11): the same option as everywhere else an item is edited
   [void](SetType 'File'); Start-Sleep -Milliseconds 400
   Assert 'file add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
-  try { $targetBox.SetFocus() } catch { }
-  Start-Sleep -Milliseconds 400
+  $owCombo = NamedCombo 'Item open with'
+  try { $owCombo.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  Start-Sleep -Milliseconds 600
   Shot 'add-form-open-with'
   [void](SetType 'Link'); Start-Sleep -Milliseconds 300
   Assert 'site add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
