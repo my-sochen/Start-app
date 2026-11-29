@@ -234,8 +234,11 @@ try {
   [void](SetType 'File'); Start-Sleep -Milliseconds 400
   Assert 'file add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
   $owCombo = NamedCombo 'Item open with'
-  try { $owCombo.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
-  Start-Sleep -Milliseconds 600
+  try { $tc = NamedCombo 'Item type'; $tc.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+  Start-Sleep -Milliseconds 300
+  try { $owCombo.SetFocus() } catch { }
+  try { $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($owCombo); while ($null -ne $anc) { try { $sp = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($sp.Current.VerticallyScrollable) { $sp.SetScrollPercent(-1, 100); break } } catch { }; $anc = $walk.GetParent($anc) } } catch { }
+  Start-Sleep -Milliseconds 700
   Shot 'add-form-open-with'
   [void](SetType 'Link'); Start-Sleep -Milliseconds 300
   Assert 'site add form has the open-with dropdown' ($null -ne (NamedCombo 'Item open with')) ''
