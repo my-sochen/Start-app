@@ -17,6 +17,10 @@ $dlgPs = [powershell]::Create().AddScript({
   $ofd.Title = 'פתיחת קובץ'
   $ofd.Filter = 'תמונות (PNG, JPG, BMP)|*.png;*.jpg;*.jpeg;*.bmp|וידאו (MP4, MKV, AVI)|*.mp4;*.mkv;*.avi|שמע (MP3, WAV)|*.mp3;*.wav|כל הקבצים (*.*)|*.*'
   $ofd.FilterIndex = 1
+  $timer = New-Object System.Windows.Forms.Timer
+  $timer.Interval = 15000
+  $timer.add_Tick({ [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); $this.Stop() })
+  $timer.Start()
   [void]$ofd.ShowDialog()
 })
 $dlgPs.Runspace = $rs
@@ -58,3 +62,5 @@ try {
 } | ConvertTo-Json -Depth 5 | Set-Content design-captures/evidence.json -Encoding utf8
 try { $dlgPs.Stop() } catch {}
 try { $rs.Close() } catch {}
+# Force exit so a lingering dialog thread can never hang the CI step after the captures are written.
+[Environment]::Exit(0)
