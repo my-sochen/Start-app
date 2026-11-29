@@ -235,6 +235,8 @@ try {
   # path rule (user, 29.11): a file needs a full Windows path; the add is refused with a clear message
   [void](SetType 'File'); SetText $targetBox 'relative.txt'; $c = ClickBtn 'Add item' 600; Assert 'add relative file path clicked' ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 400; Assert 'relative file path is refused with the path message' ((HelpOf 'Item target error') -like '*נתיב חייב להיות מלא*') (HelpOf 'Item target error')
+  try { $errEl = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item target error'))); $errEl.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { }
+  Start-Sleep -Milliseconds 600
   Shot 'path-rejected'
   SetText $targetBox ''
   [void](SetType 'File'); SetText $targetBox "$root\ok.txt"; $c = ClickBtn 'Add item' 600; Assert "add existing file" ($c -eq 'ok') $c
