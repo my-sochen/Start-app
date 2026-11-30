@@ -68,7 +68,7 @@ $session = $null
 foreach ($m in $modes) {
   Kill-Edge
   $proc = Start-Edge $m.extra $m.urls
-  $w = Wait-Pipe 40
+  $w = Wait-Pipe 25
   $vis = Visible-EdgeWindows
   $summary["T2_start_$($m.name)"] = [ordered]@{ pipeReady = [bool]$w; secondsToReady = if ($w) { $w.secs } else { $null }; visibleWindowsAfterStart = $vis }
   L "T2 start mode $($m.name): ready=$([bool]$w) secs=$(if ($w) { $w.secs }) visibleWindows=$vis"
@@ -77,6 +77,7 @@ foreach ($m in $modes) {
 }
 if (-not $session) { L 'NO SESSION: extension never connected; stopping'; $summary | ConvertTo-Json -Depth 6 | Out-File "$OutDir/summary.json"; exit 0 }
 
+L 'session ready, starting T3'
 # ---- T3: ping + lookups ----
 $r = Ask $session @{ id = 1; cmd = 'ping' } 10000
 L "ping: $($r | ConvertTo-Json -Compress)"
@@ -90,7 +91,7 @@ $sites = @(
 $results = @(); $id = 100
 foreach ($u in $sites) {
   $id++; $sw = [Diagnostics.Stopwatch]::StartNew()
-  $resp = Ask $session @{ id = $id; cmd = 'lookup'; url = $u } 30000
+  $resp = Ask $session @{ id = $id; cmd = 'lookup'; url = $u } 20000
   $ms = $sw.ElapsedMilliseconds
   if ($null -eq $resp) { L "lookup $u : NO RESPONSE (${ms}ms)"; $results += [ordered]@{ url = $u; response = $false; ms = $ms }; continue }
   $x = $resp.result
