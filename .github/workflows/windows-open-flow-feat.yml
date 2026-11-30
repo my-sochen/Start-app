@@ -321,5 +321,6 @@ jobs:
   push:
     branches:
     - feat/per-instance-items
+    - feat/rename-ctw
     paths:
     - ci-trigger-feat.txt
