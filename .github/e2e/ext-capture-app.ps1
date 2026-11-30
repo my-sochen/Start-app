@@ -64,7 +64,11 @@ function Run-Capture($tag) {
   $got = @(); for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; $got = @(Texts); if (($got | Where-Object { $_ -like '*example.com*' }) -and -not ($got | Where-Object { $_ -like '*סורק*' })) { break } }
   L ("capture finished after {0}s" -f [math]::Round($sw.Elapsed.TotalSeconds,1))
   Start-Sleep -Milliseconds 800; Shot $tag
-  return @(Texts)
+  # the list is virtualized: scroll it down step by step and collect every row text seen (UIA only sees rows on screen)
+  $all = New-Object System.Collections.ArrayList; foreach ($t in @(Texts)) { [void]$all.Add($t) }
+  [void][SW]::SetCursorPos(650, 370)
+  for ($k = 0; $k -lt 6; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 400; foreach ($t in @(Texts)) { if (-not $all.Contains($t)) { [void]$all.Add($t) } }; if ($k -eq 2) { Shot ($tag + '-scrolled') } }
+  return @($all)
 }
 try {
   # A. Edge with the extension, several tabs (a duplicate and an internal page among them)
