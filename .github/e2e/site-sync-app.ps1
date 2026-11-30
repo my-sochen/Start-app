@@ -71,11 +71,14 @@ function Start-App() {
 function Stop-App() { if ($script:p -and -not $script:p.HasExited) { $script:p.CloseMainWindow() | Out-Null; if (-not $script:p.WaitForExit(5000)) { $script:p.Kill() } } }
 function SyncViaMenu($needle) {
   $rows = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item row'))))
+  L "rows found=$($rows.Count)"
   foreach ($r in $rows) {
     $txt = @($r.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))) | ForEach-Object { $_.Current.Name }) -join ' '
+    L "row text=$txt"
     if ($txt -notlike "*$needle*") { continue }
     $b = $r.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300
     [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700
+    L "clicked at $($b.X),$($b.Y),$($b.Width),$($b.Height)"; Shot 'B-after-rightclick'
     $mi = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'סנכרן שם ואייקון')))))
     if (-not $mi) { $root = [System.Windows.Automation.AutomationElement]::RootElement; $mi = $root.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'סנכרן שם ואייקון'))) }
     return $mi
