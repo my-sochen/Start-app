@@ -9,3 +9,4 @@ site sync context menu v3 1796018506
 site sync context menu v4 1796018646
 site sync no extension 1796018669
 site sync settings shot 1796018861
+site sync settings shot v2 1796019407
