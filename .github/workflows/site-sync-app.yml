@@ -1,0 +1,34 @@
+name: site-sync-app
+on:
+  push:
+    paths: ['site-sync-trigger.txt']
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Build App
+      shell: pwsh
+      run: dotnet build src/StartApp.App/StartApp.App.csproj --configuration Release 2>&1 | Select-Object -Last 3
+    - name: Real app against the real Edge extension
+      shell: pwsh
+      timeout-minutes: 12
+      run: |
+        New-Item -ItemType Directory -Force site-sync-out | Out-Null
+        pwsh -NoProfile -File .github/e2e/site-sync-app.ps1 -OutDir site-sync-out
+      continue-on-error: true
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: site-sync-app-${{ github.run_id }}
+        path: site-sync-out/
+        if-no-files-found: warn
