@@ -46,10 +46,10 @@ public sealed partial class MainViewModel
         try
         {
             ShowToast("מסנכרן אתרים…", false);
-            var report = await SiteSync.Sync(ids, force, startBrowser: false);
+            var report = await SiteSync.Sync(ids, force, startBrowserIfClosed: false);
             // Browser closed: ask first unless the user turned the question off for this case (Settings); it opens minimized.
             if (report.State == SiteSyncState.BrowserClosed && (!ask || await AskOpenBrowser()))
-            { ShowToast("פותח את הדפדפן ומסנכרן…", false); report = await SiteSync.Sync(ids, force, startBrowser: true); }
+            { ShowToast("פותח את הדפדפן ומסנכרן…", false); report = await SiteSync.Sync(ids, force, startBrowserIfClosed: true); }
             Show(_repo.Load()); if (InAllItems) RefreshAllItems(); SiteIconsChanged?.Invoke();
             ShowToast(SiteSyncMessage(report), report.State != SiteSyncState.Done);
         }
