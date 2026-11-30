@@ -1,7 +1,7 @@
 using StartApp.Core;
 namespace StartApp.Presentation;
 
-public enum SiteSyncState { Done, NoSupportedBrowser, BrowserClosed }
+public enum SiteSyncState { Done, NoSupportedBrowser, BrowserClosed, ExtensionMissing }
 public sealed record SiteSyncReport(SiteSyncState State, int Considered, int Synced, int Unreachable, int Skipped);
 
 /// <summary>One open connection to the browser extension.</summary>
@@ -12,6 +12,8 @@ public interface ISiteLookupSession : IAsyncDisposable { Task<SiteLookup?> Looku
 public interface ISiteSyncEnvironment
 {
     DefaultBrowser DefaultBrowser { get; }
+    /// <summary>The default browser is running right now (with or without the extension).</summary>
+    bool BrowserRunning { get; }
     /// <summary>Null = the extension is not reachable (browser closed, or it could not be started).</summary>
     Task<ISiteLookupSession?> Connect(bool startBrowserIfClosed);
     /// <summary>Stores the icon and returns its file name, or null when it cannot be used.</summary>
@@ -48,7 +50,8 @@ public sealed class SiteSyncService(IStoreRepository repo, ISiteSyncEnvironment 
         if (due.Count == 0) return new(SiteSyncState.Done, all.Count, 0, 0, all.Count);
         if (!DefaultBrowserPolicy.CanSync(env.DefaultBrowser)) return new(SiteSyncState.NoSupportedBrowser, all.Count, 0, 0, 0);
         await using var session = await env.Connect(startBrowserIfClosed);
-        if (session is null) return new(SiteSyncState.BrowserClosed, all.Count, 0, 0, 0);
+        // No connection: the browser is closed (ask to open it), or it is open / was just started but has no Start App extension (optional, never an error).
+        if (session is null) return new(startBrowserIfClosed || env.BrowserRunning ? SiteSyncState.ExtensionMissing : SiteSyncState.BrowserClosed, all.Count, 0, 0, 0);
 
         var gate = new SemaphoreSlim(MaxParallel);
         var results = await Task.WhenAll(due.Select(async item =>

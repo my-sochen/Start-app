@@ -17,6 +17,15 @@ internal sealed class WindowsSiteSyncEnvironment(string iconDir) : ISiteSyncEnvi
     private const int StartWaitSeconds = 25;
     private static string? DefaultExe() { var e = WindowsProtocolAssociations.ExecutableFor("https"); return string.IsNullOrWhiteSpace(e) ? null : e; }
     public DefaultBrowser DefaultBrowser => DefaultBrowserPolicy.FromExecutable(DefaultExe());
+    public bool BrowserRunning
+    {
+        get
+        {
+            var exe = DefaultExe(); if (exe is null) return false;
+            try { return Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)).Length > 0; }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
+        }
+    }
 
     public async Task<ISiteLookupSession?> Connect(bool startBrowserIfClosed)
     {

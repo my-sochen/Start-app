@@ -20,7 +20,8 @@ public class SiteSyncServiceTests
     private sealed class FakeEnv(DefaultBrowser browser, FakeSession? session) : ISiteSyncEnvironment
     {
         public DefaultBrowser DefaultBrowser => browser;
-        public bool StartedBrowser;
+        public bool StartedBrowser; public bool Running;
+        public bool BrowserRunning => Running;
         public HashSet<string> Files = new();
         public Task<ISiteLookupSession?> Connect(bool start) { StartedBrowser |= start; return Task.FromResult<ISiteLookupSession?>(session); }
         public string? SaveIcon(byte[] bytes, string? mime) { var f = "icon" + Files.Count + ".png"; Files.Add(f); return f; }
@@ -139,5 +140,22 @@ public class SiteSyncServiceTests
         var session = new FakeSession(a => { repo.Current.Items["l1"] = repo.Current.Items["l1"] with { Target = "https://other.example/" }; return Good(a, "GitHub", null); });
         await new SiteSyncService(repo, new FakeEnv(DefaultBrowser.Edge, session), () => Now).Sync(null, true, false);
         Assert.False(repo.Current.SiteSync.ContainsKey("l1"));
+    }
+
+    [Fact]
+    public async Task Browser_open_without_the_extension_is_reported_as_missing_extension_not_closed()
+    {
+        var (repo, _, _) = Seed();
+        var report = await new SiteSyncService(repo, new FakeEnv(DefaultBrowser.Edge, null) { Running = true }, () => Now).Sync(null, true, false);
+        Assert.Equal(SiteSyncState.ExtensionMissing, report.State);
+        Assert.Empty(repo.Current.SiteSync);
+    }
+    [Fact]
+    public async Task A_browser_we_just_started_that_has_no_extension_is_missing_extension()
+    {
+        var (repo, _, _) = Seed();
+        var env = new FakeEnv(DefaultBrowser.Edge, null);
+        var report = await new SiteSyncService(repo, env, () => Now).Sync(null, true, true);
+        Assert.Equal(SiteSyncState.ExtensionMissing, report.State); Assert.True(env.StartedBrowser);
     }
 }
