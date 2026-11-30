@@ -1,0 +1,23 @@
+name: ext-relaunch
+permissions:
+  contents: read
+on:
+  push:
+    branches: [test/ext-relaunch]
+    paths: ['ext-relaunch-trigger.txt']
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Edge close and reopen against the extension helper
+      shell: pwsh
+      timeout-minutes: 12
+      run: pwsh -NoProfile -File .github/e2e/ext-relaunch.ps1 -OutDir ext-relaunch-out
+      continue-on-error: true
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: ext-relaunch
+        path: ext-relaunch-out/
