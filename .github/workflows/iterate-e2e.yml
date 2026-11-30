@@ -29,7 +29,7 @@ jobs:
       run: |
         New-Item -ItemType Directory -Force diag, out-images | Out-Null
         $bad = $false
-        foreach ($f in '.github/e2e/cycle1-flow.ps1', '.github/e2e/capture-flow.ps1') {
+        foreach ($f in (@('.github/e2e/cycle1-flow.ps1', '.github/e2e/capture-flow.ps1') + @(Get-ChildItem .github/e2e/cycle1 -Filter *.ps1 | ForEach-Object { $_.FullName }))) {
           $tokens = $null; $errs = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tokens, [ref]$errs)
           if ($errs -and $errs.Count -gt 0) {

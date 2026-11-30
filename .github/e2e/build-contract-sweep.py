@@ -3,7 +3,10 @@ Only selected contract actions run. This is not FLOW-COMPLETE or full TEST evide
 """
 from pathlib import Path
 p=Path(__file__).parent
-cycle=(p/'cycle1-flow.ps1').read_text(encoding='utf-8-sig')
+_runner=(p/'cycle1-flow.ps1').read_text(encoding='utf-8-sig')
+_cd=p/'cycle1'
+# cycle1-flow.ps1 is now a runner over small files; rebuild the old single-file shape: header, harness, setup, marker, then the runner's catch/finally tail.
+cycle=(_runner.split('\n',1)[0]+'\ntry {\n'+(_cd/'harness.ps1').read_text(encoding='utf-8-sig')+'try {\n'+(_cd/'00-setup.ps1').read_text(encoding='utf-8-sig')+'  # 1. overview:\n}\n'+_runner[_runner.index('catch { $il = $_.InvocationInfo; "script error:'):])
 cap=(p/'capture-flow.ps1').read_text(encoding='utf-8-sig')
 common=r'''
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class ContractWindow{[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);}'
