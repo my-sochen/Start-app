@@ -21,7 +21,7 @@ $summary = [ordered]@{}
 
 function Kill-Edge { Get-Process msedge, msedgewebview2, host -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'msedgewebview2' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 800 }
 function Open-Pipe($ms) {
-  $c = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'startapp-sitebridge', [System.IO.Pipes.PipeDirection]::InOut)
+  $c = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'startapp-sitebridge', [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
   try { $c.Connect($ms); return $c } catch { $c.Dispose(); return $null }
 }
 function Send-Frame($pipe, $obj) {
