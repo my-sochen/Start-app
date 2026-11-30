@@ -21,8 +21,9 @@ function Run-Variant($tag, $defs) {
   Check "$tag compiled" ($null -ne $exe) $exe
   $p = Start-Process $exe -ArgumentList '/SP-', '/NORESTART', "/DIR=$(Join-Path $env:TEMP "preview-target-$tag")" -PassThru
   $w = $null; $until = [DateTime]::UtcNow.AddSeconds(30)
-  do { $w = [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Install Start App|Setup.*Start App' -and $_.Current.ProcessId -eq $p.Id } | Select-Object -First 1; if (-not $w) { Start-Sleep -Milliseconds 500 } } until ($w -or [DateTime]::UtcNow -gt $until)
+  do { $w = [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Install Start App|Setup.*Start App' -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Window } | Select-Object -First 1; if (-not $w) { Start-Sleep -Milliseconds 500 } } until ($w -or [DateTime]::UtcNow -gt $until)
   Check "$tag wizard window found" ($null -ne $w) ''
+  if ($null -eq $w) { return }
   Start-Sleep -Milliseconds 800
   $all = $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
   $names = @($all | ForEach-Object { $_.Current.Name })
@@ -35,6 +36,8 @@ function Run-Variant($tag, $defs) {
   $cancel = $all | Where-Object { $_.Current.Name -match '^Cancel$' } | Select-Object -First 1
   if ($cancel) { $r = $cancel.Current.BoundingRectangle; Check "$tag cancel button inside the window" ($r.Bottom -le $rect.Bottom -and $r.Right -le $rect.Right) "cancel=$($r.Bottom) window=$($rect.Bottom)" }
   Get-Process -Id $p.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process | Where-Object { $_.ProcessName -like 'StartApp-Setup*' -or $_.ProcessName -like '*.tmp' } | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 1
 }
 try {
   Run-Variant 'without-extension' @()

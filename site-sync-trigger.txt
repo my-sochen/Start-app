@@ -14,3 +14,4 @@ site sync settings shot v3 1796019526
 site sync settings shot v4 1796019647
 site sync settings shot v5 1796032153
 site sync settings shot v6 1796032168
+site sync settings shot v7 1796032915

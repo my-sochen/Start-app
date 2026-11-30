@@ -89,7 +89,7 @@
                         <CheckBox Content='בהפעלת האפליקציה' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserAtLaunch, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: app launch"/>
                         <Border Margin="14,8,14,4" CornerRadius="4" BorderThickness="1" Padding="10,8" Background="#F4F6F9" BorderBrush="#D3DBEA" AutomationProperties.Name="Extension status notice">
                             <StackPanel>
-                                <TextBlock Text="{Binding DataContext.ExtensionStatusText, RelativeSource={RelativeSource AncestorType=Window}}" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Foreground="#222833" HorizontalAlignment="Right" AutomationProperties.Name="Extension status"/>
+                                <TextBlock Text="{Binding DataContext.ExtensionStatusText, RelativeSource={RelativeSource AncestorType=Window}}" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Foreground="#222833" HorizontalAlignment="Right"/>
                                 <Button x:Name="InstallExtensionButton" Content="התקנת התוסף לדפדפן" Click="InstallExtension_Click" Style="{StaticResource SettingsSecondaryButton}" HorizontalAlignment="Right" Margin="0,8,0,0" AutomationProperties.Name="Install extension"
                                         IsEnabled="{Binding DataContext.ExtensionInstallAvailable, RelativeSource={RelativeSource AncestorType=Window}}"/>
                             </StackPanel>
