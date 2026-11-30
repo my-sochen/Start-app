@@ -271,7 +271,7 @@ try {
     DStep 'settings' {
       DHome; [void](ClickBtn 'Settings' 1200); Start-Sleep -Milliseconds 800
       Shot 'doc-settings'
-      try { $anchor = Btn 'Back'; $e = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))); $walk = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc = $walk.GetParent($e); while ($null -ne $anc) { try { $sp = $anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($sp.Current.VerticallyScrollable) { foreach ($pc in 45, 100) { $sp.SetScrollPercent(-1, $pc); Start-Sleep -Milliseconds 700; Shot "doc-settings-scroll$pc" }; break } } catch { }; $anc = $walk.GetParent($anc) } } catch { "settings scroll failed: $_" | Tee-Object -Append diag/errors.txt }
+      try { $row = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Theme row'))); if ($null -ne $row) { ShowEl $row; Start-Sleep -Milliseconds 600; Shot 'doc-settings-bottom' } else { 'theme row not found' | Tee-Object -Append diag/errors.txt } } catch { "settings scroll failed: $_" | Tee-Object -Append diag/errors.txt }
     }
     Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return
   }
