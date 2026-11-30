@@ -9,7 +9,7 @@ $results = New-Object System.Collections.ArrayList
 function Check($name, $ok, $detail) { [void]$results.Add([ordered]@{ name = $name; ok = [bool]$ok; detail = "$detail" }); L ("CHECK {0} {1} :: {2}" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $detail) }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W2 { [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); }'
-Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class SW { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); }'
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class SW { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, UIntPtr e); }'
 $A = [System.Windows.Automation.AutomationElement]; $CT = [System.Windows.Automation.ControlType]; $PC = [System.Windows.Automation.PropertyCondition]; $TS = [System.Windows.Automation.TreeScope]
 
 # ---- prepare the extension, helper and registry (same as the extension POC) ----
@@ -69,6 +69,19 @@ function Start-App() {
   [void][SW]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::Zero, 0, 0, 0, 0, 0x0015); Start-Sleep -Milliseconds 400
 }
 function Stop-App() { if ($script:p -and -not $script:p.HasExited) { $script:p.CloseMainWindow() | Out-Null; if (-not $script:p.WaitForExit(5000)) { $script:p.Kill() } } }
+function SyncViaMenu($needle) {
+  $rows = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item row'))))
+  foreach ($r in $rows) {
+    $txt = @($r.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))) | ForEach-Object { $_.Current.Name }) -join ' '
+    if ($txt -notlike "*$needle*") { continue }
+    $b = $r.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300
+    [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700
+    $mi = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'סנכרן שם ואייקון')))))
+    if (-not $mi) { $root = [System.Windows.Automation.AutomationElement]::RootElement; $mi = $root.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'סנכרן שם ואייקון'))) }
+    return $mi
+  }
+  return $null
+}
 function EdgeRunning() { [bool](Get-Process msedge -ErrorAction SilentlyContinue) }
 try {
   # A. start-up sync with the browser closed: only the notice, the app does not start the browser
@@ -87,13 +100,14 @@ try {
   # B. details screen with the per-site buttons
   $ws = BtnById 'WorkspaceTitle'
   if ($ws) { Invoke-El $ws; Start-Sleep -Milliseconds 1200 }
-  $syncBtns = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Sync site'))))
-  Check 'B: every link item has its own sync button' ($syncBtns.Count -eq 6) "buttons=$($syncBtns.Count)"
-  Shot 'B-details-before'
+  Check 'B: no inline sync button on the rows any more' (@((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Sync site')))).Count -eq 0) ''
+  $menuSync = SyncViaMenu 'github.com'
+  Check 'B: the right-click menu of a site row has the sync entry' ($null -ne $menuSync) ''
+  Shot 'B-details-menu'
 
   # C. per-site sync button: the app starts the browser (minimized) because the user pressed the button
   $sw = [Diagnostics.Stopwatch]::StartNew()
-  Invoke-El $syncBtns[0]
+  if ($menuSync) { Invoke-El $menuSync }
   $q = WaitText 'הדפדפן צריך להיות פתוח' 15
   Check 'C: pressing one site sync with the browser closed asks first' ($null -ne $q) ''
   Check 'C: nothing started before the answer' (-not (EdgeRunning)) ''
