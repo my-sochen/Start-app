@@ -31,11 +31,17 @@ public partial class App : Application
         vm.ConfigureWindowsStartup(new WindowsStartupRegistration(Environment.ProcessPath ?? throw new InvalidOperationException("Missing process path")));
         // An unexpected error in an open operation is rethrown on the UI dispatcher (loud, not a silently faulted task); the view model already reset its state and the report.
         vm.UnexpectedError += ex => Dispatcher.BeginInvoke(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw());
+        var iconDir = Path.Combine(dir, "site-icons");
+        vm.SiteSync = new SiteSyncService(_store, new WindowsSiteSyncEnvironment(iconDir));
+        SiteIconRegistry.Refresh(_store.Load(), iconDir);
+        vm.SiteIconsChanged += () => SiteIconRegistry.Refresh(_store.Load(), iconDir);
         var window = new MainWindow { DataContext = vm };
         window.Closed += (_, _) => vm.CancelSignInStartup();
         window.Show();
         // Sign-in only: settle/network wait, then shared global/default opening with normal checks and results.
         if (Array.IndexOf(e.Args, "--autostart") >= 0) vm.StartSignInStartup(new SignInReadiness());
+        // Automatic site sync at start: only sites with no icon or no name, or not synced for over 15 days. Never starts the browser by itself.
+        _ = vm.SyncDueSitesAtStart();
     }
     protected override void OnExit(ExitEventArgs e) { _instance?.Dispose(); _store?.Dispose(); base.OnExit(e); }
 }

@@ -107,6 +107,7 @@ public sealed partial class MainViewModel : ObservableBase
         InitCaptureCommands();
         InitGlobalEnvCommands();
         InitAllItemsCommands();
+        InitSiteSyncCommands();
         InitOpeningCommands();
         // Feature initializers stay interleaved to preserve the existing command notification order.
         InitWorkspaceCreateCommands();

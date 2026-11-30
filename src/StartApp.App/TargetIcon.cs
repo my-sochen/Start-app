@@ -19,7 +19,8 @@ public sealed class TargetIcon : Image
     public string Target { get => (string)GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
     public string ItemType { get => (string)GetValue(ItemTypeProperty); set => SetValue(ItemTypeProperty, value); }
     private int _request;
-    public TargetIcon() { Width = Height = 18; Stretch = Stretch.Uniform; Loaded += (_, _) => Refresh(); Unloaded += (_, _) => _request++; IsHitTestVisible = false; }
+    public TargetIcon() { Width = Height = 18; Stretch = Stretch.Uniform; Loaded += (_, _) => { SiteIconRegistry.Changed += OnSyncedIcons; Refresh(); }; Unloaded += (_, _) => { _request++; SiteIconRegistry.Changed -= OnSyncedIcons; }; IsHitTestVisible = false; }
+    private void OnSyncedIcons() => Dispatcher.BeginInvoke(new Action(Refresh));
     private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((TargetIcon)d).Refresh();
     private async void Refresh()
     {
@@ -45,6 +46,7 @@ internal static class TargetIconLoader
         if (type == "Folder") return null;
         var safeTarget = type == "Link" ? ItemIconPolicy.WebIconAddress(target) : target;
         if (safeTarget is null) return null;
+        if (type == "Link" && SiteIconRegistry.Load(safeTarget) is { } synced) return synced;
         var key = type + "\n" + safeTarget;
         Task<ImageSource?> task;
         lock (Gate)
