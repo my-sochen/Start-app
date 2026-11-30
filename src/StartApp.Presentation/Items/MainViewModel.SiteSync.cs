@@ -17,14 +17,14 @@ public sealed partial class MainViewModel
 
     private void InitSiteSyncCommands()
     {
-        SyncSiteCommand = Cmd(async p => { if (p is ItemRow row) await RunSiteSync(new[] { row.ItemId }, force: true, startBrowser: true); }, p => SiteSync is not null && !SiteSyncRunning && !ReadOnly && p is ItemRow { Type: "Link" });
+        SyncSiteCommand = Cmd(async p => { if (p is ItemRow row) await RunSiteSync(new[] { row.ItemId }, force: true, ask: AskBeforeBrowserSyncSite); }, p => SiteSync is not null && !SiteSyncRunning && !ReadOnly && p is ItemRow { Type: "Link" });
         AcceptBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(true), _ => BrowserPromptOpen);
         DeclineBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(false), _ => BrowserPromptOpen);
-        SyncAllSitesCommand = Cmd(async _ => await RunSiteSync(null, force: true, startBrowser: true), _ => SiteSync is not null && !SiteSyncRunning && !ReadOnly);
+        SyncAllSitesCommand = Cmd(async _ => await RunSiteSync(null, force: true, ask: AskBeforeBrowserSyncAll), _ => SiteSync is not null && !SiteSyncRunning && !ReadOnly);
     }
 
-    /// <summary>The automatic pass at app start. Never starts the browser without the user's yes in the question that pops up.</summary>
-    public Task SyncDueSitesAtStart() => SiteSync is null || ReadOnly ? Task.CompletedTask : RunSiteSync(SiteSync.DueItemIds(_repo.Load()), force: false, startBrowser: false, quietWhenNothingToDo: true);
+    /// <summary>The automatic pass at app start. Opens a closed browser only after the user's yes, unless the question is turned off for app launch in Settings.</summary>
+    public Task SyncDueSitesAtStart() => SiteSync is null || ReadOnly ? Task.CompletedTask : RunSiteSync(SiteSync.DueItemIds(_repo.Load()), force: false, ask: AskBeforeBrowserAtLaunch, quietWhenNothingToDo: true);
 
     private TaskCompletionSource<bool>? _browserPrompt;
     public bool BrowserPromptOpen => _browserPrompt is not null;
@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
     }
     private void AnswerBrowserPrompt(bool open) { var p = _browserPrompt; _browserPrompt = null; Raise(nameof(BrowserPromptOpen)); RaiseCommands(); p?.TrySetResult(open); }
 
-    private async Task RunSiteSync(IReadOnlyCollection<string>? ids, bool force, bool startBrowser, bool quietWhenNothingToDo = false)
+    private async Task RunSiteSync(IReadOnlyCollection<string>? ids, bool force, bool ask, bool quietWhenNothingToDo = false)
     {
         if (SiteSync is null || SiteSyncRunning) return;
         if (ids is { Count: 0 } && quietWhenNothingToDo) return;
@@ -47,8 +47,8 @@ public sealed partial class MainViewModel
         {
             ShowToast("מסנכרן אתרים…", false);
             var report = await SiteSync.Sync(ids, force, startBrowser: false);
-            // Browser closed: always ask first (sync-all, one site, and app start); on yes it opens minimized.
-            if (report.State == SiteSyncState.BrowserClosed && await AskOpenBrowser())
+            // Browser closed: ask first unless the user turned the question off for this case (Settings); it opens minimized.
+            if (report.State == SiteSyncState.BrowserClosed && (!ask || await AskOpenBrowser()))
             { ShowToast("פותח את הדפדפן ומסנכרן…", false); report = await SiteSync.Sync(ids, force, startBrowser: true); }
             Show(_repo.Load()); if (InAllItems) RefreshAllItems(); SiteIconsChanged?.Invoke();
             ShowToast(SiteSyncMessage(report), report.State != SiteSyncState.Done);

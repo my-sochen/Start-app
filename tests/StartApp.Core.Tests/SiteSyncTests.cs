@@ -39,3 +39,15 @@ public class SiteSyncTests
     public void DefaultBrowserIsResolvedFromExecutable(string path, DefaultBrowser expected) => Assert.Equal(expected, DefaultBrowserPolicy.FromExecutable(path));
     [Fact] public void OnlyChromeAndEdgeCanSync() { Assert.True(DefaultBrowserPolicy.CanSync(DefaultBrowser.Edge)); Assert.True(DefaultBrowserPolicy.CanSync(DefaultBrowser.Chrome)); Assert.False(DefaultBrowserPolicy.CanSync(DefaultBrowser.Other)); Assert.False(DefaultBrowserPolicy.CanSync(DefaultBrowser.None)); }
 }
+
+public class BrowserPromptSettingTests
+{
+    [Fact] public void The_question_is_on_by_default_for_all_three_cases_and_each_case_switches_alone()
+    {
+        var c = new Catalog(new Store());
+        Assert.True(c.Store.AskBeforeBrowserSyncAll && c.Store.AskBeforeBrowserSyncSite && c.Store.AskBeforeBrowserAtLaunch);
+        c.SetBrowserPrompt("site", false);
+        Assert.True(c.Store.AskBeforeBrowserSyncAll); Assert.False(c.Store.AskBeforeBrowserSyncSite); Assert.True(c.Store.AskBeforeBrowserAtLaunch);
+        Assert.Throws<ArgumentException>(() => c.SetBrowserPrompt("other", false));
+    }
+}

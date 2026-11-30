@@ -82,11 +82,11 @@
 
                 <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
                     <StackPanel>
-                        <Border Background="#f0f3f8" Padding="12,7" CornerRadius="4,4,0,0"><TextBlock Text="הודעות מוקפצות" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833"/></Border>
-                        <TextBlock Text="איפה בחלון תופיע ההודעה המוקפצת (כולל השאלה אם לפתוח את הדפדפן לסנכרון אתרים):" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Margin="14,12,14,4" HorizontalAlignment="Right"/>
-                        <ComboBox SelectedIndex="{Binding DataContext.PopupPositionIndex, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" FlowDirection="RightToLeft" Width="220" HorizontalAlignment="Right" Margin="14,0,14,12" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Popup position">
-                            <ComboBoxItem Content="למטה מימין (ברירת מחדל)"/><ComboBoxItem Content="למטה משמאל"/><ComboBoxItem Content="למעלה מימין"/><ComboBoxItem Content="למעלה משמאל"/>
-                        </ComboBox>
+                        <Border Background="#f0f3f8" Padding="12,7" CornerRadius="4,4,0,0"><TextBlock Text="סנכרון אתרים" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833"/></Border>
+                        <TextBlock Text="כשהדפדפן סגור, לשאול לפני שפותחים אותו (הוא נפתח ממוזער). כשהשאלה כבויה, הדפדפן נפתח ומסנכרן ישר:" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Margin="14,12,14,4" HorizontalAlignment="Right"/>
+                        <CheckBox Content='בלחיצה על "סנכרן את כל האתרים"' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserSyncAll, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: sync all"/>
+                        <CheckBox Content='בלחיצה על "סנכרן" באתר בודד' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserSyncSite, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: one site"/>
+                        <CheckBox Content='בהפעלת האפליקציה' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserAtLaunch, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: app launch"/>
                     </StackPanel>
                 </Border>
 

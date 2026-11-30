@@ -63,8 +63,11 @@ public sealed class Store
     public int SchemaVersion { get; set; } = 7;
     /// <summary>Opt-in only: hiding the main window on close keeps the app available in the notification area.</summary>
     public bool KeepRunningInTray { get; set; }
-    /// <summary>Where popup messages (notifications and the "open the browser?" question) appear: BottomRight (default), BottomLeft, TopRight, TopLeft.</summary>
-    public string PopupPosition { get; set; } = "BottomRight";
+    /// <summary>Site sync with the browser closed: ask before opening it (default), separately for sync-all, one site, and app launch.
+    /// When off for a case, the browser opens minimized and syncs without asking.</summary>
+    public bool AskBeforeBrowserSyncAll { get; set; } = true;
+    public bool AskBeforeBrowserSyncSite { get; set; } = true;
+    public bool AskBeforeBrowserAtLaunch { get; set; } = true;
     public Dictionary<string, Item> Items { get; set; } = new();
     public List<Workspace> Workspaces { get; set; } = new();
     /// <summary>פריטי הסביבה הגלובלית: opened automatically with the computer start, always (schema 5+). Missing on older files = none.</summary>
