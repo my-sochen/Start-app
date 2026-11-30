@@ -540,7 +540,7 @@ try {
   # עזרה menu (approved 29.11): only the online-guide link, About removed
   $c = ClickBtn 'Help menu' 700; Assert 'help menu opened' ($c -eq 'ok') $c
   Assert 'help menu offers the online guide' ($null -ne (MenuItemByName 'מדריך מקוון')) ''
-  Assert 'help menu no longer offers About' ($null -eq (MenuItemByName 'אודות Start-app')) ''
+  Assert 'help menu no longer offers About' ($null -eq (MenuItemByName 'אודות CTW Launcher')) ''
   Shot 'help-menu'
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
   Assert 'help menu closed' ($null -eq (MenuItemByName 'מדריך מקוון')) ''

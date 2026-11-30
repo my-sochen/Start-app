@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyTitle>CTW Launcher</AssemblyTitle>
+    <Product>CTW Launcher</Product>
+    <Description>CTW Launcher</Description>
     <ApplicationIcon>Assets/start-app-ufo.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
