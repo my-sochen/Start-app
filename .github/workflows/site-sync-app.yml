@@ -1,7 +1,7 @@
 name: site-sync-app
 on:
   push:
-    branches: [poc/ext-spike]
+    branches: [poc/ext-spike, feat/ext-store]
     paths: ['site-sync-trigger.txt']
 permissions:
   contents: read
