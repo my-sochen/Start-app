@@ -1,0 +1,23 @@
+name: ext-poc
+on:
+  push:
+    branches: [poc/ext-spike]
+    paths: [ext-poc-trigger.txt]
+jobs:
+  poc:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Edge extension bridge POC
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ext-poc-out | Out-Null
+          pwsh -File .github/e2e/ext-poc.ps1 -OutDir ext-poc-out
+        continue-on-error: true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ext-poc-${{ github.run_id }}
+          path: ext-poc-out/
