@@ -396,3 +396,8 @@ body[data-page="index.html"]::before{content:"";position:fixed;inset:-720px 0 -7
 @media(prefers-reduced-motion:reduce){body[data-page="index.html"]::before{transform:none!important}}
 @media print{body[data-page="index.html"]::before{display:none}}
 body[data-page="index.html"] .page-line-art,body[data-page="index.html"] .page-line-top,body[data-page="index.html"] .page-line-bottom{display:none}
+
+/* CTW Launcher: drawn logo in the header and hero (SVG, not a font). Keep the whole viewBox; the C stroke must not be clipped. */
+.brand-logo { height: 22px; width: auto; display: block; }
+.brand i img { width: 29px; height: 29px; display: block; }
+.hero h1 .hero-logo { height: clamp(60px, 10vw, 100px); width: auto; display: inline-block; vertical-align: middle; }

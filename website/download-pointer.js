@@ -2,7 +2,7 @@
 function tr(text) { return typeof window !== "undefined" && window.StartAppI18n ? window.StartAppI18n.t(text) : text; }
 
 /*
- * Start-app prototype download pointer reader (WIRED by download-wire.js).
+ * CTW Launcher prototype download pointer reader (WIRED by download-wire.js).
  *
  * This module is the website side of .github/release/pick_release_pointer.py.
  * It validates a pointer document (schema 1) emitted by that selector and
