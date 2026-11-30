@@ -38,6 +38,7 @@ UsePreviousTasks=no
 CloseApplications=yes
 UninstallDisplayName=CTW Launcher
 SetupIconFile={#AppIcon}
+WizardSmallImageFile=wizard-small-55.bmp,wizard-small-110.bmp
 UninstallDisplayIcon={app}\Assets\start-app-ufo.ico
 VersionInfoVersion=0.2.0.0
 MinVersion=10.0
