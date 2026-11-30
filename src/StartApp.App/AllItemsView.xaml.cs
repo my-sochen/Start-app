@@ -81,6 +81,8 @@ public partial class MainWindow
                 menu.Items.Add(openWith);
             }
         }
+        // Sites only (not shown at all for programs, files and folders): sync name and icon through the browser extension.
+        if (row.Type == "Link" && !row.MixedTypes) menu.Items.Add(new MenuItem { Header = "סנכרן שם ואייקון", Command = vm.SyncSiteCommand, CommandParameter = detail is null ? row : detail });
         var source = detail is null ? vm.SavedTransferFromAll(row) : vm.SavedTransferFromDetail(detail);
         menu.Items.Add(BuildSavedItemAddMenu(vm, source));
         if (detail is not null)

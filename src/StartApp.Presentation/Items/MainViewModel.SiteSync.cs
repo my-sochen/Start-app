@@ -17,7 +17,7 @@ public sealed partial class MainViewModel
 
     private void InitSiteSyncCommands()
     {
-        SyncSiteCommand = Cmd(async p => { if (p is ItemRow row) await RunSiteSync(new[] { row.ItemId }, force: true, ask: AskBeforeBrowserSyncSite); }, p => SiteSync is not null && !SiteSyncRunning && !ReadOnly && p is ItemRow { Type: "Link" });
+        SyncSiteCommand = Cmd(async p => { if (SiteIdOf(p) is { } id) await RunSiteSync(new[] { id }, force: true, ask: AskBeforeBrowserSyncSite); }, p => SiteSync is not null && !SiteSyncRunning && !ReadOnly && SiteIdOf(p) is not null);
         AcceptBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(true), _ => BrowserPromptOpen);
         DeclineBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(false), _ => BrowserPromptOpen);
         SyncAllSitesCommand = Cmd(async _ => await RunSiteSync(null, force: true, ask: AskBeforeBrowserSyncAll), _ => SiteSync is not null && !SiteSyncRunning && !ReadOnly);
@@ -26,6 +26,8 @@ public sealed partial class MainViewModel
     /// <summary>The automatic pass at app start. Opens a closed browser only after the user's yes, unless the question is turned off for app launch in Settings.</summary>
     public Task SyncDueSitesAtStart() => SiteSync is null || ReadOnly ? Task.CompletedTask : RunSiteSync(SiteSync.DueItemIds(_repo.Load()), force: false, ask: AskBeforeBrowserAtLaunch, quietWhenNothingToDo: true);
 
+    /// <summary>The item id of a site row (details or all-items); null for anything that is not a single site item.</summary>
+    private static string? SiteIdOf(object? p) => p switch { ItemRow { Type: "Link" } r => r.ItemId, AllItemRow { Type: "Link", MixedTypes: false } r => r.ItemId, _ => null };
     private TaskCompletionSource<bool>? _browserPrompt;
     public bool BrowserPromptOpen => _browserPrompt is not null;
     public string BrowserPromptMessage => "כדי לסנכרן אתרים הדפדפן צריך להיות פתוח. לפתוח אותו עכשיו? הוא ייפתח ממוזער.";
