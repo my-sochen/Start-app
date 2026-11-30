@@ -16,17 +16,26 @@ public partial class SettingsView : UserControl
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         { MessageBox.Show(Window.GetWindow(this), "לא ניתן לפתוח את הדפדפן. הכתובת:\n" + url, "התקנת התוסף", MessageBoxButton.OK, MessageBoxImage.Information); }
     }
+    private System.Windows.Threading.DispatcherTimer? _extensionTimer;
     private void RefreshExtensionStatus()
     {
-        if (Window.GetWindow(this)?.DataContext is MainViewModel vm) _ = vm.RefreshExtensionStatus();
+        if (Window.GetWindow(this)?.DataContext is MainViewModel vm && !vm.SiteSyncRunning) _ = vm.RefreshExtensionStatus();
     }
+    // The browser can start or the extension can wake up while Settings is open, so the line re-checks every few seconds
+    // (only while Settings is shown, and never during a sync).
+    private void StartExtensionTimer()
+    {
+        _extensionTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _extensionTimer.Tick -= ExtensionTimerTick; _extensionTimer.Tick += ExtensionTimerTick; _extensionTimer.Start();
+    }
+    private void ExtensionTimerTick(object? sender, EventArgs e) => RefreshExtensionStatus();
     private UpdateViewModel? _hooked;
     public SettingsView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => { Detach(); Hook(); };
-        Unloaded += (_, _) => Detach();
-        Loaded += (_, _) => { Hook(); RefreshExtensionStatus(); };
+        Unloaded += (_, _) => { Detach(); _extensionTimer?.Stop(); };
+        Loaded += (_, _) => { Hook(); RefreshExtensionStatus(); StartExtensionTimer(); };
     }
     private void Hook()
     {
