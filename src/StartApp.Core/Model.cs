@@ -86,4 +86,6 @@ public sealed class Store
     /// default, or null/empty for "ללא סביבת ברירת מחדל". Missing on older files = none. Setting it from the אופציות menu
     /// and opening it automatically at computer startup are follow-up product work; the badge renders from this field only.</summary>
     public string? DefaultWorkspaceId { get; set; }
+    /// <summary>What the browser-extension sync learned per link item id (name, icon file, last sync time). Missing = never synced.</summary>
+    public Dictionary<string, SiteSyncRecord> SiteSync { get; set; } = new();
 }

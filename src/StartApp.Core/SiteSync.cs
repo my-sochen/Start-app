@@ -78,3 +78,23 @@ public static class DefaultBrowserPolicy
 
     public static bool CanSync(DefaultBrowser b) => b is DefaultBrowser.Edge or DefaultBrowser.Chrome;
 }
+
+/// <summary>What the browser extension found for one address. The name follows SiteNaming; icon decoding is the caller's job.</summary>
+public sealed record SiteLookup(string Address, bool Reachable, int? Status, string? Title, string? SiteName, byte[]? Icon, string? IconMime, string? FinalAddress)
+{
+    /// <summary>A usable answer: the site responded with a success page. Error and bot-check pages (403, 404, 5xx) do not set name or icon.</summary>
+    public bool IsGoodPage => Reachable && Status is >= 200 and < 300;
+    public string Name => SiteNaming.Choose(IsGoodPage ? SiteName : null, IsGoodPage ? Title : null, Address);
+}
+
+
+/// <summary>What the last sync learned about one link item (kept beside the item, never in it, so user text is never replaced by it).
+/// IconFile is a file name inside the app's site-icons folder; null = no icon (the generic globe shows).</summary>
+public sealed class SiteSyncRecord
+{
+    public string? Name { get; set; }
+    public string? IconFile { get; set; }
+    public DateTime SyncedAtUtc { get; set; }
+    /// <summary>False when the site could not be reached at the last sync (the typed address and globe stay; the user decides).</summary>
+    public bool Reachable { get; set; }
+}

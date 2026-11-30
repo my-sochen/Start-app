@@ -5,14 +5,6 @@ using System.Text.Json;
 using StartApp.Core;
 namespace StartApp.Platform.Windows;
 
-/// <summary>What the browser extension found for one address. Name rule and icon decoding are the caller's job.</summary>
-public sealed record SiteLookup(string Address, bool Reachable, int? Status, string? Title, string? SiteName, byte[]? Icon, string? IconMime, string? FinalAddress)
-{
-    /// <summary>A usable answer: the site responded with a success page. Error and bot-check pages (403, 404, 5xx) do not set name or icon.</summary>
-    public bool IsGoodPage => Reachable && Status is >= 200 and < 300;
-    public string Name => SiteNaming.Choose(IsGoodPage ? SiteName : null, IsGoodPage ? Title : null, Address);
-}
-
 /// <summary>One connection to the Start-app browser extension through its local helper (named pipe, current user only).
 /// The pipe exists only while the browser with the extension is running, so Connect failing means "open the browser".</summary>
 public sealed class SiteBridgeSession : IAsyncDisposable
