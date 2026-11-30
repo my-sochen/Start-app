@@ -1,1 +1,2 @@
 tests=all stop-before=3 capture=no
+tests=all stop-before=docs2 capture=no

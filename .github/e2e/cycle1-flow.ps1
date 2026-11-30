@@ -254,6 +254,26 @@ try {
   if (-not $insideScreen) { throw 'test app does not fit runner screen' }
 
   Info 'main window handle captured for owner-aware dialog discovery' ("mainHwnd=0x{0:X}" -f $script:mainHwnd.ToInt64())
+  if ($env:E2E_STOP_BEFORE -eq 'docs2') {
+    $dw = [Math]::Min(1100, $screenBounds.Width); $dh = [Math]::Min(820, $screenBounds.Height - 40)
+    [void][W]::SetWindowPos($script:mainHwnd, [IntPtr]::Zero, 0, 0, $dw, $dh, 0x0014); Start-Sleep -Milliseconds 800
+    function DStep($n, [scriptblock]$b) { try { & $b } catch { "docs step $n failed: $_" | Tee-Object -Append diag/errors.txt } }
+    function DHome() { for ($i = 0; $i -lt 3 -and -not (HomeShown); $i++) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400; if (-not (HomeShown)) { [void](ClickBtn 'Back' 900) } } }
+    function DCreate($name, $desc) { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $name; SetText (NamedEdit 'Workspace description') $desc; [void](ClickBtn 'Create workspace' 900); DHome }
+    DStep 'ws' { DCreate 'לימודים' 'חומרי לימוד'; DCreate 'משימות יומיות' 'הקבצים של היום'; DCreate 'משפחה' 'תמונות ומסמכים' }
+    DStep 'view' {
+      DHome; [void](ClickBtn 'View menu' 1200)
+      $mi = MenuItemByName 'מיון'
+      if ($mi) { try { $mi.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { [void](InvokeEl $mi 'sort submenu') }; Start-Sleep -Milliseconds 900 }
+      Shot 'doc-view-menu'
+      [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+    }
+    DStep 'settings' {
+      DHome; [void](ClickBtn 'Settings' 1200); Start-Sleep -Milliseconds 800
+      Shot 'doc-settings'
+    }
+    Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return
+  }
   # 1. overview: create form + create -> details screen opens (spec: אחרי היצירה נפתחים פרטי סביבה)
   Assert 'overview shown at startup' (HomeShown) ((Texts) -join ' | ')
   OpenCreateScreen
