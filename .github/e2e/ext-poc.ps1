@@ -11,7 +11,7 @@ Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$work" | Out-Null
 Copy-Item -Recurse extension/edge "$work/ext"
 $csc = @('C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
-$o = & $csc /nologo /out:"$work\host.exe" tools/bridge-host/BridgeHost.cs 2>&1; L "csc: $($o -join ' | ') exists=$(Test-Path "$work\host.exe")"
+$o = & $csc /nologo /out:"$work\host.exe" (Join-Path $PWD "tools\bridge-host\BridgeHost.cs") 2>&1; L "csc: $($o -join ' | ') exists=$(Test-Path "$work\host.exe")"
 $hm = "$work/host-manifest.json"
 @{ name = 'com.startapp.sitebridge'; description = 'Start-app site bridge host (POC)'; path = "$work\host.exe"; type = 'stdio'; allowed_origins = @("chrome-extension://$extId/") } | ConvertTo-Json | Out-File -Encoding ascii $hm
 reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.startapp.sitebridge" /ve /d "$hm" /f | Out-Null
