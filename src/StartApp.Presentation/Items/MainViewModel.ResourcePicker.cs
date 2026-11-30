@@ -20,11 +20,11 @@ public sealed partial class MainViewModel
 
     private void InitResourcePickerCommands()
     {
-        OpenPickerCommand = Cmd(_ => OpenPicker(), _ => InDetails && Selected != null && !ReadOnly);
+        OpenPickerCommand = Cmd(_ => OpenPicker(), _ => InCreate || (InDetails && Selected != null && !ReadOnly));
         PickerTabCommand = Cmd(p => { _resourcePicker.Tab = p?.ToString() == "1" ? 1 : 0; _resourcePicker.EnvironmentId = null; Raise(nameof(PickerTab)); RefreshPicker(); }, p => PickerOpen);
         PickEnvironmentCommand = Cmd(p => { _resourcePicker.EnvironmentId = ((PickerEnvironment)p!).Id; RefreshPicker(); }, p => PickerOpen && p is PickerEnvironment);
         PickerBackCommand = Cmd(_ => { _resourcePicker.EnvironmentId = null; RefreshPicker(); }, _ => PickerOpen && _resourcePicker.EnvironmentId != null);
-        PickResourceCommand = Cmd(p => PickResource((PickerRow)p!), p => p is PickerRow r && !r.Added && !ReadOnly && Selected != null);
+        PickResourceCommand = Cmd(p => PickResource((PickerRow)p!), p => p is PickerRow r && !r.Added && !ReadOnly && (Selected != null || InCreate));
         ClosePickerCommand = Cmd(_ => PickerOpen = false, _ => PickerOpen);
     }
 
@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         PickerEnvironments.Clear(); PickerSections.Clear();
         if (PickerOpen)
         {
-            var wsId = Selected?.Id ?? "";
+            var wsId = InCreate ? "" : Selected?.Id ?? "";
             if (PickerShowsEnvironments)
                 foreach (var e in ResourcePickerQuery.Environments(_current, wsId, _resourcePicker.Search))
                     PickerEnvironments.Add(new PickerEnvironment(e.Id, e.Name, e.ItemCount));
@@ -63,15 +63,27 @@ public sealed partial class MainViewModel
             {
                 var rows = ResourcePickerQuery.Items(_current, _resourcePicker.EnvironmentId, wsId, _resourcePicker.Search);
                 foreach (var (title, list) in ResourcePickerQuery.Sections(rows))
-                    PickerSections.Add(new PickerSection(title, list.Select(r => new PickerRow(r.ItemId, r.Name, r.Target, r.Usage, r.Type, r.Added, r.Description)).ToList()));
+                    PickerSections.Add(new PickerSection(title, list.Select(r => new PickerRow(r.ItemId, r.Name, r.Target, r.Usage, r.Type, r.Added || StagedInCreate(r.Type, r.Target), r.Description)).ToList()));
             }
         }
         Raise(nameof(PickerShowsEnvironments)); Raise(nameof(PickerShowsItems)); Raise(nameof(PickerInEnvironment));
         Raise(nameof(PickerEnvironmentName)); Raise(nameof(PickerEmpty)); RaiseCommands();
     }
     private void OpenPicker() { _resourcePicker.Tab = 0; _resourcePicker.EnvironmentId = null; _resourcePicker.Search = ""; Raise(nameof(PickerSearch)); Raise(nameof(PickerTab)); PickerOpen = true; RefreshPicker(); }
+    /// <summary>While the create screen is open, "added" means already staged in the environment being created.</summary>
+    private bool StagedInCreate(ItemType type, string target) => InCreate && _workspaceCreate.Items.Any(i => i.Type == type && i.Target == target);
     private void PickResource(PickerRow row)
     {
+        if (InCreate)
+        {
+            // Create screen: the item is staged with the environment (saved when צור סביבה succeeds), with the same local name and description rules as below.
+            var fromEnvC = _resourcePicker.EnvironmentId != null;
+            var localNameC = fromEnvC && _current.Items.TryGetValue(row.ItemId, out var origC) && row.Name != origC.Name ? row.Name : "";
+            AddCreateItem(new StagedCreateItem(row.Type, row.Target, localNameC, fromEnvC ? row.Description ?? "" : ""));
+            Status = "Added to the new environment from an existing resource";
+            RefreshPicker();
+            return;
+        }
         var wsId = Selected!.Id;
         // From a chosen environment the local name and description come along; from the full list the original item is added.
         var fromEnv = _resourcePicker.EnvironmentId != null;

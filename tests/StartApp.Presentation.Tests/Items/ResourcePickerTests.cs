@@ -146,6 +146,30 @@ public class ResourcePickerTests
         Assert.False(vm.DuplicatePending); // the warning is only for the current workspace
         Assert.Single(vm.Items);
     }
+
+    [Fact] public void On_the_create_screen_the_picker_stages_items_with_the_environments_own_name_and_saves_them_on_create()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, _) = Seeded(repo);
+        vm.ShowCreateScreen();
+        Assert.True(vm.OpenPickerCommand.CanExecute(null));
+        vm.OpenPickerCommand.Execute(null);
+        var env = vm.PickerEnvironments.Single(e => e.Name == "src");
+        vm.PickEnvironmentCommand.Execute(env);
+        var row = vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Type == ItemType.Link);
+        Assert.False(row.Added);
+        vm.PickResourceCommand.Execute(row);
+        var staged = Assert.Single(vm.CreateItems);
+        Assert.Equal("my local name", staged.Name);
+        Assert.Empty(vm.Workspaces.Where(w => w.Name == "fresh"));
+        Assert.True(vm.PickerOpen);
+        Assert.True(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Type == ItemType.Link).Added);
+        vm.ClosePickerCommand.Execute(null);
+        vm.NewName = "fresh"; vm.CreateWorkspaceCommand.Execute(null);
+        var ws = Assert.Single(repo.Load().Workspaces, w => w.Name == "fresh");
+        var m = Assert.Single(ws.Items);
+        Assert.Equal("my local name", m.Name);
+    }
 }
 
 /// <summary>לכידה (settled Nov 12 07:14-07:45): the list is a snapshot of what the scan reported, read-only; adds to a new workspace (checked by default)
