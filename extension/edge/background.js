@@ -105,11 +105,13 @@ async function handle(port, req) {
 }
 let port = null; let retry = 0;
 function connect() {
+  if (port) return;                       // one connection only: a second one would start a second host process
   try {
-    port = chrome.runtime.connectNative(HOST);
-    port.onMessage.addListener((m) => handle(port, m));
-    port.onDisconnect.addListener(() => { port = null; void chrome.runtime.lastError; setTimeout(connect, Math.min(30000, 1000 * (++retry))); });
-  } catch (e) { setTimeout(connect, 5000); }
+    const p = chrome.runtime.connectNative(HOST);
+    port = p;
+    p.onMessage.addListener((m) => handle(p, m));
+    p.onDisconnect.addListener(() => { if (port === p) port = null; void chrome.runtime.lastError; setTimeout(connect, Math.min(30000, 1000 * (++retry))); });
+  } catch (e) { port = null; setTimeout(connect, 5000); }
 }
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);
