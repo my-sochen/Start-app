@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
         {
             ShowToast("מסנכרן אתרים…", false);
             var report = await SiteSync.Sync(ids, force, startBrowser);
-            Show(_repo.Load()); SiteIconsChanged?.Invoke();
+            Show(_repo.Load()); if (InAllItems) RefreshAllItems(); SiteIconsChanged?.Invoke();
             ShowToast(SiteSyncMessage(report), report.State != SiteSyncState.Done);
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or StoreLockedException)

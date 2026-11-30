@@ -117,7 +117,8 @@ try {
     $sw = [Diagnostics.Stopwatch]::StartNew(); Invoke-El $all
     $t = WaitText 'סונכרנו' 90
     Check 'D: sync all finished with a result message' ($null -ne $t) ("after ${t}s; message=" + ((Texts | Where-Object { $_ -like '*סונכרנו*' }) -join ' / '))
-    Start-Sleep -Milliseconds 800; Shot 'D-all-items-after'
+    Start-Sleep -Milliseconds 2500; Shot 'D-all-items-after'
+    Check 'D: the all-items list shows the synced names on screen' (@(Texts) -contains 'ynet' -and @(Texts) -contains 'GitHub') ((Texts | Select-Object -First 30) -join ' | ')
   }
   $o = StoreObj
   Check 'D: all six sites have a sync record' (@($o.siteSync.PSObject.Properties).Count -eq 6) "records=$(@($o.siteSync.PSObject.Properties).Count)"
