@@ -188,7 +188,8 @@ public class UpdateInstanceTests
         var item = c.GetOrAddItem(ItemType.File, "a.txt", "C:\\a.txt");
         var w = c.CreateWorkspace("w", null);
         var m = c.AddToWorkspace(w.Id, item.Id, name: "one", description: "keep?");
-        Assert.Throws<ArgumentException>(() => c.UpdateInstance(w.Id, m.Id!, " ", null)); // empty name rejected
+        c.UpdateInstance(w.Id, m.Id!, " ", null); Assert.Null(c.Store.Workspaces.Single().Items.Single().Name); // blank alias = no alias
+        c.UpdateInstance(w.Id, m.Id!, "one", null);
         c.UpdateInstance(w.Id, m.Id!, null, "  "); // null name = fallback to the item name; blank description = explicit local clear
         var saved = c.Store.Workspaces.Single().Items.Single();
         Assert.Null(saved.Name); Assert.Equal("", saved.Description);
