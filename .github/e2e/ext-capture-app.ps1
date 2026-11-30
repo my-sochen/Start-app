@@ -68,7 +68,7 @@ function Run-Capture($tag) {
 }
 try {
   # A. Edge with the extension, several tabs (a duplicate and an internal page among them)
-  $args1 = @(($env:STARTAPP_SITESYNC_BROWSER_ARGS -split '\|') | Where-Object { $_ }) + @('https://example.com/', 'https://github.com/', 'https://www.ynet.co.il/', 'https://example.com/', 'edge://version/')
+  $args1 = @(($env:STARTAPP_SITESYNC_BROWSER_ARGS -split '\|') | Where-Object { $_ }) + @('https://example.com/', 'https://github.com/', 'https://www.wikipedia.org/', 'https://example.com/', 'edge://version/')
   Start-Process -FilePath $edgeExe -ArgumentList $args1
   $ok = $false; for ($i = 0; $i -lt 60 -and -not $ok; $i++) { Start-Sleep -Seconds 1; if (Test-Path $env:STARTAPP_HOST_LOG) { $ok = $true } }
   Start-Sleep -Seconds 6
@@ -80,7 +80,7 @@ try {
   $titleAfter = Edge-ActiveTitle
   Check 'A: capture lists example.com' (@($texts | Where-Object { $_ -like '*example.com*' }).Count -ge 1) ''
   Check 'A: capture lists github.com' (@($texts | Where-Object { $_ -like '*github.com*' }).Count -ge 1) ''
-  Check 'A: capture lists ynet' (@($texts | Where-Object { $_ -like '*ynet*' }).Count -ge 1) ''
+  Check 'A: capture lists wikipedia' (@($texts | Where-Object { $_ -like '*wikipedia*' }).Count -ge 1) ''
   Check 'A: the duplicate example.com tab is listed once' (@($texts | Where-Object { $_ -eq 'example.com' -or $_ -eq 'https://example.com/' }).Count -le 2 -and @($texts | Where-Object { $_ -like '*example.com*' }).Count -le 2) (($texts | Where-Object { $_ -like '*example.com*' }) -join ' / ')
   Check 'A: the internal edge:// page is not listed' (@($texts | Where-Object { $_ -like '*edge://*' -or $_ -like '*version*' }).Count -eq 0) ''
   Check 'A: the browser tabs were not switched (same window titles before and after)' ($titleBefore -eq $titleAfter) "before=$titleBefore after=$titleAfter"

@@ -25,7 +25,7 @@ public sealed class ExtensionFirstBrowserCapturer : ICooperativeCapturer
         var items = new List<CapturedItem>(ExtensionTabCapture.Build(tabs, EdgePath(), _exact));
         var rest = new BrowserAddressBarCapturer(_exact, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { EdgeProcess }).Scan(cancellationToken);
         items.AddRange(rest.Items);
-        var notes = new List<string>(rest.Notes) { "Edge tabs were read through the Start-app extension, without switching tabs" };
+        var notes = new List<string>(rest.Notes);
         return new CaptureScan(items, notes);
     }
 
