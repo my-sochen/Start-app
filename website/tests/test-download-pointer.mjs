@@ -307,8 +307,7 @@ t("pointer metadata wraps only the hash, never the version token", () => {
 t("public copy never claims a private review stage", () => {
   for (const html of [INDEX, DOCS]) {
     assert.ok(!html.includes("פרטית"), "no 'private' claim in public copy");
-    // Beta labeling (requester decision): the guide intro carries the beta badge; home keeps the prototype badge until its own beta update.
-    assert.ok(html.includes("אב-טיפוס להערכה, לא גרסה יציבה") || html.includes("גרסת בטא"), "non-stable truth is stated on the page (home near CTA, guide intro)");
+    assert.ok(html.includes("אב-טיפוס להערכה, לא גרסה יציבה") || html.includes("גרסת בטא"), "prototype truth is stated on the page (home near CTA, guide intro)");
     assert.ok(!html.includes("review-strip"), "no top unstable-version strip (owner steering)");
     assert.ok(!html.includes("בתכנון להפצה"), "stale planned-release wording removed");
   }
