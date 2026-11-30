@@ -1,0 +1,36 @@
+name: static-health
+permissions:
+  contents: read
+on:
+  push:
+    branches: [review/static-health]
+    paths: ['static-health-trigger.txt']
+jobs:
+  health:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Review (free tools only, read-only, nothing changes in the repo)
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force health | Out-Null
+        dotnet restore StartApp.slnx | Out-Null
+        dotnet list StartApp.slnx package --vulnerable --include-transitive 2>&1 | Tee-Object health/vulnerable-packages.txt | Select-Object -Last 15
+        dotnet list StartApp.slnx package --outdated 2>&1 | Tee-Object health/outdated-packages.txt | Select-Object -Last 15
+        dotnet list StartApp.slnx package --deprecated 2>&1 | Tee-Object health/deprecated-packages.txt | Select-Object -Last 5
+        dotnet build StartApp.slnx -c Release -p:TreatWarningsAsErrors=false -p:EnableNETAnalyzers=true -p:AnalysisLevel=latest-recommended 2>&1 | Tee-Object health/build-analyzers.txt | Select-Object -Last 5
+        Select-String -Path health/build-analyzers.txt -Pattern 'warning (CA|CS|IDE)\d+' | ForEach-Object { ($_.Line -replace '^.*warning ((CA|CS|IDE)\d+).*$','$1') } | Group-Object | Sort-Object Count -Descending | ForEach-Object { "$($_.Count) $($_.Name)" } | Out-File health/warning-summary.txt
+        # file size / structure
+        Get-ChildItem -Recurse -Include *.cs,*.xaml,*.ps1 src,tests,.github/e2e | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } | ForEach-Object { [pscustomobject]@{ Lines = (Get-Content $_.FullName | Measure-Object -Line).Lines; File = $_.FullName.Substring($PWD.Path.Length + 1) } } | Sort-Object Lines -Descending | Select-Object -First 25 | Format-Table -AutoSize | Out-String -Width 200 | Out-File health/largest-files.txt
+        # secrets / risky patterns (simple, local)
+        Select-String -Path (Get-ChildItem -Recurse -Include *.cs,*.ps1,*.yml,*.json,*.xaml src,.github,tools | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }).FullName -Pattern 'ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY|password\s*=\s*"[^"]+"' | Select-Object -First 20 Path, LineNumber | Out-File health/secret-patterns.txt
+        Select-String -Path (Get-ChildItem -Recurse -Include *.cs src | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }).FullName -Pattern 'Process\.Start|ShellExecute|Assembly\.Load|BinaryFormatter|DllImport' | Group-Object Path | ForEach-Object { "$($_.Count) $($_.Name.Substring($PWD.Path.Length + 1))" } | Out-File health/risky-api-usage.txt
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: static-health
+        path: health/
