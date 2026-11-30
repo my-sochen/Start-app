@@ -150,7 +150,7 @@ public class Pr19GuardTests
         vm.SaveItemEditCommand.Execute(null);
         Assert.Equal("unsaved-A", repo.Load().Workspaces.Single().Items[0].Name);
         vm.EditItemCommand.Execute(b);                          // after the save the switch works
-        Assert.Equal("b", vm.EditItemName);
+        Assert.Equal("", vm.EditItemName); Assert.Equal("b", vm.EditItemOriginalName); // alias empty, original name shown read-only
     }
 
     [Fact] public void Reopening_the_same_rows_editor_while_dirty_keeps_the_draft()
@@ -211,7 +211,7 @@ public class Pr19GuardTests
         vm.EditItemCommand.Execute(a);                          // open, no changes
         vm.EditItemCommand.Execute(b);                          // clean replace: normal UX preserved
         Assert.True(vm.ItemEditOpen);
-        Assert.Equal("b", vm.EditItemName);
+        Assert.Equal("", vm.EditItemName); Assert.Equal("b", vm.EditItemOriginalName); // alias empty, original name shown read-only
         Assert.False(vm.ItemEditDirty);
         Assert.False(vm.UnsavedOpen);
     }
@@ -235,7 +235,7 @@ public class Pr19GuardTests
         vm.ExitWithoutSavingCommand.Execute(null);
         Assert.False(vm.ItemEditOpen);
         vm.EditItemCommand.Execute(b);                          // now the other editor opens
-        Assert.Equal("b", vm.EditItemName);
+        Assert.Equal("", vm.EditItemName); Assert.Equal("b", vm.EditItemOriginalName); // alias empty, original name shown read-only
     }
 
     [Fact] public void Save_after_external_removal_without_reload_is_handled_inside_the_mutation()
