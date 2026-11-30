@@ -104,8 +104,6 @@ try {
   Check 'B: the right-click menu of a site row has the sync entry' ($null -ne $menuSync) ''
   Shot 'B-details-menu'
 
-  # B2. settings screen with the three browser-question switches (shot only, best effort)
-  try { $sb = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Settings'))))); if ($sb) { Invoke-El $sb; Start-Sleep -Milliseconds 1200; $cbs = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Ask before opening browser: app launch')))); Check 'B2: settings has the browser question switch for app launch' ($cbs.Count -ge 1) ''; Shot 'B2-settings'; [void][SW]::SetCursorPos(450, 300); for ($k = 0; $k -lt 6; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966576,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500; Shot 'B2-settings-scrolled'; $hb = BtnByName 'Home'; if ($hb) { Invoke-El $hb; Start-Sleep -Milliseconds 800 }; $ws2 = BtnById 'WorkspaceTitle'; if ($ws2) { Invoke-El $ws2; Start-Sleep -Milliseconds 1000 } } else { L 'settings button not found' | Out-Null } } catch { L "settings shot failed: $_" | Out-Null }
   # C. per-site sync button: the app starts the browser (minimized) because the user pressed the button
   $sw = [Diagnostics.Stopwatch]::StartNew()
   if ($menuSync) { Invoke-El $menuSync }
@@ -169,6 +167,8 @@ try {
   $yes = BtnByName 'Open browser yes'; if ($yes) { Invoke-El $yes }
   $t2 = $null; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 30 -and -not (EdgeRunning)) { Start-Sleep -Milliseconds 500 }
   Check 'F: answering yes at start-up opens the browser' (EdgeRunning) ''
+  # B2. settings screen with the three browser-question switches (shot only, best effort)
+  try { $sb = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Settings'))))); if ($sb) { $dm = BtnByName 'Dismiss notification'; if ($dm) { try { Invoke-El $dm } catch {} }; Invoke-El $sb; Start-Sleep -Milliseconds 1200; $cbs = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Ask before opening browser: app launch')))); Check 'B2: settings has the browser question switch for app launch' ($cbs.Count -ge 1) ''; Shot 'B2-settings'; [void][SW]::SetCursorPos(450, 300); for ($k = 0; $k -lt 9; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966576,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500; Shot 'B2-settings-scrolled' } else { L 'settings button not found' | Out-Null } } catch { L "settings shot failed: $_" | Out-Null }
 }
 catch { L "SCRIPT ERROR: $_" ; Check 'script completed' $false "$_" }
 finally { Stop-App; Kill-Edge }
