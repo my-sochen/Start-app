@@ -19,7 +19,7 @@ public sealed class ExtensionFirstBrowserCapturer : ICooperativeCapturer
     {
         IReadOnlyList<BrowserTabInfo>? tabs = null;
         try { tabs = _edgeTabs(cancellationToken).GetAwaiter().GetResult(); }
-        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception) { tabs = null; }
+        catch (Exception e) when (e is System.IO.IOException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception) { tabs = null; }
         cancellationToken.ThrowIfCancellationRequested();
         if (tabs is null) return new BrowserAddressBarCapturer(_exact).Scan(cancellationToken);    // no extension: the existing method, unchanged
         var items = new List<CapturedItem>(ExtensionTabCapture.Build(tabs, EdgePath(), _exact));
