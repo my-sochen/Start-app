@@ -30,12 +30,40 @@ internal sealed class WindowsSiteSyncEnvironment(string iconDir) : ISiteSyncEnvi
             try { using var p = Process.Start(psi); }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return null; }
             var until = DateTime.UtcNow.AddSeconds(StartWaitSeconds);
-            while (session is null && DateTime.UtcNow < until) { await Task.Delay(400); session = await SiteBridgeSession.TryConnect(300); }
+            while (session is null && DateTime.UtcNow < until) { await Task.Delay(400); MinimizeStartedBrowserWindows(); session = await SiteBridgeSession.TryConnect(300); }
+            for (var i = 0; i < 5; i++) { MinimizeStartedBrowserWindows(); await Task.Delay(300); }
         }
         if (session is null) return null;
         if (!await session.Ping()) { await session.DisposeAsync(); return null; }
         return new Session(session);
     }
+
+    /// <summary>The browser we start only needs to run: its blank window is minimized without taking focus. Only windows titled "about:blank" of the browser
+    /// process are touched, never a window the user opened.</summary>
+    private static void MinimizeStartedBrowserWindows()
+    {
+        try
+        {
+            var ids = Process.GetProcesses().Where(p => p.ProcessName is "msedge" or "chrome").Select(p => (uint)p.Id).ToHashSet();
+            EnumWindows((h, _) =>
+            {
+                if (!IsWindowVisible(h) || IsIconic(h)) return true;
+                GetWindowThreadProcessId(h, out var pid);
+                if (!ids.Contains(pid)) return true;
+                var title = new System.Text.StringBuilder(256); GetWindowText(h, title, title.Capacity);
+                if (title.ToString().StartsWith("about:blank", StringComparison.OrdinalIgnoreCase)) ShowWindow(h, 7 /* SW_SHOWMINNOACTIVE */);
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+    }
+    private delegate bool EnumProc(IntPtr h, IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, System.Text.StringBuilder t, int n);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
 
     public string? SaveIcon(byte[] bytes, string? mime)
     {

@@ -8,6 +8,7 @@ function L($m) { $l = "[{0:HH:mm:ss.fff}] {1}" -f (Get-Date), $m; $l; $l | Out-F
 $results = New-Object System.Collections.ArrayList
 function Check($name, $ok, $detail) { [void]$results.Add([ordered]@{ name = $name; ok = [bool]$ok; detail = "$detail" }); L ("CHECK {0} {1} :: {2}" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $detail) }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W2 { [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); }'
 Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class SW { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); }'
 $A = [System.Windows.Automation.AutomationElement]; $CT = [System.Windows.Automation.ControlType]; $PC = [System.Windows.Automation.PropertyCondition]; $TS = [System.Windows.Automation.TreeScope]
 
@@ -94,6 +95,8 @@ try {
   $t = WaitText 'סונכרנו' 60
   Check 'C: pressing one site sync (browser closed) starts the browser and syncs' ($null -ne $t) ("after ${t}s; browser running=$(EdgeRunning)")
   Start-Sleep -Milliseconds 800; Shot 'C-after-one-site'
+  $edgeWins = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like 'about:blank*' })
+  Check 'C: the browser window the app started is minimized, not in front of the app' ($edgeWins.Count -eq 0 -or -not ($edgeWins | Where-Object { -not [W2]::IsIconic($_.MainWindowHandle) })) ("windows=$($edgeWins.Count)")
   $o = StoreObj
   $r1 = $o.siteSync.l1
   Check 'C: the synced site got an icon file and a name' ($r1 -and $r1.iconFile -and $r1.name -eq 'GitHub') ("rec=" + ($r1 | ConvertTo-Json -Compress))
@@ -105,7 +108,7 @@ try {
   $homeBtn = BtnByName 'Home'; if ($homeBtn) { Invoke-El $homeBtn; Start-Sleep -Milliseconds 800 }
   $opt = BtnByName 'Options menu'
   if ($opt) { Invoke-El $opt; Start-Sleep -Milliseconds 400
-    $mi = $A::RootElement.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'רשימת אייטמים כללית')))))
+    $mi = $A::RootElement.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'אייטמים')))))
     if ($mi) { $mi.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900 } else { L 'all-items menu item not found' } }
   $all = BtnByName 'Sync all sites'
   Check 'D: sync-all button is on the all-items screen' ($null -ne $all) ''
