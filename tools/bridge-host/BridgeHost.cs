@@ -15,9 +15,11 @@ static class BridgeHost
     const int MaxFrame = 4 * 1024 * 1024;
     static readonly object Gate = new object();
     static NamedPipeServerStream Client;
+    static void Log(string m) { try { var f = Environment.GetEnvironmentVariable("STARTAPP_HOST_LOG"); if (!string.IsNullOrEmpty(f)) lock (Gate) { File.AppendAllText(f, DateTime.Now.ToString("HH:mm:ss.fff") + " " + m + "\r\n"); } } catch { } }
 
     static void Main()
     {
+        Log("host start");
         var stdin = Console.OpenStandardInput();
         var stdout = Console.OpenStandardOutput();
         var pipeThread = new Thread(() => ServePipe(stdout)) { IsBackground = true };
@@ -26,7 +28,7 @@ static class BridgeHost
         {
             while (true)
             {
-                var frame = ReadFrame(stdin);
+                var frame = ReadFrame(stdin); Log("browser->host " + (frame == null ? "null" : frame.Length + " bytes"));
                 if (frame == null) break;                // browser closed or extension reloaded
                 NamedPipeServerStream c; lock (Gate) { c = Client; }
                 if (c != null) { try { WriteFrame(c, frame); } catch (IOException) { } }
@@ -43,18 +45,18 @@ static class BridgeHost
         {
             using (var server = new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, security))
             {
-                server.WaitForConnection();
+                Log("pipe waiting"); server.WaitForConnection(); Log("pipe client connected");
                 lock (Gate) { Client = server; }
                 try
                 {
                     while (true)
                     {
-                        var frame = ReadFrame(server);
+                        var frame = ReadFrame(server); Log("pipe->host " + (frame == null ? "null" : frame.Length + " bytes"));
                         if (frame == null) break;
                         lock (browserOut) { WriteFrame(browserOut, frame); }
                     }
                 }
-                catch (IOException) { }
+                catch (Exception e) { Log("pipe loop error " + e.Message); }
                 finally { lock (Gate) { Client = null; } }
             }
         }

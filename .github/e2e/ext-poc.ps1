@@ -17,6 +17,7 @@ $hm = "$work/host-manifest.json"
 reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.startapp.sitebridge" /ve /d "$hm" /f | Out-Null
 $edgeExe = @('C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe','C:\Program Files\Microsoft\Edge\Application\msedge.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
 L "edge: $edgeExe version=$((Get-Item $edgeExe).VersionInfo.ProductVersion)"
+$env:STARTAPP_HOST_LOG = Join-Path (Resolve-Path $OutDir).Path 'host-log.txt'
 $summary = [ordered]@{}
 
 function Kill-Edge { Get-Process msedge, msedgewebview2, host -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'msedgewebview2' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 800 }
