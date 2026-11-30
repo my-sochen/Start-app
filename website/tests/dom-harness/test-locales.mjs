@@ -25,7 +25,7 @@ for(const lang of langs){
  state='ok';
  for(const name of ['index','docs'])for(const w of [320,390,1440]){
   const page=await pageFor(lang,name,w);const s=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,overflow:document.documentElement.scrollWidth>innerWidth+1,enabled:!document.querySelector('[data-download-cta]').disabled,links:document.querySelectorAll('.language-switch a').length,hebrew:[...document.querySelectorAll('main p,main h1,main h2,main h3,main summary,main button')].some(e=>/[\u0590-\u05ff]/.test(e.textContent)),brand:document.querySelector('.brand').textContent.trim(),title:document.title}));
-  assert(s.lang===lang&&s.dir===(lang==='he'?'rtl':'ltr'),`${lang} ${name} ${w} language/direction`);assert(s.title==='start app',`${lang} ${name} ${w} served exact tab title`);assert(!s.overflow,`${lang} ${name} ${w} no overflow`);assert(s.enabled&&s.links===8&&s.brand==='Start-app',`${lang} ${name} ${w} gated CTA and language/brand`);if(lang!=='he')assert(!s.hebrew,`${lang} ${name} ${w} no residual Hebrew page copy`);
+  assert(s.lang===lang&&s.dir===(lang==='he'?'rtl':'ltr'),`${lang} ${name} ${w} language/direction`);assert(s.title==='start app',`${lang} ${name} ${w} served exact tab title`);assert(!s.overflow,`${lang} ${name} ${w} no overflow`);assert(s.enabled&&s.links===8&&s.brand==='CTW Launcher',`${lang} ${name} ${w} gated CTA and language/brand`);if(lang!=='he')assert(!s.hebrew,`${lang} ${name} ${w} no residual Hebrew page copy`);
   if(w!==320){await label(page);await page.screenshot({path:`${OUT}/${lang}-${name}-${w}.png`});if(name==='index'){await page.$eval('details.verify',e=>e.open=true);await page.screenshot({path:`${OUT}/${lang}-expanded-${w}.png`})}else{await page.$eval('#install',e=>window.scrollTo({top:scrollY+e.getBoundingClientRect().top-30,behavior:'instant'}));await page.screenshot({path:`${OUT}/${lang}-install-${w}.png`})}}
   if(name==='docs'&&w===390){await page.evaluate(()=>{const el=document.querySelector('#doc-search');el.value=document.querySelector('#privacy h2').textContent;el.dispatchEvent(new Event('input'))});console.log('SEARCH',lang,await page.evaluate(()=>({input:document.querySelector('#doc-search').value,hidden:document.querySelector('#privacy').hidden,head:document.querySelector('#privacy h2').textContent,status:document.querySelector('#search-status').textContent,shown:[...document.querySelectorAll('[data-doc]')].filter(x=>!x.hidden).length})));assert(await page.evaluate(()=>!document.querySelector('#privacy').hidden&&[...document.querySelectorAll('[data-doc]')].some(x=>x.hidden)),lang+' localized search');}
   await page.close();
@@ -68,11 +68,11 @@ const cross=await pageFor('he','docs');await cross.$eval('.language-switch',e=>e
   const s=await page.evaluate(()=>({ann:document.getElementById('route-announcer').textContent,focus:document.activeElement.tagName,title:document.title}));
   check(s);await page.close();
  };
- await probe(h=>h.replace(/(<h1[^>]*>)\u05de\u05d3\u05e8\u05d9\u05da Start-app/,'$1\u05de\u05d3\u05e8\u05d9\u05da\n    Start-app'),s=>{
+ await probe(h=>h.replace(/(<h1[^>]*>)\u05de\u05d3\u05e8\u05d9\u05da CTW Launcher/,'$1\u05de\u05d3\u05e8\u05d9\u05da\n    CTW Launcher'),s=>{
   assert(s.title==='start app','probe multiline: exact tab title kept');
-  assert(s.ann==='\u05e0\u05d8\u05e2\u05df: \u05de\u05d3\u05e8\u05d9\u05da Start-app','probe multiline: announcement whitespace-normalized to the destination heading');
+  assert(s.ann==='\u05e0\u05d8\u05e2\u05df: \u05de\u05d3\u05e8\u05d9\u05da CTW Launcher','probe multiline: announcement whitespace-normalized to the destination heading');
  });
- await probe(h=>h.replace(/<h1[^>]*>\u05de\u05d3\u05e8\u05d9\u05da Start-app<\/h1>/,''),s=>{
+ await probe(h=>h.replace(/<h1[^>]*>\u05de\u05d3\u05e8\u05d9\u05da CTW Launcher<\/h1>/,''),s=>{
   assert(s.title==='start app','probe no-h1: exact tab title kept');
   assert(s.ann==='\u05e0\u05d8\u05e2\u05df: start app','probe no-h1: announcement falls back to the tab title');
   assert(s.focus!=='H1','probe no-h1: no focus on a missing heading');

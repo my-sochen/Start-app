@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://my-sochen.github.io/Start-app/ru/docs.html" rel="canonical"/>
-<meta content="Start-app: Руководство пользователя для ознакомительного прототипа, не стабильной версии." name="description"/>
+<meta content="CTW Launcher: Руководство пользователя для ознакомительного прототипа, не стабильной версии." name="description"/>
 <meta content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/>
 <title>start app</title>
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -24,7 +24,7 @@
 <a class="skip" href="#main">Перейти к содержимому</a>
 <div class="pinned-top">
 <header>
-<a aria-label="Start-app, домашняя страница" class="brand" href="index.html"><i aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 20.1C12.1 16.3 8.1 13.1 8.7 9.6S6.1 5.7 6.5 3.2M19.8 19.9C19.6 16.2 23.5 14.2 22.9 10.8S26.2 5.9 25.5 3"/><path d="M11.3 5.6Q12.8 5.4 14.3 5.7L14.1 8.5Q12.7 8.7 11.4 8.4ZM16.3 11.1Q17.8 10.9 19.4 11.2L19.2 14.1Q17.7 14.3 16.4 14Z"/><path d="M3.2 22.5C2.7 20.7 8.8 18.8 15.2 18.4C21.9 17.8 28.3 19.5 28.8 21.4C29.6 23.3 23.1 25.4 16.7 25.6C9.9 26 4 24.6 3.2 22.5Z"/><path d="M8.3 25.1C10 28.2 12.8 30.2 16.1 30C19.6 30.1 22.1 28.1 23.8 24.9"/><path d="M12.2 20.1C12.4 19.5 14.4 19.1 16 19.1C18 19 19.5 19.4 19.8 19.9C20 20.6 18.2 21.1 16.2 21.2C14.4 21.3 12.4 20.8 12.2 20.1Z"/><path d="m10.1 22 .14 .03m5.7 .9 .14-.02m5.8-1.05 .14 .04" stroke-width="1.7"/></svg></i><span class="wordmark"><span class="s-long">S</span>tart-app</span></a>
+<a aria-label="CTW Launcher, домашняя страница" class="brand" href="index.html"><i aria-hidden="true"><img src="../icons/ctw-ufo.svg" alt="" width="29" height="29"/></i><img class="brand-logo" src="../icons/ctw-launcher-logo-header.svg" alt="CTW Launcher" height="22"/></a>
 <nav aria-label="основная навигация">
 <a aria-current="page" href="docs.html">Руководство пользователя</a><a href="index.html#download">Скачать</a>
 </nav>
@@ -36,7 +36,7 @@
 <main class="wrap" id="main">
 <div class="docs-intro">
 <p class="eyebrow">Руководство пользователя</p>
-<h1 tabindex="-1">гид Start-app</h1>
+<h1 tabindex="-1">гид CTW Launcher</h1>
 <p class="lead"> Шаг за шагом: создание рабочего пространства, добавление элементов, захват, запуск и сохранение - с реальными скриншотами приложения и с ограничениями, которые важно знать. </p>
 <p class="pill">Оценочный прототип, а не стабильная версия</p>
 </div>
@@ -45,7 +45,7 @@
 <label for="doc-search">Поиск по главам руководства</label><input autocomplete="off" id="doc-search" placeholder="Например: сохранение или захват" type="search"/>
 <p aria-live="polite" class="search-status" id="search-status" role="status"></p>
 <nav aria-label="Главы руководства">
-<a href="#about">что это такое Start-app</a><a href="#install">Требования к системе и установке</a><a href="#main-screen">Главный экран: вид окружения</a><a href="#create">Создание новой рабочей среды</a><a href="#items">Добавление элементов вручную</a><a href="#capture">Захват: сканирование, выделение и дублирование</a><a href="#edit">Редактирование окружения и предметов</a><a href="#launch">Запускаем среду и тестируем перед открытием</a><a href="#limits">Известные ограничения</a><a href="#storage">Сохранение и локальное хранилище</a><a href="#privacy">Коротко о конфиденциальности</a><a href="#faq">часто задаваемые вопросы</a>
+<a href="#about">что это такое CTW Launcher</a><a href="#install">Требования к системе и установке</a><a href="#main-screen">Главный экран: вид окружения</a><a href="#create">Создание новой рабочей среды</a><a href="#items">Добавление элементов вручную</a><a href="#capture">Захват: сканирование, выделение и дублирование</a><a href="#edit">Редактирование окружения и предметов</a><a href="#launch">Запускаем среду и тестируем перед открытием</a><a href="#limits">Известные ограничения</a><a href="#storage">Сохранение и локальное хранилище</a><a href="#privacy">Коротко о конфиденциальности</a><a href="#faq">часто задаваемые вопросы</a>
 </nav>
 <p class="note">Поиск локальный по странице. без отправки данных.</p>
 </aside>
@@ -53,8 +53,8 @@
 <p class="no-results" hidden="" id="no-results"> Эпизоды не найдены. Попробуйте другое слово или очистите поиск. </p>
 <section class="doc-section" data-doc="" id="about">
 <span class="doc-kicker">начинать</span>
-<h2>что это такое Start-app</h2>
-<p> Start-app Сохраняет программы, папки, файлы и ссылки под одним именем среды. При следующем открытии компьютера команда «Выполнить» откроет все элементы вместе, не выбирая каждый заново. </p>
+<h2>что это такое CTW Launcher</h2>
+<p> CTW Launcher Сохраняет программы, папки, файлы и ссылки под одним именем среды. При следующем открытии компьютера команда «Выполнить» откроет все элементы вместе, не выбирая каждый заново. </p>
 <p> Данное руководство сопровождает весь маршрут: главный экран, создание среды, добавление элементов вручную или путем захвата, редактирования, запуска и сохранения. глава <a href="#limits">Известные ограничения</a> Централизуйте в одном месте все, что приложение не делает. </p>
 </section>
 <section class="doc-section" data-doc="" id="install">
@@ -79,7 +79,7 @@
 <li>Оставьте DLL и файлы среды выполнения в папке рядом с файлом.</li>
 </ol>
             <p data-layout-unknown>Извлеките все файлы ZIP в папку. Структура пакета неизвестна; перед выбором исполняемого файла прочитайте инструкции к версии.</p>
-            <p data-layout-portable hidden>Извлеките все файлы ZIP. Запустите <bdi><code>Start-app.exe</code></bdi> из корневой папки, сохраните рядом папку <bdi><code>App</code></bdi> и всегда перемещайте всю папку целиком.</p>
+            <p data-layout-portable hidden>Извлеките все файлы ZIP. Запустите <bdi><code>CTW Launcher.exe</code></bdi> из корневой папки, сохраните рядом папку <bdi><code>App</code></bdi> и всегда перемещайте всю папку целиком.</p>
 <p data-layout-legacy-unqualified> Текущее устройство проекта — пакет, включающий среду выполнения, без регистрации и входа, с локальным хранением данных на устройстве. Свойства каждого пакета, предлагаемого для скачивания, публикуются и проверяются при его одобрении.</p>
             <p data-layout-legacy-qualification hidden> Приложение включает в себя среду выполнения, поэтому нет необходимости устанавливать .NET отдельно. Никакой регистрации, аккаунта или входа. Данные сохраняются в локальный файл в<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
@@ -151,7 +151,7 @@
 <img alt="Меню действий с картой среды: просмотр, запуск, добавление элемента, карточка дизайна, изменение категории." height="560" loading="lazy" src="../shots/doc-feat-12-card-actions-menu.png" width="900"/>
 <figcaption>Меню действий карты окружения.</figcaption>
 </figure>
-<p> При создании открытки выберите цвет и фоновое изображение. Для каждого элемента вы можете редактировать имя, описание и адрес, скопировать адрес, переместить его в списке или удалить из текущей среды. «Открыть с помощью» сохраняется в элементе внутри. Start-app только без изменения ассоциаций по умолчанию в Windows. </p>
+<p> При создании открытки выберите цвет и фоновое изображение. Для каждого элемента вы можете редактировать имя, описание и адрес, скопировать адрес, переместить его в списке или удалить из текущей среды. «Открыть с помощью» сохраняется в элементе внутри. CTW Launcher только без изменения ассоциаций по умолчанию в Windows. </p>
 <figure class="shot">
 <img alt="Панель дизайна карты с цветовой палитрой и выбором фонового изображения" height="560" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="900"/>
 <figcaption>Дизайн карты: цвет и фоновое изображение.</figcaption>
@@ -199,7 +199,7 @@
 <section class="doc-section" data-doc="" id="faq">
 <span class="doc-kicker">надежность</span>
 <h2>часто задаваемые вопросы</h2>
-<h3>что Start-app делает?</h3>
+<h3>что CTW Launcher делает?</h3>
 <p> Сохраняет программы, папки, файлы и ссылки под одним именем среды и открывает их все вместе командой «Выполнить». </p>
 <h3>Все ли открытое вернется в точности так, как было?</h3>
 <p> Не гарантировано. Нет автоматического захвата документов, открытых в программах, восстановления несохраненного контента или обещания размещения окна. Открытие - это запрос к операционной системе, с предварительной проверкой и отчетностью. </p>

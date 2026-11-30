@@ -37,12 +37,12 @@ for (const name of readdirSync(SITE_SRC)) {
 cpSync(join(HERE, "fixtures"), join(SITE, "fixtures"), { recursive: true });
 
 // project-style subdirectory copy (like https://host/Start-app/) for base-path regressions
-mkdirSync(join(SITE, "Start-app"));
+mkdirSync(join(SITE, "CTW Launcher"));
 for (const name of readdirSync(SITE)) {
   const src = join(SITE, name);
-  if (name !== "Start-app" && name !== "fixtures" && statSync(src).isFile()) cpSync(src, join(SITE, "Start-app", name));
+  if (name !== "CTW Launcher" && name !== "fixtures" && statSync(src).isFile()) cpSync(src, join(SITE, "CTW Launcher", name));
 }
-for (const d of ASSET_DIRS) cpSync(join(SITE, d), join(SITE, "Start-app", d), { recursive: true });
+for (const d of ASSET_DIRS) cpSync(join(SITE, d), join(SITE, "CTW Launcher", d), { recursive: true });
 
 const server = spawn(process.execPath, [join(HERE, "server.js")], {
   env: { ...process.env, SITE_ROOT: SITE, CERT_DIR: CERTS, PORT },
@@ -57,7 +57,7 @@ const ok = (cond, name) => { console.log((cond ? "PASS " : "FAIL ") + name); if 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function setFixture(state) {
-  for (const dir of [SITE, join(SITE, "Start-app")]) {
+  for (const dir of [SITE, join(SITE, "CTW Launcher")]) {
     if (state === "missing") rmSync(join(dir, "pointer.json"), { force: true });
     else cpSync(join(SITE, "fixtures", `${state}.json`), join(dir, "pointer.json"));
   }
@@ -211,7 +211,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   ok(s.focus === "H1" && s.focusText.includes("מדריך"), pre + ": focus moved to the new page heading");
   await sleep(150);
   s.ann = await page.evaluate(() => document.getElementById("route-announcer").textContent);
-  ok(s.ann.includes("מדריך Start-app"), pre + ": polite announcement of the new page");
+  ok(s.ann.includes("מדריך CTW Launcher"), pre + ": polite announcement of the new page");
   ok(s.cur.length === 1 && s.cur[0] === "docs.html", pre + ": aria-current moved to the guide");
   ok(s.sections === 12 && s.status.includes("12"), pre + ": guide initialized (12 chapters, search status)");
   ok(s.y === 0, pre + ": scrolled to top on forward navigation");

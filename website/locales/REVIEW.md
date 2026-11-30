@@ -6,7 +6,7 @@ This is a local design/development candidate, not a published release.
 - Simplified Chinese is a provisional preview variant. It is not a final choice between Simplified and Traditional Chinese.
 - The translations are Google Translate drafts of public website copy with limited editorial terminology corrections. They have not had native-speaker review. This is not a linguistic or accessibility certification.
 - There are 136 source entries per added language, including headings, guide text, alt text, accessible labels, descriptions and dynamic download/search messages.
-- Start-app stays literal. Platform names, file paths, code examples, release validation and package identity are not translated.
+- CTW Launcher stays literal. Platform names, file paths, code examples, release validation and package identity are not translated.
 - Existing app screenshots stay in Hebrew. Only the website is localized; the application/package is not changed.
 - Hebrew is RTL; other pages are LTR. Release metadata stays isolated LTR. Asian languages use locally available system fallback fonts, with no remote font calls. Actual Windows/Android fallback-font rendering still needs device review.
 - Language switching uses real links and works without JavaScript. Each localized page ships with a disabled download button and localized explanation. JavaScript validates the shared same-origin pointer before enabling any download. There is no static release download bypass.

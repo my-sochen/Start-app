@@ -10,7 +10,7 @@ for(const [lang,mapping] of Object.entries(catalogs)){
   ok(target.trim().length>0,lang+' nonempty');
   ok(!/[\u0590-\u05ff]/.test(target),lang+' no unintended Hebrew');
   ok(!/ZXQ.*QXZ/.test(target),lang+' no preparation markers');
-  if(source.includes('Start-app'))ok(target.includes('Start-app'),lang+' literal brand retained');
+  if(source.includes('CTW Launcher'))ok(target.includes('CTW Launcher'),lang+' literal brand retained');
   for(const token of ['Windows','2025','10','http/https','.NET','SHA-256','Chrome','Edge','Brave','ZIP','DLL','sha256'])if(source.includes(token))ok(target.includes(token),lang+' token '+token);
   for(const placeholder of ['{count}','{total}'])if(source.includes(placeholder))ok(target.includes(placeholder),lang+' count placeholder');
  }
