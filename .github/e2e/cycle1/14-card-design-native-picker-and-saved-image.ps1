@@ -1,3 +1,4 @@
+  # needs: all-earlier
   if ($env:E2E_STOP_BEFORE -eq '9b') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; $script:stopFlow = $true; return }
   # 9b. native picker SUCCESSFUL acceptance + saved-card image/frame + remove-image + explicit no-image background.
   # Closes the audit-flagged proof gaps on the same bounded design flow: until here every run CANCELLED the picker

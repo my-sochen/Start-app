@@ -1,3 +1,4 @@
+  # needs: all-earlier
   if ($env:E2E_STOP_BEFORE -eq '14') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; $script:stopFlow = $true; return }
   # 14. create form optional design (spec Nov 12 morning: תמונה/צבע אופציונליים ביצירה): palette click, native picker
   # cancel, remove-image, invalid color/malformed image refused at the boundary with typed values kept, valid

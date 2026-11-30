@@ -20,6 +20,7 @@ try {
         foreach ($__line in (Get-Content "$PSScriptRoot/cycle1/$__n" -TotalCount 3)) {
           $__m = [regex]::Match($__line, '^\s*#\s*needs:\s*(.+)$')
           if (-not $__m.Success) { continue }
+          if ($__m.Groups[1].Value.Trim() -eq 'all-earlier') { foreach ($__e in @($__all | Where-Object { $_ -lt $__n })) { $__d2 = $__e.Substring(0,2); if ($__pick -notcontains $__d2) { $__pick += $__d2; $__grew = $true } }; continue }
           foreach ($__d in ($__m.Groups[1].Value -split '[,\s]+' | Where-Object { $_ })) { if ($__pick -notcontains $__d) { $__pick += $__d; $__grew = $true } }
         }
       }

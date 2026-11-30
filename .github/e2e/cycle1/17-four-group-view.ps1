@@ -1,3 +1,4 @@
+  # needs: all-earlier
   if ($env:E2E_STOP_BEFORE -eq '12') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; $script:stopFlow = $true; return }
   # 12. four-group visual proof (Nov 12 feedback: files and programs shown separately, like sites and folders)
   $c = ClickBtn 'Back' 900; Assert 'back to overview for the four-group workspace' ($c -eq 'ok') $c

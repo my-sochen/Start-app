@@ -1,3 +1,4 @@
+  # needs: all-earlier
   if ($env:E2E_STOP_BEFORE -eq '32') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; $script:stopFlow = $true; return }
   # 32. סביבה גלובלית tab captures: the three groups, whitelist add flow, row present, removed again.
   $c = ClickBtn 'Global environment' 1200; Assert 'global environment tab clicked' ($c -eq 'ok') $c
