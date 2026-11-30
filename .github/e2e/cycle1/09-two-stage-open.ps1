@@ -1,3 +1,4 @@
+  # needs: 07,08
   if ($env:E2E_STOP_BEFORE -eq '6') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; $script:stopFlow = $true; return }
   # 6. Nov17 two-stage open: initial all-selected choice before any checks; cancel sends nothing.
   $card = BtnLike 'E2E ws renamed'; Assert 'workspace card found in overview' ($null -ne $card) ((ListLines) -join ' || ')

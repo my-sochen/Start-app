@@ -12,7 +12,19 @@ try {
   if ($env:E2E_ONLY) {
     $__want = @($env:E2E_ONLY -split '[,\s]+' | Where-Object { $_ })
     $__prep = @($__all | Select-Object -First 2)
-    $__all = @($__prep + @($__all | Where-Object { $f = $_; ($__prep -notcontains $f) -and ($__want | Where-Object { $f.StartsWith($_) }) }))
+    # A file can declare "# needs: 07,08" on its first lines: those areas run first (kept in the normal order).
+    $__pick = @($__want); $__grew = $true
+    while ($__grew) {
+      $__grew = $false
+      foreach ($__n in @($__all | Where-Object { $f = $_; $__pick | Where-Object { $f.StartsWith($_) } })) {
+        foreach ($__line in (Get-Content "$PSScriptRoot/cycle1/$__n" -TotalCount 3)) {
+          $__m = [regex]::Match($__line, '^\s*#\s*needs:\s*(.+)$')
+          if (-not $__m.Success) { continue }
+          foreach ($__d in ($__m.Groups[1].Value -split '[,\s]+' | Where-Object { $_ })) { if ($__pick -notcontains $__d) { $__pick += $__d; $__grew = $true } }
+        }
+      }
+    }
+    $__all = @($__prep + @($__all | Where-Object { $f = $_; ($__prep -notcontains $f) -and ($__pick | Where-Object { $f.StartsWith($_) }) }))
     Info 'partial run: preparation plus selected areas' ($__all -join ', ')
   }
   foreach ($__seg in $__all) {
