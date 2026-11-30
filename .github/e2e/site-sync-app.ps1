@@ -155,7 +155,7 @@ try {
       Invoke-El $sb2; Start-Sleep -Milliseconds 800
       $okc = $false; for ($k3 = 0; $k3 -lt 8 -and -not $okc; $k3++) { if (@(Texts) -contains 'התוסף מחובר ופעיל.') { $okc = $true } else { Start-Sleep -Seconds 2 } }
       Check 'D2: settings says the extension is connected while the browser with it is open' $okc ((Texts | Where-Object { $_ -like '*התוסף*' }) -join ' | ')
-      [void][SW]::SetCursorPos(450, 300); for ($k = 0; $k -lt 6; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966576,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500; Shot 'D2-extension-row-connected'
+      [void][SW]::SetCursorPos(450, 300); for ($k = 0; $k -lt 10; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966576,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500; Shot 'D2-extension-row-connected'
     } else { Check 'D2: settings button found' $false '' }
   } catch { Check 'D2: settings extension check ran' $false "$_" }
   $o | ConvertTo-Json -Depth 8 | Out-File -Encoding utf8 "$OutDir/store-after-sync-all.json"
