@@ -1,1 +1,0 @@
-tests=all stop-before=none capture=no only=13,14,17,18,19,20,21
