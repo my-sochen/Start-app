@@ -6,10 +6,20 @@ try {
 try {
   $script:stopFlow = $false
   . "$PSScriptRoot/cycle1/00-setup.ps1"
-  foreach ($__seg in (Get-Content "$PSScriptRoot/cycle1/order.txt" | Where-Object { $_ })) {
+  $__all = @(Get-Content "$PSScriptRoot/cycle1/order.txt" | Where-Object { $_ })
+  # E2E_ONLY="05,07" runs just those areas (matched by file-number prefix) after the shared preparation (the first two files:
+  # create the workspace and add the sample items). Default (empty) runs everything.
+  if ($env:E2E_ONLY) {
+    $__want = @($env:E2E_ONLY -split '[,\s]+' | Where-Object { $_ })
+    $__prep = @($__all | Select-Object -First 2)
+    $__all = @($__prep + @($__all | Where-Object { $f = $_; ($__prep -notcontains $f) -and ($__want | Where-Object { $f.StartsWith($_) }) }))
+    Info 'partial run: preparation plus selected areas' ($__all -join ', ')
+  }
+  foreach ($__seg in $__all) {
     if ($script:stopFlow) { break }   # E2E_STOP_BEFORE: a file asked to end the flow early
     . "$PSScriptRoot/cycle1/$__seg"
   }
+  if ($env:E2E_ONLY -and -not $script:stopFlow) { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA }
 }
 catch { $il = $_.InvocationInfo; "script error: $_ at $(Split-Path -Leaf $il.ScriptName) line $($il.ScriptLineNumber): $($il.Line.Trim())" | Tee-Object -Append diag/errors.txt; [void]$results.Add([ordered]@{ name = 'script error'; ok = $false; detail = "$_ at line $($il.ScriptLineNumber)" }) }
 finally {

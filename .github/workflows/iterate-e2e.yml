@@ -21,6 +21,8 @@ jobs:
         $stop = 'none'; $cap = 'no'
         if ($line -match 'stop-before=(\S+)') { $stop = $Matches[1] }
         if ($line -match 'capture=(\S+)') { $cap = $Matches[1] }
+        $only = ''; if ($line -match 'only=(\S+)') { $only = $Matches[1] }
+        "E2E_ONLY=$only" | Out-File -Append $env:GITHUB_ENV
         "E2E_STOP_BEFORE=$(if ($stop -eq 'none') { '' } else { $stop })" | Out-File -Append $env:GITHUB_ENV
         "RUN_CAPTURE=$cap" | Out-File -Append $env:GITHUB_ENV
         "ITERATION RUN (not a full pass): stop-before=$stop capture=$cap. Unit tests and the build are always full." | Out-File -Append $env:GITHUB_STEP_SUMMARY
