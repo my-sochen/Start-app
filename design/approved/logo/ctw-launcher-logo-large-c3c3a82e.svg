@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 4 312 72" height="68" role="img" aria-label="CTW Launcher">
+  <title>CTW Launcher</title>
+  <g fill="none" stroke="#142743" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="2.2">
+    <path d="M66 25.5A37 31 0 1 0 66 54.5"/>
+    <path d="M84 16.5H140M112 16.5V70"/>
+    <path d="M151 10L166.5 70L188 26L209.5 70L225 10" stroke-linejoin="bevel"/>
+  </g>
+  <circle cx="244" cy="40" r="6.5" fill="#142743"/>
+  <path d="M268 36V69H291" fill="none" stroke="#3b73e0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,4 +1,4 @@
-; Start App - beta installer (Inno Setup 6, free).
+; CTW Launcher - beta installer (Inno Setup 6, free).
 ; Per-user install: no admin, no UAC prompt. Program files go to
 ; %LOCALAPPDATA%\Programs\StartApp; user data lives separately in
 ; %LOCALAPPDATA%\StartApp and is never touched by install, update or uninstall.
@@ -18,11 +18,11 @@
 
 [Setup]
 AppId={{B7E4A1C2-5F3D-4E8A-9C60-2D1F8A5B3E77}
-AppName=Start App
+AppName=CTW Launcher
 AppVersion={#AppVersion}
-AppPublisher=Start App
+AppPublisher=CTW Launcher
 DefaultDirName={localappdata}\Programs\StartApp
-DefaultGroupName=Start App
+DefaultGroupName=CTW Launcher
 PrivilegesRequired=lowest
 OutputDir=..\out
 OutputBaseFilename=StartApp-Setup-{#AppVersion}
@@ -36,7 +36,7 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 UsePreviousTasks=no
 CloseApplications=yes
-UninstallDisplayName=Start App
+UninstallDisplayName=CTW Launcher
 SetupIconFile={#AppIcon}
 UninstallDisplayIcon={app}\Assets\start-app-ufo.ico
 VersionInfoVersion=0.2.0.0
@@ -47,20 +47,27 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Options:"
-Name: "launchafter"; Description: "Launch Start App when setup finishes"; GroupDescription: "Options:"
-Name: "startup"; Description: "Start Start App when I sign in to Windows"; GroupDescription: "Options:"; Flags: unchecked
+Name: "launchafter"; Description: "Launch CTW Launcher when setup finishes"; GroupDescription: "Options:"
+Name: "startup"; Description: "Start CTW Launcher when I sign in to Windows"; GroupDescription: "Options:"; Flags: unchecked
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: FileCopyStarting
 
 [Icons]
-Name: "{userdesktop}\Start App"; Filename: "{app}\StartApp.App.exe"; IconFilename: "{app}\Assets\start-app-ufo.ico"; Tasks: desktopicon
-Name: "{group}\Start App"; Filename: "{app}\StartApp.App.exe"; IconFilename: "{app}\Assets\start-app-ufo.ico"
+Name: "{userdesktop}\CTW Launcher"; Filename: "{app}\StartApp.App.exe"; IconFilename: "{app}\Assets\start-app-ufo.ico"; Tasks: desktopicon
+Name: "{group}\CTW Launcher"; Filename: "{app}\StartApp.App.exe"; IconFilename: "{app}\Assets\start-app-ufo.ico"
+
+; Earlier betas were named "Start App": remove their shortcuts and start-up entry so an upgrade leaves only CTW Launcher.
+[InstallDelete]
+Type: files; Name: "{userdesktop}\Start App.lnk"
+Type: filesandordirs; Name: "{userprograms}\Start App"
+
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Start App"; ValueData: """{app}\StartApp.App.exe"" --autostart"; Flags: uninsdeletevalue; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "CTW Launcher"; ValueData: """{app}\StartApp.App.exe"" --autostart"; Flags: uninsdeletevalue; Tasks: startup
 ; Unchecked also removes the older installer's unconditional registration on upgrade.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Start App"; Flags: deletevalue; Tasks: not startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "CTW Launcher"; Flags: deletevalue; Tasks: not startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Start App"; Flags: deletevalue
 
 [Code]
 var
@@ -105,7 +112,7 @@ begin
   WizardForm.ClientWidth := ScaleX(820);
   WizardForm.ClientHeight := ScaleY(372);
   WizardForm.Position := poScreenCenter;
-  WizardForm.Caption := 'Install Start App';
+  WizardForm.Caption := 'Install CTW Launcher';
   WizardForm.Color := clWhite;
   WizardForm.Font.Name := 'Segoe UI';
   WizardForm.Font.Size := 10;
@@ -115,7 +122,7 @@ begin
   WizardForm.Bevel.SetBounds(0, ScaleY(314), ScaleX(820), ScaleY(2));
   WizardForm.NextButton.SetBounds(ScaleX(584), ScaleY(330), ScaleX(96), ScaleY(30));
   WizardForm.CancelButton.SetBounds(ScaleX(692), ScaleY(330), ScaleX(96), ScaleY(30));
-  Heading := TextLabel(32, 26, 650, 34, 18, 'Install Start App');
+  Heading := TextLabel(32, 26, 650, 34, 18, 'Install CTW Launcher');
   Heading.Font.Style := [fsBold];
   Subtitle := TextLabel(32, 70, 700, 26, 10, 'Choose shortcuts, launch, and Windows startup options.');
   Subtitle.Font.Color := $00816D60;
@@ -135,12 +142,12 @@ begin
   LaunchCheck := TNewCheckBox.Create(WizardForm);
   LaunchCheck.Parent := LaunchCard;
   LaunchCheck.SetBounds(ScaleX(16), ScaleY(10), ScaleX(720), ScaleY(28));
-  LaunchCheck.Caption := 'Launch Start App when setup finishes';
+  LaunchCheck.Caption := 'Launch CTW Launcher when setup finishes';
   LaunchCheck.Checked := WizardIsTaskSelected('launchafter');
   StartupCheck := TNewCheckBox.Create(WizardForm);
   StartupCheck.Parent := StartupCard;
   StartupCheck.SetBounds(ScaleX(16), ScaleY(10), ScaleX(720), ScaleY(28));
-  StartupCheck.Caption := 'Start Start App when I sign in to Windows';
+  StartupCheck.Caption := 'Start CTW Launcher when I sign in to Windows';
   StartupCheck.Checked := WizardIsTaskSelected('startup');
   WizardForm.ProgressGauge.Parent := WizardForm;
   WizardForm.ProgressGauge.SetBounds(ScaleX(32), ScaleY(142), ScaleX(756), ScaleY(10));
@@ -178,7 +185,7 @@ begin
   DetailsMemo.Font.Name := 'Consolas';
   DetailsMemo.Font.Size := 9;
   DetailsMemo.Visible := False;
-  SuccessCard := Card(115, 'Start App was installed successfully');
+  SuccessCard := Card(115, 'CTW Launcher was installed successfully');
   SuccessCard.Color := $00F1F7ED;
   SuccessCard.Visible := False;
 end;
@@ -207,15 +214,15 @@ begin
   SuccessCard.Visible := CurPageID = wpFinished;
   if CurPageID = wpInstalling then
   begin
-    Heading.Caption := 'Installing Start App';
+    Heading.Caption := 'Installing CTW Launcher';
     Subtitle.Caption := 'You can keep working while setup completes.';
   end
   else if CurPageID = wpFinished then
   begin
     Heading.Caption := 'Installation complete';
     if WizardIsTaskSelected('launchafter') then
-      Subtitle.Caption := 'Click Finish to open Start App.'
-    else Subtitle.Caption := 'Start App is ready to use.';
+      Subtitle.Caption := 'Click Finish to open CTW Launcher.'
+    else Subtitle.Caption := 'CTW Launcher is ready to use.';
   end;
 end;
 
@@ -253,7 +260,7 @@ begin
   begin
     if not Exec(ExpandConstant('{app}\StartApp.App.exe'), '', '', SW_SHOWNORMAL, ewNoWait, ResultCode) then
     begin
-      MsgBox('Unable to launch Start App: ' + SysErrorMessage(ResultCode), mbError, MB_OK);
+      MsgBox('Unable to launch CTW Launcher: ' + SysErrorMessage(ResultCode), mbError, MB_OK);
       Result := False;
     end;
   end;

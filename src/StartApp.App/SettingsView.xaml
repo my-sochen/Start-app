@@ -66,7 +66,7 @@
                 <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
                     <StackPanel>
                         <Border Background="#f0f3f8" Padding="12,7" CornerRadius="4,4,0,0"><TextBlock Text="הפעלה עם Windows" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833"/></Border>
-                        <CheckBox Content="להפעיל את Start App בכניסה ל-Windows" FlowDirection="RightToLeft" Margin="14,12" HorizontalAlignment="Right"
+                        <CheckBox Content="להפעיל את CTW Launcher בכניסה ל-Windows" FlowDirection="RightToLeft" Margin="14,12" HorizontalAlignment="Right"
                                   IsChecked="{Binding DataContext.StartsWithWindows, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                                   IsEnabled="{Binding DataContext.CanChangeWindowsStartup, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Start with Windows"/>
                         <TextBlock Text="כבוי כברירת מחדל, אלא אם נבחר בהתקנה. המתג מציג ומשנה את אותה הגדרה של המתקין. בהפעלה ידנית לא תיפתח הסביבה אוטומטית." Style="{StaticResource HintText}" Margin="14,0,14,10"/>
