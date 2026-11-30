@@ -1,7 +1,7 @@
 name: design-captures
 on:
   push:
-    branches: [feat/settings-tab]
+    branches: [feat/settings-tab, feat/rename-ctw]
     paths:
       - 'src/StartApp.App/**'
       - '.github/e2e/design-captures.ps1'
