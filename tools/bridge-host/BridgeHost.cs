@@ -31,7 +31,7 @@ static class BridgeHost
                 var frame = ReadFrame(stdin); Log("browser->host " + (frame == null ? "null" : frame.Length + " bytes"));
                 if (frame == null) break;                // browser closed or extension reloaded
                 NamedPipeServerStream c; lock (Gate) { c = Client; }
-                if (c != null) { try { WriteFrame(c, frame); } catch (IOException) { } }
+                if (c != null) { Log("host->pipe write start"); try { WriteFramePipe(c, frame); Log("host->pipe write done"); } catch (Exception e) { Log("host->pipe write error " + e.Message); } } else Log("no pipe client for reply");
             }
         }
         catch (IOException) { }
@@ -60,6 +60,15 @@ static class BridgeHost
                 finally { lock (Gate) { Client = null; } }
             }
         }
+    }
+
+    static void WriteFramePipe(Stream s, byte[] body)
+    {
+        var all = new byte[4 + body.Length];
+        Array.Copy(BitConverter.GetBytes(body.Length), 0, all, 0, 4);
+        Array.Copy(body, 0, all, 4, body.Length);
+        var t = s.WriteAsync(all, 0, all.Length);
+        if (!t.Wait(5000)) throw new IOException("write timeout");
     }
 
     static byte[] ReadFrame(Stream s)
