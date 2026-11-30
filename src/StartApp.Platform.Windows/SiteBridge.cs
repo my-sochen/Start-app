@@ -5,7 +5,7 @@ using System.Text.Json;
 using StartApp.Core;
 namespace StartApp.Platform.Windows;
 
-/// <summary>One connection to the Start-app browser extension through its local helper (named pipe, current user only).
+/// <summary>One connection to the CTW Launcher browser extension through its local helper (named pipe, current user only).
 /// The pipe exists only while the browser with the extension is running, so Connect failing means "open the browser".</summary>
 public sealed class SiteBridgeSession : IAsyncDisposable
 {
