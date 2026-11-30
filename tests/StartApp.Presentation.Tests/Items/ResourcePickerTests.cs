@@ -372,4 +372,28 @@ public class CaptureViewModelTests
         Assert.True(vm.CaptureEmpty); Assert.Equal("Nothing open was detected", vm.Status); Assert.Single(vm.CaptureNotes);
         Assert.False(vm.CaptureNewCommand.CanExecute(null));
     }
+
+    [Fact] public void On_the_create_screen_the_picker_stages_items_with_the_environments_own_name_and_saves_them_on_create()
+    {
+        using var repo = new JsonStore(Tmp());
+        var (vm, _) = Seeded(repo);
+        vm.ShowCreateScreen();
+        Assert.True(vm.OpenPickerCommand.CanExecute(null));
+        vm.OpenPickerCommand.Execute(null);
+        var env = vm.PickerEnvironments.Single(e => e.Name == "src");
+        vm.PickEnvironmentCommand.Execute(env);
+        var row = vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Type == ItemType.Link);
+        Assert.False(row.Added);
+        vm.PickResourceCommand.Execute(row);
+        var staged = Assert.Single(vm.CreateItems);
+        Assert.Equal("my local name", staged.Name);
+        Assert.Empty(vm.Workspaces.Where(w => w.Name == "fresh"));
+        Assert.True(vm.PickerOpen);
+        Assert.True(vm.PickerSections.SelectMany(s => s.Rows).Single(r => r.Type == ItemType.Link).Added);
+        vm.ClosePickerCommand.Execute(null);
+        vm.NewName = "fresh"; vm.CreateWorkspaceCommand.Execute(null);
+        var ws = Assert.Single(repo.Load().Workspaces, w => w.Name == "fresh");
+        var m = Assert.Single(ws.Items);
+        Assert.Equal("my local name", m.Name);
+    }
 }

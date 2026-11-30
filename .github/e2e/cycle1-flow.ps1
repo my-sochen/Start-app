@@ -3158,6 +3158,12 @@ public static class WinCap {
   $ciOw = NamedCombo 'Item open with'; Assert 'create screen add form has the open-with dropdown' ($null -ne $ciOw) ''
   ShowEl $ciOw; Start-Sleep -Milliseconds 500
   Shot 'create-open-with'
+  # create screen picker (user 30.11): the existing-resources picker is available while creating and stages the picked item
+  $c = ClickBtn 'Pick from existing resources' 700; Assert 'create screen picker opens' ($c -eq 'ok') $c
+  Assert 'create screen picker lists environments' (WaitText 'סביבות' 5) ((Texts) -join ' | ')
+  $c = ClickBtn 'Picker tab full list' 600; Assert 'create picker full list opens' ($c -eq 'ok') $c
+  Shot 'create-picker-open'
+  $c = ClickBtn 'Close resource picker' 600; Assert 'create picker closes' ($c -eq 'ok') $c
   $c = ClickBtn 'Remove create item' 600; Assert 'remove staged item clicked' ($c -eq 'ok') $c
   ShowEl (Btn 'Remove create item')
   Start-Sleep -Milliseconds 600
