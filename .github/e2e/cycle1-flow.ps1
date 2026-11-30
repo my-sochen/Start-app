@@ -271,7 +271,7 @@ try {
     DStep 'settings' {
       DHome; [void](ClickBtn 'Settings' 1200); Start-Sleep -Milliseconds 800
       Shot 'doc-settings'
-      try { $row = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Theme row'))); if ($null -ne $row) { ShowEl $row; Start-Sleep -Milliseconds 600; Shot 'doc-settings-bottom' } else { 'theme row not found' | Tee-Object -Append diag/errors.txt } } catch { "settings scroll failed: $_" | Tee-Object -Append diag/errors.txt }
+      try { $row = $null; foreach ($nm in 'Theme swatches','Day night toggle','Language picker') { $row = (ActiveAppWindow).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $nm))); if ($null -ne $row) { break } }; if ($null -ne $row) { ShowEl $row; Start-Sleep -Milliseconds 600; Shot 'doc-settings-bottom' } else { "settings scroll: no anchor, tried 3" | Out-Host } } catch { "settings scroll failed: $_" | Out-Host }
     }
     Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return
   }
