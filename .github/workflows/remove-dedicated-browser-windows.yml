@@ -321,5 +321,6 @@ jobs:
   push:
     branches:
     - remove-dedicated-browser-windows
+    - feat/rename-ctw
     paths:
     - ci-trigger-feat.txt
