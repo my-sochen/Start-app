@@ -22,7 +22,7 @@ public class SiteSyncServiceTests
         public DefaultBrowser DefaultBrowser => browser;
         public bool StartedBrowser;
         public HashSet<string> Files = new();
-        public Task<ISiteLookupSession?> Connect(bool start) { if (session is null && start) { } StartedBrowser |= start; return Task.FromResult<ISiteLookupSession?>(session); }
+        public Task<ISiteLookupSession?> Connect(bool start) { StartedBrowser |= start; return Task.FromResult<ISiteLookupSession?>(session); }
         public string? SaveIcon(byte[] bytes, string? mime) { var f = "icon" + Files.Count + ".png"; Files.Add(f); return f; }
         public bool IconExists(string file) => Files.Contains(file);
     }
@@ -104,7 +104,7 @@ public class SiteSyncServiceTests
     }
 
     [Fact]
-    public async Task SiteWithNoIconIsAlwaysDue()
+    public void SiteWithNoIconIsAlwaysDue()
     {
         var (repo, _, _) = Seed();
         repo.Current.SiteSync["l1"] = new SiteSyncRecord { Name = "GitHub", IconFile = null, SyncedAtUtc = Now, Reachable = true };
