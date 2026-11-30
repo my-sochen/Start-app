@@ -31,6 +31,22 @@ public sealed class SiteBridgeSession : IAsyncDisposable
 
     public async Task<bool> Ping(int timeoutMs = 3000) => (await Ask(new { cmd = "ping" }, timeoutMs)) is { } r && r.TryGetProperty("ok", out var ok) && ok.GetBoolean();
 
+    /// <summary>All open tabs of the browser with the extension (all windows), or null when the extension did not answer.</summary>
+    public async Task<IReadOnlyList<BrowserTabInfo>?> Tabs(int timeoutMs = 8000)
+    {
+        var r = await Ask(new { cmd = "tabs" }, timeoutMs);
+        if (r is not { } resp || !resp.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True || !resp.TryGetProperty("tabs", out var arr) || arr.ValueKind != JsonValueKind.Array) return null;
+        var list = new List<BrowserTabInfo>();
+        foreach (var t in arr.EnumerateArray())
+        {
+            var url = Str(t, "url") ?? "";
+            var win = t.TryGetProperty("windowId", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetInt32() : 0;
+            var inc = t.TryGetProperty("incognito", out var i) && i.ValueKind == JsonValueKind.True;
+            list.Add(new BrowserTabInfo(win, url, inc));
+        }
+        return list;
+    }
+
     public async Task<SiteLookup?> Lookup(string address, int timeoutMs = 20000)
     {
         var r = await Ask(new { cmd = "lookup", url = address }, timeoutMs);
