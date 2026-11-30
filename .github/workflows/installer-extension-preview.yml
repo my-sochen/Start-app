@@ -1,0 +1,25 @@
+name: installer-extension-preview
+permissions:
+  contents: read
+on:
+  push:
+    branches: [feat/ext-store]
+    paths: ['installer-preview-trigger.txt']
+jobs:
+  preview:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Install Inno Setup 6
+      shell: pwsh
+      run: choco install innosetup --no-progress -y
+    - name: Build and show the first wizard page with and without the extension option
+      shell: pwsh
+      run: ./.github/installer/preview-extension-option.ps1
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: installer-extension-preview
+        path: installer-preview/

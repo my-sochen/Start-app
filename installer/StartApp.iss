@@ -8,6 +8,14 @@
 #ifndef AppVersion
   #define AppVersion "0.2.0-beta.0"
 #endif
+; The optional Edge extension (site names and icons). The wizard offers it only when a store page address is given at build time
+; (iscc /DExtensionStoreUrl=https://...). Until the extension is published there is no address, so nothing is offered and the layout is unchanged.
+#ifndef ExtensionStoreUrl
+  #define ExtensionStoreUrl ""
+#endif
+#if ExtensionStoreUrl != ""
+  #define ExtensionOffered
+#endif
 #ifndef SourceDir
   #define SourceDir "payload"
 #endif
@@ -49,6 +57,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Options:"
 Name: "launchafter"; Description: "Launch Start App when setup finishes"; GroupDescription: "Options:"
 Name: "startup"; Description: "Start Start App when I sign in to Windows"; GroupDescription: "Options:"; Flags: unchecked
+#ifdef ExtensionOffered
+Name: "extension"; Description: "Add the Edge extension for site names and icons"; GroupDescription: "Options:"
+#endif
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: FileCopyStarting
@@ -67,9 +78,19 @@ var
   Heading, Subtitle, PercentLabel, CopyHint: TNewStaticText;
   DetailsButton: TNewButton;
   DetailsMemo: TNewMemo;
-  ShortcutCheck, LaunchCheck, StartupCheck: TNewCheckBox;
-  ShortcutCard, LaunchCard, StartupCard, SuccessCard, ProgressTrack, ProgressFill: TPanel;
+  ShortcutCheck, LaunchCheck, StartupCheck, ExtensionCheck: TNewCheckBox;
+  ShortcutCard, LaunchCard, StartupCard, ExtensionCard, SuccessCard, ProgressTrack, ProgressFill: TPanel;
   Art: TBitmapImage;
+
+{ Extra wizard height for the extension card; 0 when the extension is not offered, so the original layout is unchanged. }
+function ExtraH: Integer;
+begin
+#ifdef ExtensionOffered
+  Result := 60;
+#else
+  Result := 0;
+#endif
+end;
 
 procedure DetailsClick(Sender: TObject);
 begin
@@ -103,7 +124,7 @@ end;
 procedure InitializeWizard;
 begin
   WizardForm.ClientWidth := ScaleX(820);
-  WizardForm.ClientHeight := ScaleY(372);
+  WizardForm.ClientHeight := ScaleY(372 + ExtraH);
   WizardForm.Position := poScreenCenter;
   WizardForm.Caption := 'Install Start App';
   WizardForm.Color := clWhite;
@@ -112,9 +133,9 @@ begin
   WizardForm.OuterNotebook.Visible := False;
   WizardForm.MainPanel.Visible := False;
   WizardForm.Bevel1.Visible := False;
-  WizardForm.Bevel.SetBounds(0, ScaleY(314), ScaleX(820), ScaleY(2));
-  WizardForm.NextButton.SetBounds(ScaleX(584), ScaleY(330), ScaleX(96), ScaleY(30));
-  WizardForm.CancelButton.SetBounds(ScaleX(692), ScaleY(330), ScaleX(96), ScaleY(30));
+  WizardForm.Bevel.SetBounds(0, ScaleY(314 + ExtraH), ScaleX(820), ScaleY(2));
+  WizardForm.NextButton.SetBounds(ScaleX(584), ScaleY(330 + ExtraH), ScaleX(96), ScaleY(30));
+  WizardForm.CancelButton.SetBounds(ScaleX(692), ScaleY(330 + ExtraH), ScaleX(96), ScaleY(30));
   Heading := TextLabel(32, 26, 650, 34, 18, 'Install Start App');
   Heading.Font.Style := [fsBold];
   Subtitle := TextLabel(32, 70, 700, 26, 10, 'Choose shortcuts, launch, and Windows startup options.');
@@ -142,6 +163,14 @@ begin
   StartupCheck.SetBounds(ScaleX(16), ScaleY(10), ScaleX(720), ScaleY(28));
   StartupCheck.Caption := 'Start Start App when I sign in to Windows';
   StartupCheck.Checked := WizardIsTaskSelected('startup');
+#ifdef ExtensionOffered
+  ExtensionCard := Card(288, '');
+  ExtensionCheck := TNewCheckBox.Create(WizardForm);
+  ExtensionCheck.Parent := ExtensionCard;
+  ExtensionCheck.SetBounds(ScaleX(16), ScaleY(10), ScaleX(720), ScaleY(28));
+  ExtensionCheck.Caption := 'Add the Edge extension for site names and icons (opens the Edge Add-ons page)';
+  ExtensionCheck.Checked := WizardIsTaskSelected('extension');
+#endif
   WizardForm.ProgressGauge.Parent := WizardForm;
   WizardForm.ProgressGauge.SetBounds(ScaleX(32), ScaleY(142), ScaleX(756), ScaleY(10));
   WizardForm.ProgressGauge.Visible := False;
@@ -185,19 +214,25 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  WizardForm.Bevel.SetBounds(0, ScaleY(314), ScaleX(820), ScaleY(2));
-  WizardForm.NextButton.SetBounds(ScaleX(584), ScaleY(330), ScaleX(96), ScaleY(30));
-  WizardForm.CancelButton.SetBounds(ScaleX(692), ScaleY(330), ScaleX(96), ScaleY(30));
+  WizardForm.Bevel.SetBounds(0, ScaleY(314 + ExtraH), ScaleX(820), ScaleY(2));
+  WizardForm.NextButton.SetBounds(ScaleX(584), ScaleY(330 + ExtraH), ScaleX(96), ScaleY(30));
+  WizardForm.CancelButton.SetBounds(ScaleX(692), ScaleY(330 + ExtraH), ScaleX(96), ScaleY(30));
   if CurPageID = wpSelectTasks then
   begin
     ShortcutCheck.Checked := WizardIsTaskSelected('desktopicon');
     LaunchCheck.Checked := WizardIsTaskSelected('launchafter');
     StartupCheck.Checked := WizardIsTaskSelected('startup');
+#ifdef ExtensionOffered
+    ExtensionCheck.Checked := WizardIsTaskSelected('extension');
+#endif
   end;
   WizardForm.BackButton.Visible := False;
   ShortcutCard.Visible := CurPageID = wpSelectTasks;
   LaunchCard.Visible := CurPageID = wpSelectTasks;
   StartupCard.Visible := CurPageID = wpSelectTasks;
+#ifdef ExtensionOffered
+  ExtensionCard.Visible := CurPageID = wpSelectTasks;
+#endif
   WizardForm.ProgressGauge.Visible := False;
   ProgressTrack.Visible := CurPageID = wpInstalling;
   CopyHint.Visible := CurPageID = wpInstalling;
@@ -248,6 +283,10 @@ begin
     else WizardSelectTasks('!launchafter');
     if StartupCheck.Checked then WizardSelectTasks('startup')
     else WizardSelectTasks('!startup');
+#ifdef ExtensionOffered
+    if ExtensionCheck.Checked then WizardSelectTasks('extension')
+    else WizardSelectTasks('!extension');
+#endif
   end;
   if (CurPageID = wpFinished) and (not WizardSilent) and WizardIsTaskSelected('launchafter') then
   begin
@@ -257,4 +296,15 @@ begin
       Result := False;
     end;
   end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+begin
+#ifdef ExtensionOffered
+  { After the last page: open the extension page in Edge once; the user clicks Add. A failure here never blocks the install. }
+  if (CurStep = ssDone) and WizardIsTaskSelected('extension') and (not WizardSilent) then
+    ShellExec('open', 'microsoft-edge:{#ExtensionStoreUrl}', '', '', SW_SHOWNORMAL, ewNoWait, ResultCode);
+#endif
 end;
