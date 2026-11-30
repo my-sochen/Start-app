@@ -290,6 +290,12 @@ jobs:
         name: diagnostics-open-flow-feat-${{ github.run_id }}-${{ github.run_attempt }}
         path: diag/
         if-no-files-found: warn
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: all-shots-zip
+        path: out-images
+        if-no-files-found: warn
     - name: Fail the job if anything failed
       if: always()
       shell: pwsh
