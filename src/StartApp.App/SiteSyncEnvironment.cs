@@ -27,6 +27,13 @@ internal sealed class WindowsSiteSyncEnvironment(string iconDir) : ISiteSyncEnvi
         }
     }
 
+    public async Task<bool> ExtensionReachable()
+    {
+        var session = await SiteBridgeSession.TryConnect(400);
+        if (session is null) return false;
+        try { return await session.Ping(1500); } finally { await session.DisposeAsync(); }
+    }
+
     public async Task<ISiteLookupSession?> Connect(bool startBrowserIfClosed)
     {
         var session = await SiteBridgeSession.TryConnect(500);

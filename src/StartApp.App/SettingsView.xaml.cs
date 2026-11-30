@@ -9,13 +9,24 @@ public partial class SettingsView : UserControl
     {
         if (Window.GetWindow(this) is MainWindow window && window.DataContext is MainViewModel vm) window.ChooseStartupWorkspace(vm);
     }
+    private void InstallExtension_Click(object sender, RoutedEventArgs e)
+    {
+        var url = MainViewModel.ExtensionStoreUrl; if (url.Length == 0) return;
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        { MessageBox.Show(Window.GetWindow(this), "לא ניתן לפתוח את הדפדפן. הכתובת:\n" + url, "התקנת התוסף", MessageBoxButton.OK, MessageBoxImage.Information); }
+    }
+    private void RefreshExtensionStatus()
+    {
+        if (Window.GetWindow(this)?.DataContext is MainViewModel vm) _ = vm.RefreshExtensionStatus();
+    }
     private UpdateViewModel? _hooked;
     public SettingsView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => { Detach(); Hook(); };
         Unloaded += (_, _) => Detach();
-        Loaded += (_, _) => Hook();
+        Loaded += (_, _) => { Hook(); RefreshExtensionStatus(); };
     }
     private void Hook()
     {

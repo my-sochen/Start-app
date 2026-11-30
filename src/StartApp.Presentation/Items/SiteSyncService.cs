@@ -19,6 +19,8 @@ public interface ISiteSyncEnvironment
     /// <summary>Stores the icon and returns its file name, or null when it cannot be used.</summary>
     string? SaveIcon(byte[] bytes, string? mime);
     bool IconExists(string file);
+    /// <summary>The extension answers right now (browser open with the extension). Never starts the browser.</summary>
+    Task<bool> ExtensionReachable() => Task.FromResult(false);
 }
 
 /// <summary>Sync of link items through the browser extension (approved 30.11): sites with no icon or no name are always tried,
@@ -28,6 +30,8 @@ public sealed class SiteSyncService(IStoreRepository repo, ISiteSyncEnvironment 
 {
     private const int MaxParallel = 8;
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
+
+    public Task<bool> ExtensionReachable() => env.ExtensionReachable();
 
     public static bool IsSyncable(Item item) => item.Type == ItemType.Link && ItemIconPolicy.WebIconAddress(item.Target) is not null;
 
