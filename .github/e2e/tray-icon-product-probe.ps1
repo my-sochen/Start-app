@@ -24,7 +24,7 @@ function Shot($name){$b=[Drawing.Bitmap]::new([Windows.Forms.Screen]::PrimaryScr
 function TrayButton {
  function FindIcon {
   $all=$A::RootElement.FindAll($T::Descendants,$PC::new($A::ControlTypeProperty,[Windows.Automation.ControlType]::Button))
-  foreach($el in $all){if($el.Current.Name -like '*Start App*' -and -not $el.Current.IsOffscreen){return $el}}
+  foreach($el in $all){if($el.Current.Name -like '*CTW Launcher*' -and -not $el.Current.IsOffscreen){return $el}}
   return $null
  }
  $icon=FindIcon;if($null -ne $icon){return $icon}

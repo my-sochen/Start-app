@@ -1,7 +1,7 @@
 import math
 import sys
 
-# Start-app beta: capture-button hover animation, single motion model.
+# CTW Launcher beta: capture-button hover animation, single motion model.
 # Subcommands:
 #   make_anim.py svg          -> writes capture-hover.svg (SMIL, sampled to match frames)
 #   make_anim.py frame <t>    -> frame SVG at time t seconds on stdout
@@ -241,7 +241,7 @@ def smil_svg():
         dot_anims.append('<animate attributeName="opacity" values="%s" keyTimes="%s" dur="1.8s" repeatCount="indefinite"/>' % (vals, kt))
 
     out = ['''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Start-app beta: capture-button hover animation. The whole icon moves: the logo ship
+  <!-- CTW Launcher beta: capture-button hover animation. The whole icon moves: the logo ship
        (traced line art, no erasure stub) gently bobs and tilts, its hull dots pulse (positions
        pixel-measured from the logo), two solid wavy beam lines pour down into the hatch slot,
        and boxes descend straight into the hatch. Seamless 1.8s loop.

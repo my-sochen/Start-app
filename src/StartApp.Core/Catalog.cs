@@ -337,7 +337,7 @@ public sealed class Catalog
 
     /// <summary>Saves this instance's launch choice (פתח באמצעות → הגדר כברירת מחדל). Per instance: two instances of the same address,
     /// in this workspace or another, keep their own choices. Null clears back to the Windows default. The choice is only ever used inside
-    /// Start-app; Windows file associations are never touched. Validation matches <see cref="ValidateLaunch"/>.</summary>
+    /// CTW Launcher; Windows file associations are never touched. Validation matches <see cref="ValidateLaunch"/>.</summary>
     public void SetLaunch(string workspaceId, string membershipId, LaunchConfig? launch)
     {
         var w = Ws(workspaceId);

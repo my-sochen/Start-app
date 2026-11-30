@@ -8,7 +8,7 @@ public enum ItemType { Link, File, Folder, Program }
 public sealed record Item(string Id, ItemType Type, string Name, string Target, string? Description = null);
 
 /// <summary>Per-instance launch preference (פתח באמצעות → הגדר כברירת מחדל): Browser for a link, OpenWith for a file/folder.
-/// Null = the Windows default is used. The choice lives on the instance, is honored only inside Start-app, and never changes Windows associations.</summary>
+/// Null = the Windows default is used. The choice lives on the instance, is honored only inside CTW Launcher, and never changes Windows associations.</summary>
 public sealed record LaunchConfig(string? OpenWith = null, string? Browser = null);
 
 /// <summary>One appearance of a catalog item in a workspace. The same target may appear more than once in a workspace
@@ -47,7 +47,7 @@ public enum GlobalListKind { GlobalItems, Whitelist, Blacklist }
 
 /// <summary>One row of a סביבה גלובלית list (approved 22.11 03:08): an item that opens with the computer start (GlobalItems),
 /// or a capture rule (Whitelist = capture display priority only, Blacklist = never shown in any capture, including הוסף ממה שפתוח).
-/// IsDefault marks the shipped blacklist defaults (Chrome, Edge, Start-app) that are removable; removing one returns it to captures.</summary>
+/// IsDefault marks the shipped blacklist defaults (Chrome, Edge, CTW Launcher) that are removable; removing one returns it to captures.</summary>
 public sealed class GlobalListEntry
 {
     public string Id { get; set; } = "";
@@ -75,12 +75,12 @@ public sealed class Store
     /// <summary>רשימה לבנה ללכידה: always shown at the top of capture results, even when not detected open (schema 5+).</summary>
     public List<GlobalListEntry> CaptureWhitelist { get; set; } = new();
     /// <summary>רשימה שחורה ללכידה: never shown in any capture, shared by all workspaces (schema 5+). The constructor seeds the
-    /// removable defaults (Chrome, Edge, Start-app); a saved file that has the property (even empty) replaces them, so a removed default stays removed.</summary>
+    /// removable defaults (Chrome, Edge, CTW Launcher); a saved file that has the property (even empty) replaces them, so a removed default stays removed.</summary>
     public List<GlobalListEntry> CaptureBlacklist { get; set; } = new()
     {
         new GlobalListEntry { Id = "ge_default_chrome", Type = ItemType.Program, Name = "Chrome", Target = "chrome.exe", IsDefault = true },
         new GlobalListEntry { Id = "ge_default_edge", Type = ItemType.Program, Name = "Edge", Target = "msedge.exe", IsDefault = true },
-        new GlobalListEntry { Id = "ge_default_startapp", Type = ItemType.Program, Name = "Start-app", Target = "StartApp.App.exe", IsDefault = true },
+        new GlobalListEntry { Id = "ge_default_startapp", Type = ItemType.Program, Name = "CTW Launcher", Target = "StartApp.App.exe", IsDefault = true },
     };
     /// <summary>Custom categories the user created (schema 4+). Built-ins are defined in code (Catalog.BuiltInCategories), are never
     /// stored here, and cannot be edited or deleted; custom ones can. Missing/null on older files = none.</summary>

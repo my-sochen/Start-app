@@ -6,7 +6,7 @@ using Xunit;
 namespace StartApp.Presentation.Tests;
 
 /// <summary>סביבה גלובלית (approved 22.11 03:08): the tab's three lists persist, the blacklist ships removable defaults
-/// (Chrome, Edge, Start-app), a v4 file gains them on upgrade, and captures apply the lists — blacklist rows never appear
+/// (Chrome, Edge, CTW Launcher), a v4 file gains them on upgrade, and captures apply the lists — blacklist rows never appear
 /// (including הוסף ממה שפתוח, which shares the same scan path) and whitelist rows pin to the top (priority only, 03:13).</summary>
 public class GlobalEnvTests
 {

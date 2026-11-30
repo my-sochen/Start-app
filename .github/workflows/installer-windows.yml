@@ -12,6 +12,7 @@ on:
     - feat/installer-shared-icon
     - feat/installer-startup-opt-in
     - review/installer-startup-edge-cases
+    - feat/rename-ctw
     paths:
     - installer/**
     - .github/workflows/installer-windows.yml

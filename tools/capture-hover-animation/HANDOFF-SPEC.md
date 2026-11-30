@@ -1,4 +1,4 @@
-# Start-app beta - capture button hover animation: engineering handoff spec
+# CTW Launcher beta - capture button hover animation: engineering handoff spec
 Deliverable: capture-hover.svg (editable pure-vector SMIL, drop-in). Generator: make_anim.py
 (subcommands: svg / frame <t> / ship) if engineering needs to re-render or tweak parameters.
 Reference renders: capture-hover-preview.mp4 / .gif. Rest-state icon context: home-f1.png.

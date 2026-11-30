@@ -8,7 +8,8 @@ namespace StartApp.Platform.Windows;
 public sealed class WindowsStartupRegistration : IWindowsStartupRegistration
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Start App";
+    private const string ValueName = "CTW Launcher";
+    private const string LegacyValueName = "Start App";   // written by earlier betas; removed when the new entry is written so startup never runs twice
     private readonly string _executable;
     public WindowsStartupRegistration(string executable) => _executable = executable;
     public static string Command(string executable)
@@ -20,7 +21,7 @@ public sealed class WindowsStartupRegistration : IWindowsStartupRegistration
     public bool IsEnabled()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(ValueName) is string value && string.Equals(value, Command(_executable), StringComparison.OrdinalIgnoreCase);
+        return (key?.GetValue(ValueName) ?? key?.GetValue(LegacyValueName)) is string value && string.Equals(value, Command(_executable), StringComparison.OrdinalIgnoreCase);
     }
     public void SetEnabled(bool enabled)
     {
@@ -29,8 +30,9 @@ public sealed class WindowsStartupRegistration : IWindowsStartupRegistration
         {
             if (!File.Exists(_executable)) throw new FileNotFoundException("Startup executable is missing", _executable);
             key.SetValue(ValueName, Command(_executable), RegistryValueKind.String);
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         }
-        else key.DeleteValue(ValueName, throwOnMissingValue: false);
+        else { key.DeleteValue(ValueName, throwOnMissingValue: false); key.DeleteValue(LegacyValueName, throwOnMissingValue: false); }
         if (IsEnabled() != enabled) throw new IOException("Windows startup registration could not be verified");
     }
 }

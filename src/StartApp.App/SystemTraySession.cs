@@ -25,7 +25,7 @@ internal sealed class SystemTraySession : IDisposable
     {
         _window = window;
         _art = LoadIcon(Application.GetResourceStream(new Uri("pack://application:,,,/StartApp.App;component/Assets/start-app-ufo.ico")));
-        _icon = new() { Icon = _art, Text = "Start App", Visible = true };
+        _icon = new() { Icon = _art, Text = "CTW Launcher", Visible = true };
         _icon.MouseUp += MouseUp;
         _icon.DoubleClick += DoubleClick;
     }
@@ -50,7 +50,7 @@ internal sealed class SystemTraySession : IDisposable
     internal ContextMenu BuildMenu()
     {
         var menu = new ContextMenu { FlowDirection = FlowDirection.RightToLeft, Placement = PlacementMode.MousePoint, MaxHeight = SystemParameters.WorkArea.Height - 16 };
-        menu.Items.Add(ActionMenu.Action("פתח את Start App", Restore));
+        menu.Items.Add(ActionMenu.Action("פתח את CTW Launcher", Restore));
         var environments = new MenuItem { Header = "שגר סביבה" };
         if (_window.DataContext is MainViewModel vm)
         {
