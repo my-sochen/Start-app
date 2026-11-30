@@ -1,5 +1,5 @@
-// Start-app browser bridge host (POC). Started by the browser when the extension connects (native messaging, stdio).
-// Relays length-prefixed JSON frames between the browser (stdin/stdout) and the Start-app app (named pipe, current user only).
+// CTW Launcher browser bridge host (POC). Started by the browser when the extension connects (native messaging, stdio).
+// Relays length-prefixed JSON frames between the browser (stdin/stdout) and the CTW Launcher app (named pipe, current user only).
 // The pipe exists only while the extension is connected, so "pipe present" means "extension available".
 // Kept to C# 5 so it compiles with the csc.exe that ships with Windows.
 using System;

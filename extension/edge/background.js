@@ -1,4 +1,4 @@
-// Start-app Site Bridge (POC). Talks only to the local native host "com.startapp.sitebridge".
+// CTW Launcher Site Bridge (POC). Talks only to the local native host "com.startapp.sitebridge".
 // Requests from the app: ping, lookup (name + icon of a URL), tabs (all open tabs).
 const HOST = 'com.startapp.sitebridge';
 const MAX_ICON_BYTES = 262144;

@@ -54,7 +54,7 @@ public sealed class SiteSyncService(IStoreRepository repo, ISiteSyncEnvironment 
         if (due.Count == 0) return new(SiteSyncState.Done, all.Count, 0, 0, all.Count);
         if (!DefaultBrowserPolicy.CanSync(env.DefaultBrowser)) return new(SiteSyncState.NoSupportedBrowser, all.Count, 0, 0, 0);
         await using var session = await env.Connect(startBrowserIfClosed);
-        // No connection: the browser is closed (ask to open it), or it is open / was just started but has no Start App extension (optional, never an error).
+        // No connection: the browser is closed (ask to open it), or it is open / was just started but has no CTW Launcher extension (optional, never an error).
         if (session is null) return new(startBrowserIfClosed || env.BrowserRunning ? SiteSyncState.ExtensionMissing : SiteSyncState.BrowserClosed, all.Count, 0, 0, 0);
 
         var gate = new SemaphoreSlim(MaxParallel);

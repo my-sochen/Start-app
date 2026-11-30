@@ -19,7 +19,7 @@ Copy-Item -Recurse extension/edge "$work/ext"
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $csc /nologo /out:"$work\host.exe" (Join-Path $PWD 'tools\bridge-host\BridgeHost.cs') | Out-Null
 $hm = "$work/host-manifest.json"
-@{ name = 'com.startapp.sitebridge'; description = 'Start-app site bridge host (POC)'; path = "$work\host.exe"; type = 'stdio'; allowed_origins = @("chrome-extension://$extId/") } | ConvertTo-Json | Out-File -Encoding ascii $hm
+@{ name = 'com.startapp.sitebridge'; description = 'CTW Launcher site bridge host (POC)'; path = "$work\host.exe"; type = 'stdio'; allowed_origins = @("chrome-extension://$extId/") } | ConvertTo-Json | Out-File -Encoding ascii $hm
 reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.startapp.sitebridge" /ve /d "$hm" /f | Out-Null
 $prof = Join-Path $env:TEMP 'ext-capture-edge-profile'
 $env:STARTAPP_SITESYNC_BROWSER_ARGS = "--user-data-dir=$prof|--load-extension=$work\ext|--disable-features=DisableLoadExtensionCommandLineSwitch,ExtensionManifestV2Unsupported|--no-first-run|--no-default-browser-check"
