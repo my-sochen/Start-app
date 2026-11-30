@@ -104,6 +104,8 @@ try {
   Check 'B: the right-click menu of a site row has the sync entry' ($null -ne $menuSync) ''
   Shot 'B-details-menu'
 
+  # B2. settings screen with the three browser-question switches (shot only, best effort)
+  try { $sb = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'הגדרות'))))); if ($sb) { Invoke-El $sb; Start-Sleep -Milliseconds 1200; $cbs = @((Win).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Ask before opening browser: app launch')))); Check 'B2: settings has the browser question switch for app launch' ($cbs.Count -ge 1) ''; Shot 'B2-settings'; $back = BtnByName 'Back'; if ($back) { Invoke-El $back; Start-Sleep -Milliseconds 800 } } else { L 'settings button not found' | Out-Null } } catch { L "settings shot failed: $_" | Out-Null }
   # C. per-site sync button: the app starts the browser (minimized) because the user pressed the button
   $sw = [Diagnostics.Stopwatch]::StartNew()
   if ($menuSync) { Invoke-El $menuSync }
