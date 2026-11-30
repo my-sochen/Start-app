@@ -102,7 +102,7 @@ try {
   Check 'C: icon file exists on disk' ($r1.iconFile -and (Test-Path (Join-Path $storeDir "site-icons\$($r1.iconFile)"))) ''
 
   # D. sync all from the all-items screen
-  $home = BtnByName 'Home'; if ($home) { Invoke-El $home; Start-Sleep -Milliseconds 800 }
+  $homeBtn = BtnByName 'Home'; if ($homeBtn) { Invoke-El $homeBtn; Start-Sleep -Milliseconds 800 }
   $opt = BtnByName 'Options menu'
   if ($opt) { Invoke-El $opt; Start-Sleep -Milliseconds 400
     $mi = $A::RootElement.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'רשימת אייטמים כללית')))))
