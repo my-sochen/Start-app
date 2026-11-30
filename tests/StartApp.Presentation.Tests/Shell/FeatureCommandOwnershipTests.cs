@@ -53,6 +53,8 @@ public class FeatureCommandOwnershipTests
             "OpenAllItemsCommand",
             "CloseAllItemsCommand",
             "OpenAllItemCommand",
+            "SyncSiteCommand",
+            "SyncAllSitesCommand",
             "ConfirmSelectionCommand",
             "BackToOpeningSelectionCommand",
             "ShowLastOpeningResultsCommand",
