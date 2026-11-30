@@ -185,6 +185,14 @@
                 <PropertyGroupDescription PropertyName="Group"><PropertyGroupDescription.CustomSort><local:DetailsGroupComparer/></PropertyGroupDescription.CustomSort></PropertyGroupDescription>
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
+        <Style x:Key="PopupCardPosition" TargetType="Border">
+            <Setter Property="VerticalAlignment" Value="Bottom"/><Setter Property="HorizontalAlignment" Value="Right"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding PopupPosition}" Value="BottomLeft"><Setter Property="HorizontalAlignment" Value="Left"/></DataTrigger>
+                <DataTrigger Binding="{Binding PopupPosition}" Value="TopRight"><Setter Property="VerticalAlignment" Value="Top"/></DataTrigger>
+                <DataTrigger Binding="{Binding PopupPosition}" Value="TopLeft"><Setter Property="VerticalAlignment" Value="Top"/><Setter Property="HorizontalAlignment" Value="Left"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Border BorderBrush="#BDC3CF" BorderThickness="1">
     <Grid>
@@ -516,8 +524,11 @@
                 </DockPanel>
             </local:DialogFrame>
         </Grid>
-        <Border Grid.RowSpan="3" Panel.ZIndex="25" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="16" Padding="12" Width="480" MaxHeight="250" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding ToastVisible, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Notification">
+        <Border Style="{StaticResource PopupCardPosition}" Grid.RowSpan="3" Panel.ZIndex="25" Margin="16" Padding="12" Width="480" MaxHeight="250" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding ToastVisible, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Notification">
             <StackPanel><DockPanel><Button DockPanel.Dock="Left" Content="✕" Command="{Binding DismissToastCommand}" AutomationProperties.Name="Dismiss notification"/><TextBlock Text="{Binding ToastMessage}" TextWrapping="Wrap" Margin="0,0,8,0"/></DockPanel><Button Content="תוצאות הפתיחה" Command="{Binding ToastDetailsCommand}" HorizontalAlignment="Right" Margin="0,5,0,0" Visibility="{Binding ToastHasOpeningResults, Converter={StaticResource B2V}}"/><Expander Header="פרטים טכניים"><StackPanel><TextBox Text="{Binding ToastTechnicalDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="110" VerticalScrollBarVisibility="Auto" FlowDirection="LeftToRight"/><Button Content="העתק פרטים" Command="{Binding CopyTechnicalDetailsCommand}" CommandParameter="{Binding ToastTechnicalDetails}" HorizontalAlignment="Right"/></StackPanel></Expander></StackPanel>
+        </Border>
+        <Border Style="{StaticResource PopupCardPosition}" Grid.RowSpan="3" Panel.ZIndex="26" Margin="16" Padding="12" Width="480" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding BrowserPromptOpen, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Open browser question">
+            <StackPanel><TextBlock Text="{Binding BrowserPromptMessage}" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" Margin="0,8,0,0"><Button Content="פתח את הדפדפן" Command="{Binding AcceptBrowserPromptCommand}" Padding="12,4" AutomationProperties.Name="Open browser yes"/><Button Content="לא עכשיו" Command="{Binding DeclineBrowserPromptCommand}" Padding="12,4" Margin="8,0,0,0" AutomationProperties.Name="Open browser no"/></StackPanel></StackPanel>
         </Border>
             <Grid Grid.Row="2" Panel.ZIndex="20" Visibility="{Binding InAllItems, Converter={StaticResource B2V}}"><local:AllItemsView/></Grid>
             <Grid Grid.Row="2" Panel.ZIndex="20"

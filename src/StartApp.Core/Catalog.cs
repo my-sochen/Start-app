@@ -28,6 +28,8 @@ public sealed class Catalog
                 _s.Items[id] = it with { Description = null };
     }
     public void SetKeepRunningInTray(bool enabled) => _s.KeepRunningInTray = enabled;
+    public static readonly string[] PopupPositions = { "BottomRight", "BottomLeft", "TopRight", "TopLeft" };
+    public void SetPopupPosition(string position) { if (!PopupPositions.Contains(position)) throw new ArgumentException("Unknown popup position"); _s.PopupPosition = position; }
 
     // Stable id for a legacy membership: SHA-256 of workspace id + item id, truncated like the random ids.
     // The no-duplicate-membership invariant keeps (workspace, item) pairs unique, so only a collision with a

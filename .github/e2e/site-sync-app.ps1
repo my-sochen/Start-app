@@ -75,10 +75,12 @@ try {
   Start-App
   Check 'app started' (-not $script:p.HasExited -and $script:p.MainWindowHandle -ne 0) ''
   $t = WaitText 'הדפדפן צריך להיות פתוח' 20
-  Check 'A: browser closed at start-up gives the "open the browser" notice' ($null -ne $t) ("after ${t}s; texts=" + ((Texts | Select-Object -First 12) -join ' | '))
-  Shot 'A-startup-notice'
-  Start-Sleep -Seconds 3
-  Check 'A: the app did not start the browser by itself at start-up' (-not (EdgeRunning)) ''
+  Check 'A: browser closed at start-up pops up the question whether to open the browser' ($null -ne $t) ("after ${t}s; texts=" + ((Texts | Select-Object -First 12) -join ' | '))
+  Shot 'A-startup-question'
+  Check 'A: the question has both answers' ((BtnByName 'Open browser yes') -and (BtnByName 'Open browser no')) ''
+  Invoke-El (BtnByName 'Open browser no')
+  Start-Sleep -Seconds 4
+  Check 'A: answering no: the app did not start the browser' (-not (EdgeRunning)) ''
   $o = StoreObj
   Check 'A: nothing was changed in the store by the failed sync' (-not $o.siteSync -or @($o.siteSync.PSObject.Properties).Count -eq 0) ''
 
@@ -92,6 +94,10 @@ try {
   # C. per-site sync button: the app starts the browser (minimized) because the user pressed the button
   $sw = [Diagnostics.Stopwatch]::StartNew()
   Invoke-El $syncBtns[0]
+  $q = WaitText 'הדפדפן צריך להיות פתוח' 15
+  Check 'C: pressing one site sync with the browser closed asks first' ($null -ne $q) ''
+  Check 'C: nothing started before the answer' (-not (EdgeRunning)) ''
+  Invoke-El (BtnByName 'Open browser yes')
   $t = WaitText 'סונכרנו' 60
   Check 'C: pressing one site sync (browser closed) starts the browser and syncs' ($null -ne $t) ("after ${t}s; browser running=$(EdgeRunning)")
   Start-Sleep -Milliseconds 800; Shot 'C-after-one-site'
@@ -144,9 +150,10 @@ try {
   Stop-App; Kill-Edge
   Start-App
   $t = WaitText 'הדפדפן צריך להיות פתוח' 20
-  Check 'F: restart with the browser closed gives the notice again' ($null -ne $t) ''
-  Start-Sleep -Seconds 4
-  Check 'F: the browser is still closed (the app did not start it)' (-not (EdgeRunning)) ''
+  Check 'F: restart with the browser closed asks again' ($null -ne $t) ''
+  $yes = BtnByName 'Open browser yes'; if ($yes) { Invoke-El $yes }
+  $t2 = $null; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 30 -and -not (EdgeRunning)) { Start-Sleep -Milliseconds 500 }
+  Check 'F: answering yes at start-up opens the browser' (EdgeRunning) ''
 }
 catch { L "SCRIPT ERROR: $_" ; Check 'script completed' $false "$_" }
 finally { Stop-App; Kill-Edge }

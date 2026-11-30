@@ -55,6 +55,8 @@ public class FeatureCommandOwnershipTests
             "OpenAllItemCommand",
             "SyncSiteCommand",
             "SyncAllSitesCommand",
+            "AcceptBrowserPromptCommand",
+            "DeclineBrowserPromptCommand",
             "ConfirmSelectionCommand",
             "BackToOpeningSelectionCommand",
             "ShowLastOpeningResultsCommand",

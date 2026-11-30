@@ -80,6 +80,16 @@
                     </StackPanel>
                 </Border>
 
+                <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Border Background="#f0f3f8" Padding="12,7" CornerRadius="4,4,0,0"><TextBlock Text="הודעות מוקפצות" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833"/></Border>
+                        <TextBlock Text="איפה בחלון תופיע ההודעה המוקפצת (כולל השאלה אם לפתוח את הדפדפן לסנכרון אתרים):" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Margin="14,12,14,4" HorizontalAlignment="Right"/>
+                        <ComboBox SelectedIndex="{Binding DataContext.PopupPositionIndex, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" FlowDirection="RightToLeft" Width="220" HorizontalAlignment="Right" Margin="14,0,14,12" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Popup position">
+                            <ComboBoxItem Content="למטה מימין (ברירת מחדל)"/><ComboBoxItem Content="למטה משמאל"/><ComboBoxItem Content="למעלה מימין"/><ComboBoxItem Content="למעלה משמאל"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
                 <!-- group 1: עדכונים -->
                 <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4">
                     <StackPanel>

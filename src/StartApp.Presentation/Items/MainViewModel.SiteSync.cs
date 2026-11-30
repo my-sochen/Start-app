@@ -18,11 +18,25 @@ public sealed partial class MainViewModel
     private void InitSiteSyncCommands()
     {
         SyncSiteCommand = Cmd(async p => { if (p is ItemRow row) await RunSiteSync(new[] { row.ItemId }, force: true, startBrowser: true); }, p => SiteSync is not null && !SiteSyncRunning && !ReadOnly && p is ItemRow { Type: "Link" });
+        AcceptBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(true), _ => BrowserPromptOpen);
+        DeclineBrowserPromptCommand = Cmd(_ => AnswerBrowserPrompt(false), _ => BrowserPromptOpen);
         SyncAllSitesCommand = Cmd(async _ => await RunSiteSync(null, force: true, startBrowser: true), _ => SiteSync is not null && !SiteSyncRunning && !ReadOnly);
     }
 
-    /// <summary>The automatic pass at app start. Never starts the browser by itself: a closed browser only gives the notice.</summary>
+    /// <summary>The automatic pass at app start. Never starts the browser without the user's yes in the question that pops up.</summary>
     public Task SyncDueSitesAtStart() => SiteSync is null || ReadOnly ? Task.CompletedTask : RunSiteSync(SiteSync.DueItemIds(_repo.Load()), force: false, startBrowser: false, quietWhenNothingToDo: true);
+
+    private TaskCompletionSource<bool>? _browserPrompt;
+    public bool BrowserPromptOpen => _browserPrompt is not null;
+    public string BrowserPromptMessage => "כדי לסנכרן אתרים הדפדפן צריך להיות פתוח. לפתוח אותו עכשיו? הוא ייפתח ממוזער.";
+    public ICommand AcceptBrowserPromptCommand { get; private set; } = null!;
+    public ICommand DeclineBrowserPromptCommand { get; private set; } = null!;
+    private Task<bool> AskOpenBrowser()
+    {
+        _browserPrompt ??= new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Raise(nameof(BrowserPromptOpen)); RaiseCommands(); return _browserPrompt.Task;
+    }
+    private void AnswerBrowserPrompt(bool open) { var p = _browserPrompt; _browserPrompt = null; Raise(nameof(BrowserPromptOpen)); RaiseCommands(); p?.TrySetResult(open); }
 
     private async Task RunSiteSync(IReadOnlyCollection<string>? ids, bool force, bool startBrowser, bool quietWhenNothingToDo = false)
     {
@@ -32,7 +46,10 @@ public sealed partial class MainViewModel
         try
         {
             ShowToast("מסנכרן אתרים…", false);
-            var report = await SiteSync.Sync(ids, force, startBrowser);
+            var report = await SiteSync.Sync(ids, force, startBrowser: false);
+            // Browser closed: always ask first (sync-all, one site, and app start); on yes it opens minimized.
+            if (report.State == SiteSyncState.BrowserClosed && await AskOpenBrowser())
+            { ShowToast("פותח את הדפדפן ומסנכרן…", false); report = await SiteSync.Sync(ids, force, startBrowser: true); }
             Show(_repo.Load()); if (InAllItems) RefreshAllItems(); SiteIconsChanged?.Invoke();
             ShowToast(SiteSyncMessage(report), report.State != SiteSyncState.Done);
         }
@@ -44,7 +61,7 @@ public sealed partial class MainViewModel
     public static string SiteSyncMessage(SiteSyncReport r) => r.State switch
     {
         SiteSyncState.NoSupportedBrowser => "הדפדפן המוגדר כברירת מחדל אינו Chrome או Edge, לכן האייקונים נשארים כלליים.",
-        SiteSyncState.BrowserClosed => "כדי לסנכרן אתרים הדפדפן צריך להיות פתוח. פתחו את הדפדפן ונסו שוב.",
+        SiteSyncState.BrowserClosed => "הסנכרון לא בוצע כי הדפדפן סגור. אפשר לסנכרן שוב מתי שנוח.",
         _ when r.Considered == 0 => "אין אתרים לסנכרן.",
         _ when r.Synced == 0 && r.Unreachable == 0 => "כל האתרים כבר מסונכרנים.",
         _ => r.Unreachable == 0 ? $"סונכרנו {r.Synced} אתרים." : $"סונכרנו {r.Synced} אתרים. {r.Unreachable} לא נמצאו, הכתובת נשארה."
