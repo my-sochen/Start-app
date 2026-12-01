@@ -43,7 +43,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          & ./tools/portable-entry/package.ps1 -Payload payload -Launcher portable-build/Start-app.exe -Destination portable
+          & ./tools/portable-entry/package.ps1 -Payload payload -Launcher portable-build/CTW-Launcher.exe -Destination portable
           Compress-Archive portable/* product.zip
           Expand-Archive product.zip extracted
           # Execute the actual payload from the extracted ZIP, not the UI harness.

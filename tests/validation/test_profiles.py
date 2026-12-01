@@ -116,6 +116,11 @@ class Profiles(unittest.TestCase):
         self.assertIn('-Extracted verify-ship', text)
         self.assertIn('--evidence ../cand/validation-binding.json', text)
         self.assertIn('retention-days: 5', text)
+        self.assertIn('CTW-Launcher-Setup', text)
+        self.assertIn('--version $env:VERSION --layout portable', text)
+        self.assertLess(text.index('CTW-Launcher-Setup'), text.index('make_manifest.py --dir'))
+        self.assertLess(text.index('make_manifest.py --dir'), text.index('Verify candidate consistency'))
+        self.assertNotIn('gh release', text)
         self.assertIn("UI_GATE: ${{ needs.ui-gate.result == 'success' && 'passed' || 'failed' }}", text)
 
 

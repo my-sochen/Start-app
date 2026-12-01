@@ -41,6 +41,41 @@ class CandidateTests(unittest.TestCase):
  def test_nested_drive_rejected(self):self.check('portable',self.portable()+['App/C:/x'],1,reason='ZIP contains unsafe path')
  def test_ads_rejected(self):self.check('portable',self.portable()+['App/file:stream'],1,reason='ZIP contains unsafe path')
  def test_backslash_rejected(self):self.check('portable',self.portable()+['App/..\\escape'],1,reason='ZIP contains unsafe path')
+ def installer_case(self,mutate=None,expected=0,reason=None,name=None,VERSION=VERSION):
+  with tempfile.TemporaryDirectory() as tmp:
+   d=Path(tmp);z=d/'StartApp-win-x64.zip'
+   with zipfile.ZipFile(z,'w') as out:
+    for n in self.portable():
+     out.writestr(n, f'{SHA} {VERSION}' if n.endswith('PROTOTYPE-NOTICE.txt') else 'synthetic')
+   digest=hashlib.sha256(z.read_bytes()).hexdigest()
+   (d/(z.name+'.sha256')).write_text(f'{digest} {z.name}')
+   (d/'BUILDINFO.txt').write_text(f'commit: {SHA}\nversion: {VERSION}\nsha256: {digest}\n')
+   inst=name or f'CTW-Launcher-Setup-{VERSION}.exe'
+   (d/inst).write_bytes(b'MZ'+b'x'*40)
+   h=hashlib.sha256((d/inst).read_bytes()).hexdigest()
+   (d/(inst+'.sha256')).write_text(f'{h}  {inst}\n')
+   r=subprocess.run([sys.executable,str(ROOT/'.github/release/make_manifest.py'),'--dir',tmp,'--sha',SHA,'--version',VERSION,'--ui-gate','passed','--layout','portable'],capture_output=True,text=True)
+   if r.returncode!=0:
+    self.assertNotEqual(expected,0,r.stderr);return
+   if mutate:mutate(d,inst)
+   res=subprocess.run([sys.executable,str(ROOT/'.github/release/verify_candidate.py'),'--dir',tmp,'--sha',SHA,'--version',VERSION,'--layout','portable'],capture_output=True,text=True)
+   self.assertEqual(res.returncode,expected,res.stdout+res.stderr)
+   if reason:self.assertIn(reason,res.stdout)
+ def test_installer_pass(self):self.installer_case()
+ def test_beta_installer_pass(self):self.installer_case(VERSION='0.2.0-beta.1')
+ def test_beta_manifest_channel_is_beta(self):
+  def m(d,i):self.assertEqual(json.loads((d/'manifest.json').read_text())['channel'],'beta')
+  self.installer_case(m,VERSION='0.2.0-beta.1')
+ def test_installer_manifest_entry(self):
+  def m(d,i):
+   mf=json.loads((d/'manifest.json').read_text());self.assertEqual(mf['installer']['name'],i);self.assertEqual(mf['installer']['size'],42)
+  self.installer_case(m)
+ def test_installer_wrong_version_rejected(self):self.installer_case(expected=1,reason='installer version',name='CTW-Launcher-Setup-0.9.9.exe')
+ def test_installer_bad_name_rejected(self):self.installer_case(expected=1,name='CTW-Launcher-Setup-bad.exe')
+ def test_installer_not_mz_rejected(self):self.installer_case(lambda d,i:(d/i).write_bytes(b'PK'+b'x'*40),1,'not a Windows executable')
+ def test_installer_changed_after_manifest_rejected(self):self.installer_case(lambda d,i:(d/i).write_bytes(b'MZ'+b'y'*40),1,'sha256')
+ def test_installer_checksum_file_wrong_rejected(self):self.installer_case(lambda d,i:(d/(i+'.sha256')).write_text('0'*64+'  '+i),1,'sha256 file')
+ def test_installer_missing_checksum_rejected(self):self.installer_case(lambda d,i:(d/(i+'.sha256')).unlink(),1,'.sha256')
  @staticmethod
- def portable():return ['Start-app.exe','START-HERE.txt','App/StartApp.App.exe','App/PROTOTYPE-NOTICE.txt','App/KNOWN-LIMITS.txt']
+ def portable():return ['CTW-Launcher.exe','START-HERE.txt','App/StartApp.App.exe','App/PROTOTYPE-NOTICE.txt','App/KNOWN-LIMITS.txt']
 if __name__=='__main__':unittest.main()
