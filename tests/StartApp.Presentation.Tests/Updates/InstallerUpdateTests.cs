@@ -56,7 +56,36 @@ public class InstallerUpdateTests
         var root = Root();
         await Assert.ThrowsAsync<UpdatePackageVerificationException>(() => InstallerUpdateStager.StageAsync(Offer(Exe, layout: null), new Transport(Exe), root, null, CancellationToken.None));
         var proto = Offer(Exe) with { Version = "0.2.0-proto.2" };
-        await Assert.ThrowsAsync<UpdatePackageVerificationException>(() => InstallerUpdateStager.StageAsync(proto, new Transport(Exe), root, null, CancellationToken.None));
+        var spy = new Transport(Exe);
+        await Assert.ThrowsAsync<UpdatePackageVerificationException>(() => InstallerUpdateStager.StageAsync(proto, spy, root, null, CancellationToken.None));
+        Assert.Null(spy.Path); // refused before any download
+        Assert.False(Directory.Exists(root) && Directory.GetDirectories(root).Length > 0);
+    }
+
+    [Fact] public async Task Installer_changed_after_verification_is_not_started()
+    {
+        var root = Root();
+        try
+        {
+            var staged = await InstallerUpdateStager.StageAsync(Offer(Exe), new Transport(Exe), root, null, CancellationToken.None);
+            Assert.NotNull(staged.Sha256);
+            File.WriteAllBytes(staged.InstallerPath, [0x4D, 0x5A, 9, 9, 9]);
+            Assert.Throws<InvalidOperationException>(() => InstallerUpdateLauncher.Launch(staged, false, false));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact] public void Old_staged_installer_folders_are_removed_and_recent_ones_kept()
+    {
+        var root = Root(); Directory.CreateDirectory(root);
+        try
+        {
+            var old = Directory.CreateDirectory(Path.Combine(root, "installer-old")); var recent = Directory.CreateDirectory(Path.Combine(root, "installer-recent")); var other = Directory.CreateDirectory(Path.Combine(root, "keep-me"));
+            old.LastWriteTimeUtc = DateTime.UtcNow.AddDays(-3); other.LastWriteTimeUtc = DateTime.UtcNow.AddDays(-3);
+            InstallerUpdateStager.CleanupOld(root, TimeSpan.FromDays(1));
+            Assert.False(Directory.Exists(old.FullName)); Assert.True(Directory.Exists(recent.FullName)); Assert.True(Directory.Exists(other.FullName));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     [Fact] public void Setup_arguments_are_silent_per_user_and_keep_the_users_choices()
