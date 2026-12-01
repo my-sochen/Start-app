@@ -23,7 +23,7 @@ static class Failure
         var data = Path.Combine(local, "CTWLauncher");
         Prog = Path.Combine(ev, "failure-progress.txt"); File.AppendAllText(Prog, "start\n");
         var failed = false;
-        FileStream? hold = null;
+        Process? hold = null;
         try
         {
             var one = Directory.GetFiles(outDir, "CTW-Launcher-Setup-0.2.0-beta.1.exe").Single();
@@ -45,7 +45,12 @@ static class Failure
             var staged = await InstallerUpdateStager.StageAsync(offer, new CopyTransport(two), work, null, CancellationToken.None);
             // The product closes itself right after launching the installer; here the app is closed first, then the file is held.
             running.Kill(); await running.WaitForExitAsync(); await Task.Delay(1000);
-            hold = new FileStream(Path.Combine(install, target!), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            // A separate program holds the file (like antivirus or a backup tool would); this test program holds nothing,
+            // so the installer cannot close it as a side effect.
+            var holdPath = Path.Combine(install, target!).Replace("'", "''");
+            hold = Process.Start(new ProcessStartInfo("pwsh", "-NoProfile -Command \"$f=[IO.File]::Open('" + holdPath + "','Open','ReadWrite','None'); Start-Sleep 900\"") { UseShellExecute = false, CreateNoWindow = true })!;
+            await Task.Delay(4000);
+            Note("holder program running", !hold.HasExited);
             InstallerUpdateLauncher.Launch(staged, true, true);
             var deadline = DateTime.UtcNow.AddMinutes(3); var setupGone = false;
             while (DateTime.UtcNow < deadline)
@@ -55,6 +60,7 @@ static class Failure
             }
             Note("installer process ended by itself within 3 minutes", setupGone);
             await Task.Delay(3000);
+            Note("holder program still alive after installer ran (false = installer closed it)", !hold.HasExited);
             Note("app running after the failed update (user would see)", Process.GetProcessesByName("StartApp.App").Length);
             Note("version on disk while the file is still held", Ver(install));
             Note("uninstaller present", Directory.Exists(install) && Directory.GetFiles(install, "unins*.exe").Length > 0);
@@ -71,7 +77,7 @@ static class Failure
             }
             else Note("installer log present", false);
             // Recovery: release the file and try to start the app as the user would.
-            hold.Dispose(); hold = null;
+            try { hold.Kill(true); await hold.WaitForExitAsync(); } catch { } hold = null;
             var again = Process.Start(new ProcessStartInfo(Path.Combine(install, "StartApp.App.exe")) { UseShellExecute = false });
             await Task.Delay(5000);
             Note("app starts again after the file is released", again is not null && !again.HasExited);
@@ -90,7 +96,7 @@ static class Failure
         catch (Exception e) { File.WriteAllText(Path.Combine(ev, "failure-error.txt"), e.ToString()); return 1; }
         finally
         {
-            hold?.Dispose();
+            try { hold?.Kill(true); } catch { }
             File.WriteAllText(Path.Combine(ev, "failure-observations.json"), JsonSerializer.Serialize(Obs, new JsonSerializerOptions { WriteIndented = true }));
         }
     }
