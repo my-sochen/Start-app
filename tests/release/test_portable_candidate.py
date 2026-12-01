@@ -54,8 +54,6 @@ class CandidateTests(unittest.TestCase):
    (d/inst).write_bytes(b'MZ'+b'x'*40)
    h=hashlib.sha256((d/inst).read_bytes()).hexdigest()
    (d/(inst+'.sha256')).write_text(f'{h}  {inst}\n')
-   (d/'CTW-Launcher-win-x64.zip').write_bytes(z.read_bytes())
-   (d/'CTW-Launcher-win-x64.zip.sha256').write_text(f'{digest}  CTW-Launcher-win-x64.zip\n')
    r=subprocess.run([sys.executable,str(ROOT/'.github/release/make_manifest.py'),'--dir',tmp,'--sha',SHA,'--version',VERSION,'--ui-gate','passed','--layout','portable'],capture_output=True,text=True)
    if r.returncode!=0:
     self.assertNotEqual(expected,0,r.stderr);return
@@ -74,7 +72,6 @@ class CandidateTests(unittest.TestCase):
  def test_installer_changed_after_manifest_rejected(self):self.installer_case(lambda d,i:(d/i).write_bytes(b'MZ'+b'y'*40),1,'sha256')
  def test_installer_checksum_file_wrong_rejected(self):self.installer_case(lambda d,i:(d/(i+'.sha256')).write_text('0'*64+'  '+i),1,'sha256 file')
  def test_installer_missing_checksum_rejected(self):self.installer_case(lambda d,i:(d/(i+'.sha256')).unlink(),1,'.sha256')
- def test_ctw_zip_copy_must_match_zip(self):self.installer_case(lambda d,i:(d/'CTW-Launcher-win-x64.zip').write_bytes(b'other'),1,'differs')
  @staticmethod
  def portable():return ['CTW-Launcher.exe','START-HERE.txt','App/StartApp.App.exe','App/PROTOTYPE-NOTICE.txt','App/KNOWN-LIMITS.txt']
 if __name__=='__main__':unittest.main()

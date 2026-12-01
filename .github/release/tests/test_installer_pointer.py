@@ -52,10 +52,19 @@ class PickerTests(unittest.TestCase):
         r = release(("StartApp-win-x64.zip", "manifest.json"))
         self.assertIsNone(p.select_installer_pointer([r], {TAG: manifest()}))
 
-    def test_zip_missing_fails_both(self):
+    def test_installer_only_release(self):
         r = release(("manifest.json", NAME, NAME + ".sha256"))
-        self.assertIsNone(p.select_pointer([r], {TAG: manifest()})[0])
+        self.assertIsNone(p.select_pointer([r], {TAG: manifest()})[0])      # portable-v1 needs the zip
+        self.assertEqual(p.select_installer_pointer([r], {TAG: manifest()})["asset"], NAME)
+
+    def test_installer_without_checksum_asset_rejected(self):
+        r = release(("manifest.json", NAME))
         self.assertIsNone(p.select_installer_pointer([r], {TAG: manifest()}))
+
+    def test_installer_only_still_needs_passed_gates(self):
+        r = release(("manifest.json", NAME, NAME + ".sha256"))
+        m = manifest(); m["ui_gate"] = "failed"
+        self.assertIsNone(p.select_installer_pointer([r], {TAG: m}))
 
     def test_wrong_installer_names_rejected(self):
         for bad in ("Setup.exe", "CTW-Launcher-Setup-x.exe", "CTW-Launcher-Setup-0.1.0-proto.9.exe", NAME + ".zip", "StartApp-win-x64.zip"):
