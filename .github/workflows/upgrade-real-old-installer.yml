@@ -1,0 +1,57 @@
+name: upgrade-real-old-installer
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  APP_VERSION: '0.2.0-beta.0'
+on:
+  push:
+    branches:
+    - feat/rename-ctw
+    paths:
+    - .github/upgrade-real-trigger.txt
+    - .github/workflows/upgrade-real-old-installer.yml
+    - .github/installer/upgrade-real.ps1
+jobs:
+  upgrade:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: dev
+        path: old
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: '10.0.404'
+    - name: Publish older app (dev, still named Start App)
+      shell: pwsh
+      run: |
+        dotnet publish old/src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$env:APP_VERSION -nr:false -o old/installer/payload
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Publish rename-branch app
+      shell: pwsh
+      run: |
+        dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$env:APP_VERSION -nr:false -o installer/payload
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Install Inno Setup 6
+      shell: pwsh
+      run: choco install innosetup --no-progress -y
+    - name: Compile both installers
+      shell: pwsh
+      run: |
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$PWD\old\installer\payload" "/O$PWD\old-out" "old\installer\StartApp.iss"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$PWD\installer\payload" "/O$PWD\out" "installer\StartApp.iss"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Real upgrade from the older installer, with screenshots
+      shell: pwsh
+      run: ./.github/installer/upgrade-real.ps1
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: upgrade-real-evidence
+        path: upgrade-evidence/
