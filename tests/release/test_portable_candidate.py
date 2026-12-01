@@ -41,7 +41,7 @@ class CandidateTests(unittest.TestCase):
  def test_nested_drive_rejected(self):self.check('portable',self.portable()+['App/C:/x'],1,reason='ZIP contains unsafe path')
  def test_ads_rejected(self):self.check('portable',self.portable()+['App/file:stream'],1,reason='ZIP contains unsafe path')
  def test_backslash_rejected(self):self.check('portable',self.portable()+['App/..\\escape'],1,reason='ZIP contains unsafe path')
- def installer_case(self,mutate=None,expected=0,reason=None,name=None):
+ def installer_case(self,mutate=None,expected=0,reason=None,name=None,VERSION=VERSION):
   with tempfile.TemporaryDirectory() as tmp:
    d=Path(tmp);z=d/'StartApp-win-x64.zip'
    with zipfile.ZipFile(z,'w') as out:
@@ -62,6 +62,10 @@ class CandidateTests(unittest.TestCase):
    self.assertEqual(res.returncode,expected,res.stdout+res.stderr)
    if reason:self.assertIn(reason,res.stdout)
  def test_installer_pass(self):self.installer_case()
+ def test_beta_installer_pass(self):self.installer_case(VERSION='0.2.0-beta.1')
+ def test_beta_manifest_channel_is_beta(self):
+  def m(d,i):self.assertEqual(json.loads((d/'manifest.json').read_text())['channel'],'beta')
+  self.installer_case(m,VERSION='0.2.0-beta.1')
  def test_installer_manifest_entry(self):
   def m(d,i):
    mf=json.loads((d/'manifest.json').read_text());self.assertEqual(mf['installer']['name'],i);self.assertEqual(mf['installer']['size'],42)

@@ -9,7 +9,7 @@ import argparse, hashlib, json, re, sys, zipfile
 from pathlib import Path
 
 ASSET = "StartApp-win-x64.zip"
-VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-proto\.[0-9]+")
+VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-(?:proto|beta)\.[0-9]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 INSTALLER_RE = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
 
@@ -80,7 +80,7 @@ def main():
     need(isinstance(mf, dict), "manifest must be an object")
     if not isinstance(mf, dict): return fail(errs)
     exp = {"schema": 1, "commit": a.sha, "sha256": real, "asset": ASSET, "version": a.version,
-           "channel": "prototype", "prerelease": True, "size": (d / ASSET).stat().st_size, "unit_tests": "passed"}
+           "channel": "beta" if "-beta." in a.version else "prototype", "prerelease": True, "size": (d / ASSET).stat().st_size, "unit_tests": "passed"}
     for k, v in exp.items():
         need(mf.get(k) == v and type(mf.get(k)) is type(v), f"manifest {k} wrong or missing")
     need(mf.get("ui_gate") in ("not-gated", "failed", "passed"), "manifest ui_gate must be 'not-gated', 'failed' or 'passed'")

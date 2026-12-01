@@ -8,7 +8,7 @@ ap.add_argument("--dir", required=True); ap.add_argument("--sha", required=True)
 ap.add_argument("--ui-gate", default="not-gated", choices=["passed", "failed", "not-gated"])
 a = ap.parse_args()
 z = Path(a.dir) / "StartApp-win-x64.zip"
-m = {"schema": 1, "version": a.version, "channel": "prototype", "prerelease": True,
+m = {"schema": 1, "version": a.version, "channel": "beta" if "-beta." in a.version else "prototype", "prerelease": True,
      "commit": a.sha, "asset": z.name, "size": z.stat().st_size,
      "sha256": hashlib.sha256(z.read_bytes()).hexdigest(),
      "unit_tests": "passed",      # package job runs only after the tests job succeeded on this sha
