@@ -11,6 +11,46 @@ from pathlib import Path
 ASSET = "StartApp-win-x64.zip"
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-proto\.[0-9]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+INSTALLER_RE = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
+ZIP_COPY = "CTW-Launcher-win-x64.zip"
+
+def check_installer(d, mf, version, need):
+    """Installer checks. The installer is optional for old candidates; when the manifest
+    or the directory names one, every check applies."""
+    files = sorted(x for x in d.glob("CTW-Launcher-Setup-*.exe"))
+    entry = mf.get("installer")
+    if not files and entry is None:
+        return
+    need(len(files) == 1 and entry is not None, "installer file and manifest installer entry must both exist, exactly one installer")
+    if len(files) != 1 or not isinstance(entry, dict): return
+    f = files[0]
+    m = INSTALLER_RE.fullmatch(f.name)
+    need(m is not None, "installer name must match CTW-Launcher-Setup-X.Y.Z*.exe")
+    need(m is not None and m.group(1) == version, "installer version != manifest version")
+    data = f.read_bytes()
+    real = hashlib.sha256(data).hexdigest()
+    need(len(data) > 0 and data[:2] == b"MZ", "installer is empty or not a Windows executable (MZ)")
+    sums = Path(str(f) + ".sha256")
+    need(sums.is_file(), "missing installer .sha256")
+    if sums.is_file():
+        parts = sums.read_text(encoding="ascii", errors="replace").split()
+        need(len(parts) == 2 and parts[0].lower() == real and parts[1].lstrip("*") == f.name, "installer sha256 file does not match installer")
+    need(entry.get("name") == f.name, "manifest installer name wrong")
+    need(entry.get("sha256") == real, "manifest installer sha256 wrong")
+    need(type(entry.get("size")) is int and entry.get("size") == len(data), "manifest installer size wrong")
+
+def check_zip_copy(d, real, need):
+    c = d / ZIP_COPY
+    if not c.exists() and not (d / (ZIP_COPY + ".sha256")).exists():
+        return
+    need(c.is_file(), f"missing {ZIP_COPY}")
+    if c.is_file():
+        need(hashlib.sha256(c.read_bytes()).hexdigest() == real, f"{ZIP_COPY} differs from {ASSET}")
+        s = d / (ZIP_COPY + ".sha256")
+        need(s.is_file(), f"missing {ZIP_COPY}.sha256")
+        if s.is_file():
+            parts = s.read_text(encoding="ascii", errors="replace").split()
+            need(len(parts) == 2 and parts[0].lower() == real and parts[1].lstrip("*") == ZIP_COPY, f"{ZIP_COPY}.sha256 wrong")
 
 def fields(text, key):
     return re.findall(rf"^{re.escape(key)}:[ \t]*(.*?)[ \t]*$", text, re.M)
@@ -59,6 +99,8 @@ def main():
         need(mf.get(k) == v and type(mf.get(k)) is type(v), f"manifest {k} wrong or missing")
     need(mf.get("ui_gate") in ("not-gated", "failed", "passed"), "manifest ui_gate must be 'not-gated', 'failed' or 'passed'")
 
+    check_installer(d, mf, a.version, need)
+    check_zip_copy(d, real, need)
     with zipfile.ZipFile(d / ASSET) as z:
         names = z.namelist()
         need(len(names) == len(set(names)), "ZIP has duplicate entries")
@@ -71,12 +113,12 @@ def main():
             t = z.read(prefix + "PROTOTYPE-NOTICE.txt").decode("utf-8-sig")
             need(a.sha in t and a.version in t, "notice must name both sha and version")
         if a.layout == "portable":
-            required_root = {"Start-app.exe", "START-HERE.txt"}
+            required_root = {"CTW-Launcher.exe", "START-HERE.txt"}
             # Optional helper is copied by the icon feature's packager, never executed here.
             # Keep older portable-v1 archives valid; allow this exact root filename only.
             allowed_root = required_root | {"Create-DesktopShortcut.ps1"}
             root = {n for n in names if "/" not in n}
-            need(required_root <= root <= allowed_root, "portable root must contain Start-app.exe and START-HERE.txt, with only optional Create-DesktopShortcut.ps1")
+            need(required_root <= root <= allowed_root, "portable root must contain CTW-Launcher.exe and START-HERE.txt, with only optional Create-DesktopShortcut.ps1")
             need("App/StartApp.App.exe" in names, "portable ZIP lacks actual app under App/")
             need(all(n in allowed_root or n.startswith("App/") for n in names), "unexpected portable ZIP entry")
             need(mf.get("layout") == "portable-v1", "portable manifest layout missing")

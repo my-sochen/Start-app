@@ -30,7 +30,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     DWORD attributes = GetFileAttributesW(target);
     if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) {
         result = ERROR_FILE_NOT_FOUND;
-        message = L"Keep Start-app.exe beside its App folder. Extract the entire ZIP again; do not move the EXE alone.\n\nיש להשאיר את קובץ ההפעלה לצד תיקיית App ולחלץ את כל קובצי ה-ZIP.";
+        message = L"Keep CTW-Launcher.exe beside its App folder. Extract the entire ZIP again; do not move the EXE alone.\n\nיש להשאיר את קובץ ההפעלה לצד תיקיית App ולחלץ את כל קובצי ה-ZIP.";
         goto fail;
     }
     size_t n = wcslen(target);

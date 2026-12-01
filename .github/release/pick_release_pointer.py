@@ -39,6 +39,8 @@ from datetime import datetime, timezone
 ASSET = "StartApp-win-x64.zip"
 TAG_RE = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+-proto\.([0-9]+))$")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+INSTALLER_PATTERN = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
+DIGEST_RE = re.compile(r"[0-9a-f]{64}")
 
 
 class Reject(Exception):
@@ -93,6 +95,63 @@ def evaluate(release, manifest):
         "sha256": manifest.get("sha256"),
         "size": manifest.get("size"),
     }
+
+
+def layout_asset_error(layout, asset):
+    """portable-v1 names the zip, installer-v1 names an installer; never crossed."""
+    if layout == "portable-v1":
+        return None if asset == ASSET else "portable-v1 must name " + ASSET
+    if layout == "installer-v1":
+        return None if isinstance(asset, str) and INSTALLER_PATTERN.fullmatch(asset) else "installer-v1 must name a CTW-Launcher-Setup installer"
+    return "unknown layout %r" % (layout,)
+
+
+def evaluate_installer(release, manifest):
+    """Second, independent pointer (installer-v1). Starts from the portable evaluation,
+    so every portable rule still applies, then needs a matching installer asset.
+    Raises Reject; never changes the portable-v1 result."""
+    base = evaluate(release, manifest)
+    entry = manifest.get("installer")
+    if not isinstance(entry, dict):
+        raise Reject("manifest has no installer entry")
+    name = entry.get("name")
+    m = INSTALLER_PATTERN.fullmatch(name) if isinstance(name, str) else None
+    if not m:
+        raise Reject("installer name does not match CTW-Launcher-Setup-X.Y.Z*.exe")
+    if m.group(1) != base["version"]:
+        raise Reject("installer version != manifest version")
+    if not isinstance(entry.get("sha256"), str) or DIGEST_RE.fullmatch(entry["sha256"]) is None:
+        raise Reject("installer sha256 invalid")
+    if type(entry.get("size")) is not int or entry["size"] <= 0:
+        raise Reject("installer size invalid")
+    assets = _assets(release)
+    if name not in assets or (name + ".sha256") not in assets:
+        raise Reject("installer or its .sha256 asset missing from release")
+    url = assets[name].get("browser_download_url")
+    if not isinstance(url, str) or not url.startswith("https://"):
+        raise Reject("installer has no https browser_download_url")
+    return dict(base, asset=name, url=url, sha256=entry["sha256"], size=entry["size"])
+
+
+def select_installer_pointer(releases, manifests):
+    """Like select_pointer, for installer-v1. None when no release qualifies."""
+    best = None
+    for rel in releases or []:
+        try:
+            cand = evaluate_installer(rel, manifests.get(rel.get("tag_name") or "?"))
+        except Reject:
+            continue
+        if best is None or cand["build"] > best["build"]:
+            best = cand
+        elif cand["build"] == best["build"] and cand["tag"] != best["tag"]:
+            raise ValueError("two qualifying installer releases share build %d" % cand["build"])
+    return best
+
+
+def installer_pointer_document(cand):
+    return {"schema": 1, "channel": "prototype", "layout": "installer-v1",
+            "version": cand["version"], "tag": cand["tag"], "commit": cand["commit"],
+            "asset": cand["asset"], "url": cand["url"], "sha256": cand["sha256"], "size": cand["size"]}
 
 
 def select_pointer(releases, manifests):

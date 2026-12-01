@@ -14,7 +14,7 @@
 name: validation-feature-e2e
 on:
   push:
-    branches: [feat/beta-own-data-folder, feat/settings-tab, feat/validation-profiles-v1, fix/notice-validation-binding, feat/prototype-ux-capture-integration, fix/capture-ui-readiness, fix/native-picker-readiness, feat/update-settings-placement, feat/approved-update-notifier, feat/portable-release-wiring-local, feat/portable-candidate-integration, feat/per-instance-items, feat/browser-icon-display, feat/release-integration-unified, feat/capture-hover-animation, dev, test/validation]
+    branches: [feat/beta-own-data-folder, feat/release-installer-pipeline, feat/settings-tab, feat/validation-profiles-v1, fix/notice-validation-binding, feat/prototype-ux-capture-integration, fix/capture-ui-readiness, fix/native-picker-readiness, feat/update-settings-placement, feat/approved-update-notifier, feat/portable-release-wiring-local, feat/portable-candidate-integration, feat/per-instance-items, feat/browser-icon-display, feat/release-integration-unified, feat/capture-hover-animation, dev, test/validation]
   # Targeted dev cadence (owner 22.11): per-push full UI runs burn ~25 min on infra flakes.
   # Push to feat/settings-tab runs resolve+unit tests only; UI runs come from a manual dispatch.
   # ui_scope=cycle1-only: synthetic captures + cycle-1 flow (+readiness tests) - the capture
@@ -188,7 +188,7 @@ jobs:
         shell: pwsh
         run: |
           python --version; if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/.github/e2e/smoke-package.ps1') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
+          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/.github/e2e/smoke-package.ps1','trusted/installer/StartApp.iss') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
           if ((git -C src rev-parse HEAD) -ne $env:SHA) { 'candidate checkout differs from pushed sha'; exit 1 }
           foreach($f in 'trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1') {
             $tokens=$null;$errors=$null
@@ -227,7 +227,7 @@ jobs:
         shell: pwsh
         run: |
           foreach($suffix in 'a','b') {
-            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/Start-app.exe' -Destination "src/portable-$suffix"
+            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/CTW-Launcher.exe' -Destination "src/portable-$suffix"
           }
       - name: Compare payloads (REPORT ONLY, never fails the job)
         shell: pwsh
@@ -237,6 +237,19 @@ jobs:
           $diff = Compare-Object (PayloadHashes 'portable-a') (PayloadHashes 'portable-b')
           if ($diff) { 'REPRODUCIBLE=no (same-runner, same-path comparison; report only)' | Tee-Object diag/reproducibility.txt; $diff | Format-Table | Out-String | Tee-Object diag/reproducibility-diff.txt }
           else { 'REPRODUCIBLE=yes (scoped: same runner image, same paths; not a cross-run guarantee)' | Tee-Object diag/reproducibility.txt }
+      - name: Build installer from the same payload (CTW-Launcher-Setup, checksum)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force cand | Out-Null
+          choco install innosetup --no-progress -y
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\src\pkg-a" "/O$PWD\cand" "trusted\installer\StartApp.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $exe = @(Get-ChildItem cand/CTW-Launcher-Setup-*.exe)
+          if ($exe.Count -ne 1) { 'expected exactly one installer'; exit 1 }
+          $bytes = [System.IO.File]::ReadAllBytes($exe[0].FullName)
+          if ($bytes.Length -eq 0 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { 'installer is not a Windows executable'; exit 1 }
+          $hash = (Get-FileHash $exe[0].FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe[0].Name)" | Out-File -Encoding ascii "$($exe[0].FullName).sha256"
       - name: Build normalized ZIP, hash, BUILDINFO, manifest
         shell: pwsh
         run: |
@@ -273,6 +286,8 @@ jobs:
             python .github/e2e/validation-profile.py --ref $env:GITHUB_REF --evidence ../cand/validation-binding.json --zip ../cand/StartApp-win-x64.zip
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } finally { Pop-Location }
+          Copy-Item cand/StartApp-win-x64.zip cand/CTW-Launcher-win-x64.zip
+          "$hash  CTW-Launcher-win-x64.zip" | Out-File -Encoding ascii cand/CTW-Launcher-win-x64.zip.sha256
           python trusted/.github/release/make_manifest.py --dir cand --sha $env:SHA --version $env:VERSION --ui-gate $env:UI_GATE --layout portable
       - name: Verify candidate consistency (verifier)
         shell: pwsh

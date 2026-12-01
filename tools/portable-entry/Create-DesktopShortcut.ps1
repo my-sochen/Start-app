@@ -2,10 +2,10 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = $PSScriptRoot
-$target = Join-Path $root 'Start-app.exe'
+$target = Join-Path $root 'CTW-Launcher.exe'
 $payload = Join-Path $root 'App/StartApp.App.exe'
 if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or -not (Test-Path -LiteralPath $payload -PathType Leaf)) {
-    throw 'Extract the entire portable ZIP first. Keep this script beside Start-app.exe and its App folder.'
+    throw 'Extract the entire portable ZIP first. Keep this script beside CTW-Launcher.exe and its App folder.'
 }
 $desktop = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
 if ([string]::IsNullOrWhiteSpace($desktop) -or -not (Test-Path -LiteralPath $desktop -PathType Container)) { throw 'Current-user Desktop folder is unavailable.' }

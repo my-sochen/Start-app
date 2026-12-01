@@ -16,7 +16,7 @@ FULL_REFS = {
     'feat/approved-update-notifier', 'feat/portable-release-wiring-local',
     'feat/portable-candidate-integration', 'feat/per-instance-items',
     'feat/browser-icon-display', 'feat/release-integration-unified',
-    'test/validation', 'feat/beta-own-data-folder', 'feat/settings-tab', 'feat/capture-hover-animation',
+    'test/validation', 'feat/beta-own-data-folder', 'feat/release-installer-pipeline', 'feat/settings-tab', 'feat/capture-hover-animation',
 }
 
 
