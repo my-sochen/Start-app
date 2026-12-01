@@ -28,11 +28,9 @@ static class Failure
             var two = Directory.GetFiles(outDir, "CTW-Launcher-Setup-0.2.0-beta.2.exe").Single();
             // A program file that differs between the two versions. It is held AFTER the app is closed, which is
             // exactly the state the installer meets when another program (antivirus, backup, indexer) has it open.
-            var differing = Directory.GetFiles(payloadNew, "StartApp.*.dll", SearchOption.TopDirectoryOnly)
-                .Select(Path.GetFileName).Where(f => File.Exists(Path.Combine(payloadOld, f!)) && Hash(Path.Combine(payloadOld, f!)) != Hash(Path.Combine(payloadNew, f!))).ToArray();
-            Note("program files that differ between the two versions (first 5)", differing.Take(5).ToArray());
-            var target = differing.FirstOrDefault() ?? throw new Exception("No differing program file to hold; cannot stage the failure");
-            Note("file held open", target!);
+            // The app's own program file: the first one the installer must replace (the first test proved beta.2 replaces it).
+            var target = "StartApp.App.dll";
+            Note("file held open", target);
             var p = Process.Start(new ProcessStartInfo(one, "/VERYSILENT /NORESTART /TASKS=\"desktopicon,startup,!launchafter\"") { UseShellExecute = false })!;
             await p.WaitForExitAsync(); if (p.ExitCode != 0) throw new Exception("beta.1 install failed");
             Directory.CreateDirectory(data);

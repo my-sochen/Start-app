@@ -41,8 +41,10 @@ internal static class Program
         var app = new Application();
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/StartApp.App;component/SharedResources.xaml") });
         var host = new Window { Width = 900, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterScreen, Content = new Grid() };
+        var started = false;
         host.ContentRendered += async (_, _) =>
         {
+            if (started) return; started = true;
             try
             {
                 Step("content rendered");
