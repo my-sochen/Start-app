@@ -25,8 +25,8 @@ public sealed class BetaDescriptorGoldenTests
     [Fact]public void Golden_with_prototype_layout_or_zip_name_is_rejected_by_the_app()
     {
         var text=Encoding.UTF8.GetString(Golden());
-        Assert.ThrowsAny<Exception>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("installer-v1","portable-v1")),Now));
-        Assert.ThrowsAny<Exception>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("CTW-Launcher-Setup-0.2.0-beta.2.exe","StartApp-win-x64.zip")),Now));
-        Assert.ThrowsAny<Exception>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("CTW-Launcher-Setup-0.2.0-beta.2.exe","CTW-Launcher-Setup-0.2.0-beta.3.exe")),Now));
+        Assert.ThrowsAny<InvalidDataException>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("installer-v1","portable-v1")),Now));
+        Assert.ThrowsAny<InvalidDataException>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("CTW-Launcher-Setup-0.2.0-beta.2.exe","StartApp-win-x64.zip")),Now));
+        Assert.ThrowsAny<InvalidDataException>(()=>MainBetaNoticeSource.ParseDescriptor(Encoding.UTF8.GetBytes(text.Replace("CTW-Launcher-Setup-0.2.0-beta.2.exe","CTW-Launcher-Setup-0.2.0-beta.3.exe")),Now));
     }
 }
