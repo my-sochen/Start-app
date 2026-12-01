@@ -29,7 +29,7 @@ public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Prototy
     }
 }
 
-public sealed record ApprovedUpdate(string Version, string Commit, string Sha256, string? PublicationIdentity = null);
+public sealed record ApprovedUpdate(string Version, string Commit, string Sha256, string? PublicationIdentity = null, string? Layout = null);
 public interface IApprovedUpdateSource
 {
     Task<ApprovedUpdate?> ReadAsync(CancellationToken cancellationToken);
@@ -84,6 +84,8 @@ public sealed class UpdateViewModel : ObservableBase, IDisposable
     public event Action? StartupUpdateAvailable;
     /// <summary>Phase 2: a verified package is staged; the app launches the apply helper and closes.</summary>
     public event Action<StagedUpdate>? StagedUpdateReady;
+    /// <summary>Beta installer-only update: the verified installer is ready; the app starts it and closes.</summary>
+    public event Action<StagedInstaller>? InstallerUpdateReady;
     private bool InAppInstallEnabled => _packageTransport is not null && _updateWorkRoot is not null;
 
     public UpdateViewModel(IApprovedUpdateSource source, string? installedVersion, Action<Uri> openBrowser, TimeSpan? timeout = null, bool revalidateBeforeDownload = false, Func<DateTime>? clock = null,
@@ -192,10 +194,33 @@ public sealed class UpdateViewModel : ObservableBase, IDisposable
         if (_disposed || !UpdateAvailable) return;
         // Phase 2: the approved package is downloaded, verified and staged in-app; the browser
         // route remains only for compositions without the package transport (dev/test seams).
-        if (InAppInstallEnabled && StagedUpdateReady is not null) { CurrentCheck = StageAndApplyAsync(); return; }
+        if (InAppInstallEnabled && _offered?.Layout == InstallerUpdateStager.Layout && InstallerUpdateReady is not null) { CurrentCheck = StageInstallerAsync(); return; }
+        if (InAppInstallEnabled && _offered?.Layout != InstallerUpdateStager.Layout && StagedUpdateReady is not null) { CurrentCheck = StageAndApplyAsync(); return; }
         try { _openBrowser(new Uri(OfficialWebsite)); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         { Status = "לא ניתן לפתוח דפדפן. כתובת האתר הרשמי: " + OfficialWebsite; }
+    }
+    private async Task StageInstallerAsync()
+    {
+        var offer = _offered;
+        if (offer is null) return;
+        IsBusy = true;
+        var progress = new Progress<int>(p => { if (!_disposed) Status = $"מוריד את הגרסה החדשה… {p}%"; });
+        Status = "מוריד את הגרסה החדשה…";
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+        try
+        {
+            var staged = await InstallerUpdateStager.StageAsync(offer, _packageTransport!, _updateWorkRoot!, progress, timeout.Token).ConfigureAwait(false);
+            if (_disposed) return;
+            Status = $"ההורדה הושלמה. האפליקציה נסגרת כעת, מתעדכנת לגרסה {offer.Version} ונפתחת מחדש.";
+            InstallerUpdateReady?.Invoke(staged);
+        }
+        catch (OperationCanceledException) { if (!_disposed) Status = "הורדת העדכון לא הושלמה בזמן. אפשר לנסות שוב."; }
+        catch (UpdatePackageVerificationException) { if (!_disposed) Status = "לא ניתן לאמת את קובץ ההתקנה של העדכון. ההתקנה בוטלה והגרסה הנוכחית ממשיכה לעבוד."; }
+        catch (Exception ex) when (ex is IOException or HttpRequestException or InvalidDataException or UnauthorizedAccessException)
+        { if (!_disposed) Status = "הורדת העדכון לא הושלמה. אפשר לנסות שוב. להורדה ידנית: " + OfficialWebsite; }
+        finally { if (!_disposed) IsBusy = false; }
     }
     private async Task StageAndApplyAsync()
     {
