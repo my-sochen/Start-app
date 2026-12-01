@@ -26,4 +26,19 @@ public class AliasTests
         var n = c.ReplaceTargetLocal(w.Id, m.Id!, "C:\\docs\\b.txt");
         Assert.Equal("b.txt", n.Name); Assert.Equal("notes", c.Store.Workspaces.Single().Items.Single().Name);
     }
+    [Fact] public void Blank_alias_means_no_alias_and_a_name_equal_to_the_original_is_not_an_alias()
+    {
+        var c = new Catalog(new Store()); var w = c.CreateWorkspace("w");
+        var it = c.GetOrAddItem(ItemType.Link, "example.com", "https://example.com/"); var m = c.AddToWorkspace(w.Id, it.Id, null, "mine");
+        c.UpdateInstance(w.Id, m.Id!, "   ", null); Assert.Null(c.Store.Workspaces.Single().Items.Single().Name);
+        c.UpdateInstance(w.Id, m.Id!, "example.com", null); Assert.Null(c.Store.Workspaces.Single().Items.Single().Name);
+        var m2 = c.AddToWorkspace(w.Id, it.Id, null, "example.com"); Assert.Null(c.Store.Workspaces.Single().Items.Single(x => x.Id == m2.Id).Name);
+    }
+    [Fact] public void Copying_an_item_with_an_alias_to_another_workspace_keeps_the_alias_and_without_alias_adds_none()
+    {
+        var c = new Catalog(new Store()); var a = c.CreateWorkspace("a"); var b = c.CreateWorkspace("b");
+        var it = c.GetOrAddItem(ItemType.Link, "example.com", "https://example.com/"); var m = c.AddToWorkspace(a.Id, it.Id, null, "mine"); var n = c.AddToWorkspace(a.Id, it.Id);
+        var c1 = c.AddToWorkspace(b.Id, it.Id, null, m.Name); var c2 = c.AddToWorkspace(b.Id, it.Id, null, n.Name ?? it.Name);
+        Assert.Equal("mine", c1.Name); Assert.Null(c2.Name);
+    }
 }

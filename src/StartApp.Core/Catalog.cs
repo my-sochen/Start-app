@@ -263,6 +263,7 @@ public sealed class Catalog
         var ne = ValidateInstanceName(name); if (ne != null) throw new ArgumentException(ne);
         var de = ValidateDescription(description); if (de != null) throw new ArgumentException(de);
         if (string.IsNullOrWhiteSpace(description)) description = null;
+        if (name is not null && (string.IsNullOrWhiteSpace(name) || string.Equals(name, item.Name, StringComparison.Ordinal))) name = null; // a name equal to the original is not an alias
         var m = new Membership(itemId, launch, NewId("mi_", id => _s.Workspaces.SelectMany(x => x.Items).Any(x => x.Id == id)), name, description);
         w.Items.Add(m);
         return m;
@@ -294,6 +295,7 @@ public sealed class Catalog
         var ne = ValidateInstanceName(name); if (ne != null) throw new ArgumentException(ne);
         var de = ValidateDescription(description); if (de != null) throw new ArgumentException(de);
         if (description is not null && string.IsNullOrWhiteSpace(description)) description = "";
+        if (name is not null && _s.Items.TryGetValue(w.Items[i].ItemId, out var own) && string.Equals(name, own.Name, StringComparison.Ordinal)) name = null; // equal to the original: no alias
         w.Items[i] = w.Items[i] with { Name = name, Description = description };
     }
 
