@@ -149,7 +149,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "Open the installer file you downloaded and run it.",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "In the setup window (in English), choose whether to create a desktop shortcut, whether to launch CTW Launcher when setup finishes, and whether to start it when you sign in to Windows. The last option is off by default.",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "The installation is for the current user only and does not need administrator rights. You can remove CTW Launcher from the Windows app list.",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "The installer is not digitally signed, so Windows may show a warning before it runs. Download it only from this page and check the sha256 shown in the technical details."
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "The installer is not digitally signed, so Windows may show a warning before it runs. Download it only from this page and check the sha256 shown in the technical details.",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · installer (EXE)"
  },
  "ru": {
   "מדריך למשתמש": "Руководство пользователя",
@@ -301,7 +302,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "Откройте скачанный установочный файл и запустите его.",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "В окне установки (на английском) выберите, создавать ли ярлык на рабочем столе, запускать ли CTW Launcher после завершения установки и запускать ли его при входе в Windows. Последний параметр по умолчанию выключен.",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "Установка выполняется только для текущего пользователя и не требует прав администратора. Удалить CTW Launcher можно в списке приложений Windows.",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Установщик не имеет цифровой подписи, поэтому Windows может показать предупреждение перед запуском. Скачивайте его только с этой страницы и проверьте sha256, указанный в технических сведениях."
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Установщик не имеет цифровой подписи, поэтому Windows может показать предупреждение перед запуском. Скачивайте его только с этой страницы и проверьте sha256, указанный в технических сведениях.",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · установщик (EXE)"
  },
  "zh-CN": {
   "הורדה": "下载",
@@ -453,7 +455,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "打开下载的安装文件并运行。",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "在安装窗口（英文）中，选择是否创建桌面快捷方式、安装完成后是否启动 CTW Launcher，以及是否在登录 Windows 时启动。最后一项默认关闭。",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "安装仅针对当前用户，不需要管理员权限。可以在 Windows 的应用列表中卸载 CTW Launcher。",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "安装程序没有数字签名，因此 Windows 可能会在运行前显示警告。请仅从本页下载，并核对技术详情中显示的 sha256。"
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "安装程序没有数字签名，因此 Windows 可能会在运行前显示警告。请仅从本页下载，并核对技术详情中显示的 sha256。",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · 安装程序 (EXE)"
  },
  "ja": {
   "תוכנות, תיקיות וקישורים בסביבת עבודה אחת | CTW Launcher": "1 つの作業環境内のプログラム、フォルダー、リンク CTW Launcher",
@@ -605,7 +608,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "ダウンロードしたインストーラーファイルを開いて実行します。",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "セットアップ画面（英語）で、デスクトップショートカットを作成するか、セットアップ完了時に CTW Launcher を起動するか、Windows へのサインイン時に起動するかを選びます。最後の項目は既定でオフです。",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "インストールは現在のユーザーのみが対象で、管理者権限は不要です。CTW Launcher は Windows のアプリ一覧から削除できます。",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "インストーラーにはデジタル署名がないため、実行前に Windows が警告を表示することがあります。このページからのみダウンロードし、技術的な詳細に表示される sha256 を確認してください。"
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "インストーラーにはデジタル署名がないため、実行前に Windows が警告を表示することがあります。このページからのみダウンロードし、技術的な詳細に表示される sha256 を確認してください。",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64・インストーラー (EXE)"
  },
  "fr": {
   "דילוג לתוכן": "Passer au contenu",
@@ -757,7 +761,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "Ouvrez le fichier d'installation téléchargé et lancez-le.",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "Dans la fenêtre d'installation (en anglais), choisissez de créer ou non un raccourci sur le Bureau, de lancer ou non CTW Launcher à la fin de l'installation et de le démarrer ou non à l'ouverture de session Windows. La dernière option est désactivée par défaut.",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "L'installation concerne uniquement l'utilisateur actuel et ne nécessite pas de droits d'administrateur. Vous pouvez désinstaller CTW Launcher depuis la liste des applications de Windows.",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Le programme d'installation n'est pas signé numériquement, donc Windows peut afficher un avertissement avant son exécution. Téléchargez-le uniquement depuis cette page et vérifiez le sha256 indiqué dans les détails techniques."
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Le programme d'installation n'est pas signé numériquement, donc Windows peut afficher un avertissement avant son exécution. Téléchargez-le uniquement depuis cette page et vérifiez le sha256 indiqué dans les détails techniques.",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · Programme d'installation (EXE)"
  },
  "es": {
   "דילוג לתוכן": "Saltar al contenido",
@@ -909,7 +914,8 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "Abre el archivo de instalación que descargaste y ejecútalo.",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "En la ventana de instalación (en inglés), elige si crear un acceso directo en el escritorio, si iniciar CTW Launcher al terminar la instalación y si iniciarlo al iniciar sesión en Windows. La última opción está desactivada de forma predeterminada.",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "La instalación es solo para el usuario actual y no requiere permisos de administrador. Puedes desinstalar CTW Launcher desde la lista de aplicaciones de Windows.",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "El instalador no tiene firma digital, por lo que Windows puede mostrar una advertencia antes de ejecutarlo. Descárgalo solo desde esta página y comprueba el sha256 que aparece en los detalles técnicos."
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "El instalador no tiene firma digital, por lo que Windows puede mostrar una advertencia antes de ejecutarlo. Descárgalo solo desde esta página y comprueba el sha256 que aparece en los detalles técnicos.",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · Instalador (EXE)"
  },
  "de": {
   "דילוג לתוכן": "Zum Inhalt springen",
@@ -1061,6 +1067,7 @@
   "פתחו את קובץ ההתקנה שהורדתם והפעילו אותו.": "Öffne die heruntergeladene Installationsdatei und führe sie aus.",
   "בחלון ההתקנה (באנגלית) בחרו אם ליצור קיצור דרך בשולחן העבודה, אם להפעיל את CTW Launcher בסיום ואם להפעיל אותו בכניסה ל־Windows. האפשרות האחרונה כבויה כברירת מחדל.": "Wähle im Setup-Fenster (auf Englisch), ob eine Desktop-Verknüpfung erstellt werden soll, ob CTW Launcher nach der Installation gestartet werden soll und ob er beim Anmelden bei Windows starten soll. Die letzte Option ist standardmäßig aus.",
   "ההתקנה היא למשתמש הנוכחי בלבד ואינה דורשת הרשאות מנהל. אפשר להסיר את CTW Launcher מרשימת היישומים של Windows.": "Die Installation gilt nur für den aktuellen Benutzer und braucht keine Administratorrechte. Du kannst CTW Launcher in der Windows-App-Liste deinstallieren.",
-  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Das Installationsprogramm ist nicht digital signiert, daher kann Windows vor dem Start eine Warnung anzeigen. Lade es nur von dieser Seite herunter und prüfe den sha256-Wert in den technischen Details."
+  "קובץ ההתקנה אינו חתום דיגיטלית, ולכן Windows עשוי להציג אזהרה לפני ההפעלה. הורידו אותו רק מהדף הזה ובדקו את ה־sha256 שמוצג בפרטים הטכניים.": "Das Installationsprogramm ist nicht digital signiert, daher kann Windows vor dem Start eine Warnung anzeigen. Lade es nur von dieser Seite herunter und prüfe den sha256-Wert in den technischen Details.",
+  "Windows x64 · קובץ התקנה (EXE)": "Windows x64 · Installationsprogramm (EXE)"
  }
 }

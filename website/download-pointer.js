@@ -150,7 +150,7 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
       // panel): the full metadata goes there and the visible note stays short.
       const metaTarget = els.detail || note;
       if (els.detail && note) {
-        note.textContent = tr("Windows x64 · קובץ ZIP");
+        note.textContent = tr(p.layout === "installer-v1" ? "Windows x64 · קובץ התקנה (EXE)" : "Windows x64 · קובץ ZIP");
       }
       if (els.detail && els.detail.parentNode) els.detail.parentNode.hidden = false;
       if (metaTarget) {
