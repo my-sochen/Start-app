@@ -51,8 +51,9 @@ def _assets(release):
     return {a.get("name"): a for a in release.get("assets") or [] if isinstance(a, dict)}
 
 
-def evaluate(release, manifest):
-    """Return the pointer fields for one release or raise Reject(reason)."""
+def evaluate(release, manifest, require_zip=True):
+    """Return the pointer fields for one release or raise Reject(reason).
+    require_zip=False is used only by the installer-v1 evaluation (installer-only release)."""
     tag = release.get("tag_name") or ""
     m = TAG_RE.fullmatch(tag)
     if not m:
@@ -62,7 +63,7 @@ def evaluate(release, manifest):
     if not release.get("prerelease"):
         raise Reject("not a prerelease (stable releases are never auto-selected on the prototype channel)")
     assets = _assets(release)
-    if ASSET not in assets:
+    if require_zip and ASSET not in assets:
         raise Reject(f"missing asset {ASSET}")
     if "manifest.json" not in assets:
         raise Reject("missing asset manifest.json")
@@ -81,11 +82,14 @@ def evaluate(release, manifest):
         raise Reject("manifest unit_tests is not 'passed'")
     if manifest.get("ui_gate") != "passed":
         raise Reject("manifest ui_gate is not 'passed'")
-    if manifest.get("asset") != ASSET:
-        raise Reject(f"manifest asset {manifest.get('asset')!r} != {ASSET!r}")
-    url = assets[ASSET].get("browser_download_url")
-    if not isinstance(url, str) or not url.startswith("https://"):
-        raise Reject("asset has no https browser_download_url")
+    if require_zip:
+        if manifest.get("asset") != ASSET:
+            raise Reject(f"manifest asset {manifest.get('asset')!r} != {ASSET!r}")
+        url = assets[ASSET].get("browser_download_url")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise Reject("asset has no https browser_download_url")
+    else:
+        url = None
     return {
         "version": m.group(1),
         "build": int(m.group(2)),
@@ -107,10 +111,11 @@ def layout_asset_error(layout, asset):
 
 
 def evaluate_installer(release, manifest):
-    """Second, independent pointer (installer-v1). Starts from the portable evaluation,
-    so every portable rule still applies, then needs a matching installer asset.
-    Raises Reject; never changes the portable-v1 result."""
-    base = evaluate(release, manifest)
+    """Second, independent pointer (installer-v1) for an installer-only release: every
+    release/manifest gate of the portable evaluation applies except the zip asset, then
+    a matching installer asset plus its .sha256 is required. Raises Reject; never changes
+    the portable-v1 result."""
+    base = evaluate(release, manifest, require_zip=False)
     entry = manifest.get("installer")
     if not isinstance(entry, dict):
         raise Reject("manifest has no installer entry")

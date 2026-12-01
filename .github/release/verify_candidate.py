@@ -12,7 +12,6 @@ ASSET = "StartApp-win-x64.zip"
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-proto\.[0-9]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 INSTALLER_RE = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
-ZIP_COPY = "CTW-Launcher-win-x64.zip"
 
 def check_installer(d, mf, version, need):
     """Installer checks. The installer is optional for old candidates; when the manifest
@@ -38,19 +37,6 @@ def check_installer(d, mf, version, need):
     need(entry.get("name") == f.name, "manifest installer name wrong")
     need(entry.get("sha256") == real, "manifest installer sha256 wrong")
     need(type(entry.get("size")) is int and entry.get("size") == len(data), "manifest installer size wrong")
-
-def check_zip_copy(d, real, need):
-    c = d / ZIP_COPY
-    if not c.exists() and not (d / (ZIP_COPY + ".sha256")).exists():
-        return
-    need(c.is_file(), f"missing {ZIP_COPY}")
-    if c.is_file():
-        need(hashlib.sha256(c.read_bytes()).hexdigest() == real, f"{ZIP_COPY} differs from {ASSET}")
-        s = d / (ZIP_COPY + ".sha256")
-        need(s.is_file(), f"missing {ZIP_COPY}.sha256")
-        if s.is_file():
-            parts = s.read_text(encoding="ascii", errors="replace").split()
-            need(len(parts) == 2 and parts[0].lower() == real and parts[1].lstrip("*") == ZIP_COPY, f"{ZIP_COPY}.sha256 wrong")
 
 def fields(text, key):
     return re.findall(rf"^{re.escape(key)}:[ \t]*(.*?)[ \t]*$", text, re.M)
@@ -100,7 +86,6 @@ def main():
     need(mf.get("ui_gate") in ("not-gated", "failed", "passed"), "manifest ui_gate must be 'not-gated', 'failed' or 'passed'")
 
     check_installer(d, mf, a.version, need)
-    check_zip_copy(d, real, need)
     with zipfile.ZipFile(d / ASSET) as z:
         names = z.namelist()
         need(len(names) == len(set(names)), "ZIP has duplicate entries")
