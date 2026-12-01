@@ -71,7 +71,7 @@
 </details>
 </div>
 <h3>Aktivierung nach Download</h3>
-<p> Der Download ist eine ZIP-Datei, kein Installationsprogramm. Nach dem Herunterladen: </p>
+<p data-layout-zip-intro> Der Download ist eine ZIP-Datei, kein Installationsprogramm. Nach dem Herunterladen: </p>
 <ol class="steps-list" data-layout-legacy hidden>
 <li>Extrahieren Sie alle Dateien aus der ZIP-Datei in einen Ordner.</li>
 <li> Öffnen Sie den extrahierten Ordner und führen Sie den aus <bdi><code>StartApp.App.exe</code></bdi>.
@@ -80,6 +80,15 @@
 </ol>
             <p data-layout-unknown>Entpacke alle ZIP-Dateien in einen Ordner. Der Paketaufbau ist unbekannt; lies die Versionshinweise, bevor du eine ausführbare Datei auswählst.</p>
             <p data-layout-portable hidden>Entpacke alle ZIP-Dateien. Starte <bdi><code>CTW Launcher.exe</code></bdi> im Stammordner, behalte den Ordner <bdi><code>App</code></bdi> daneben und verschiebe immer den gesamten Ordner.</p>
+            <div data-layout-installer hidden>
+              <p>Der Download ist ein Installationsprogramm (EXE-Datei). Nach dem Download:</p>
+              <ol class="steps-list">
+                <li>Öffne die heruntergeladene Installationsdatei und führe sie aus.</li>
+                <li>Wähle im Setup-Fenster (auf Englisch), ob eine Desktop-Verknüpfung erstellt werden soll, ob CTW Launcher nach der Installation gestartet werden soll und ob er beim Anmelden bei Windows starten soll. Die letzte Option ist standardmäßig aus.</li>
+                <li>Die Installation gilt nur für den aktuellen Benutzer und braucht keine Administratorrechte. Du kannst CTW Launcher in der Windows-App-Liste deinstallieren.</li>
+              </ol>
+              <p>Das Installationsprogramm ist nicht digital signiert, daher kann Windows vor dem Start eine Warnung anzeigen. Lade es nur von dieser Seite herunter und prüfe den sha256-Wert in den technischen Details.</p>
+            </div>
 <p data-layout-legacy-unqualified> Das aktuelle Projektdesign ist ein Paket, das seine Laufzeitumgebung enthält, ohne Registrierung oder Anmeldung, und Daten lokal auf dem Gerät speichert. Die Eigenschaften jedes zum Download angebotenen Pakets werden bei seiner Freigabe veröffentlicht und überprüft.</p>
             <p data-layout-legacy-qualification hidden> Die Anwendung beinhaltet ihre Laufzeitumgebung, sodass .NET nicht separat installiert werden muss. Keine Registrierung, kein Konto oder Login. Die Daten werden in einer lokalen Datei gespeichert<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>

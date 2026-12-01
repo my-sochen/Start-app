@@ -71,7 +71,7 @@
 </details>
 </div>
 <h3>Activation après téléchargement</h3>
-<p> Le téléchargement est un fichier ZIP, pas un programme d'installation. Après téléchargement : </p>
+<p data-layout-zip-intro> Le téléchargement est un fichier ZIP, pas un programme d'installation. Après téléchargement : </p>
 <ol class="steps-list" data-layout-legacy hidden>
 <li>Extrayez tous les fichiers du ZIP dans un dossier.</li>
 <li> Ouvrez le dossier extrait et exécutez le <bdi><code>StartApp.App.exe</code></bdi>.
@@ -80,6 +80,15 @@
 </ol>
             <p data-layout-unknown>Extrayez tous les fichiers ZIP dans un dossier. La structure du paquet est inconnue ; consultez les instructions de la version avant de choisir un exécutable.</p>
             <p data-layout-portable hidden>Extrayez tous les fichiers ZIP. Lancez <bdi><code>CTW Launcher.exe</code></bdi> dans le dossier racine, gardez le dossier <bdi><code>App</code></bdi> à côté et déplacez toujours le dossier complet.</p>
+            <div data-layout-installer hidden>
+              <p>Le téléchargement est un programme d'installation (fichier EXE). Après le téléchargement :</p>
+              <ol class="steps-list">
+                <li>Ouvrez le fichier d'installation téléchargé et lancez-le.</li>
+                <li>Dans la fenêtre d'installation (en anglais), choisissez de créer ou non un raccourci sur le Bureau, de lancer ou non CTW Launcher à la fin de l'installation et de le démarrer ou non à l'ouverture de session Windows. La dernière option est désactivée par défaut.</li>
+                <li>L'installation concerne uniquement l'utilisateur actuel et ne nécessite pas de droits d'administrateur. Vous pouvez désinstaller CTW Launcher depuis la liste des applications de Windows.</li>
+              </ol>
+              <p>Le programme d'installation n'est pas signé numériquement, donc Windows peut afficher un avertissement avant son exécution. Téléchargez-le uniquement depuis cette page et vérifiez le sha256 indiqué dans les détails techniques.</p>
+            </div>
 <p data-layout-legacy-unqualified> La conception actuelle du projet est un paquet qui inclut son environnement d'exécution, sans inscription ni connexion, et dont les données sont stockées localement sur l'appareil. Les propriétés de chaque paquet proposé au téléchargement seront publiées et vérifiées lors de son approbation.</p>
             <p data-layout-legacy-qualification hidden> L'application inclut son environnement d'exécution, il n'est donc pas nécessaire d'installer .NET séparément. Aucune inscription, compte ou connexion. Les données sont enregistrées dans un fichier local dans<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>

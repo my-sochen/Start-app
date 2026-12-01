@@ -71,7 +71,7 @@
 </details>
 </div>
 <h3>Activación después de la descarga</h3>
-<p> La descarga es un archivo ZIP, no un instalador. Después de descargar: </p>
+<p data-layout-zip-intro> La descarga es un archivo ZIP, no un instalador. Después de descargar: </p>
 <ol class="steps-list" data-layout-legacy hidden>
 <li>Extraiga todos los archivos del ZIP a una carpeta.</li>
 <li> Abra la carpeta extraída y ejecute el <bdi><code>StartApp.App.exe</code></bdi>.
@@ -80,6 +80,15 @@
 </ol>
             <p data-layout-unknown>Extrae todos los archivos ZIP a una carpeta. Se desconoce la estructura del paquete; consulta las instrucciones de la versión antes de elegir un ejecutable.</p>
             <p data-layout-portable hidden>Extrae todos los archivos ZIP. Ejecuta <bdi><code>CTW Launcher.exe</code></bdi> en la carpeta raíz, conserva la carpeta <bdi><code>App</code></bdi> a su lado y mueve siempre toda la carpeta junta.</p>
+            <div data-layout-installer hidden>
+              <p>La descarga es un instalador (archivo EXE). Después de descargar:</p>
+              <ol class="steps-list">
+                <li>Abre el archivo de instalación que descargaste y ejecútalo.</li>
+                <li>En la ventana de instalación (en inglés), elige si crear un acceso directo en el escritorio, si iniciar CTW Launcher al terminar la instalación y si iniciarlo al iniciar sesión en Windows. La última opción está desactivada de forma predeterminada.</li>
+                <li>La instalación es solo para el usuario actual y no requiere permisos de administrador. Puedes desinstalar CTW Launcher desde la lista de aplicaciones de Windows.</li>
+              </ol>
+              <p>El instalador no tiene firma digital, por lo que Windows puede mostrar una advertencia antes de ejecutarlo. Descárgalo solo desde esta página y comprueba el sha256 que aparece en los detalles técnicos.</p>
+            </div>
 <p data-layout-legacy-unqualified> El diseño actual del proyecto es un paquete que incluye su entorno de ejecución, sin registro ni inicio de sesión, y con datos guardados localmente en el dispositivo. Las propiedades de cada paquete ofrecido para descarga se publicarán y verificarán cuando se apruebe.</p>
             <p data-layout-legacy-qualification hidden> La aplicación incluye su entorno de ejecución, por lo que no es necesario instalar .NET por separado. Sin registro, cuenta o inicio de sesión. Los datos se guardan en un archivo local en<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>

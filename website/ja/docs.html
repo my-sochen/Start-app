@@ -71,7 +71,7 @@
 </details>
 </div>
 <h3>ダウンロード後のアクティベーション</h3>
-<p> ダウンロードはインストーラーではなく ZIP ファイルです。ダウンロード後: </p>
+<p data-layout-zip-intro> ダウンロードはインストーラーではなく ZIP ファイルです。ダウンロード後: </p>
 <ol class="steps-list" data-layout-legacy hidden>
 <li>ZIP からすべてのファイルをフォルダーに抽出します。</li>
 <li> 解凍したフォルダーを開き、実行します <bdi><code>StartApp.App.exe</code></bdi>.
@@ -80,6 +80,15 @@
 </ol>
             <p data-layout-unknown>ZIP 内のすべてのファイルをフォルダーに展開してください。パッケージ構成は不明です。実行ファイルを選ぶ前に、その版の説明を確認してください。</p>
             <p data-layout-portable hidden>ZIP 内のすべてのファイルを展開します。ルートフォルダーの <bdi><code>CTW Launcher.exe</code></bdi> を実行し、App フォルダーを隣に保ち、移動時はフォルダー全体を移動してください。</p>
+            <div data-layout-installer hidden>
+              <p>ダウンロードするのはインストーラー（EXE ファイル）です。ダウンロード後:</p>
+              <ol class="steps-list">
+                <li>ダウンロードしたインストーラーファイルを開いて実行します。</li>
+                <li>セットアップ画面（英語）で、デスクトップショートカットを作成するか、セットアップ完了時に CTW Launcher を起動するか、Windows へのサインイン時に起動するかを選びます。最後の項目は既定でオフです。</li>
+                <li>インストールは現在のユーザーのみが対象で、管理者権限は不要です。CTW Launcher は Windows のアプリ一覧から削除できます。</li>
+              </ol>
+              <p>インストーラーにはデジタル署名がないため、実行前に Windows が警告を表示することがあります。このページからのみダウンロードし、技術的な詳細に表示される sha256 を確認してください。</p>
+            </div>
 <p data-layout-legacy-unqualified> 現在のプロジェクト設計は、ランタイムを含み、登録やサインインが不要で、データをデバイスにローカル保存するパッケージです。ダウンロード提供される各パッケージの特性は、承認時に公開・検証されます。</p>
             <p data-layout-legacy-qualification hidden> アプリケーションにはランタイム環境が含まれているため、.NET を個別にインストールする必要はありません。登録、アカウント、ログインは必要ありません。データはローカル ファイルに保存されます。<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>

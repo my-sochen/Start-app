@@ -71,7 +71,7 @@
 </details>
 </div>
 <h3>下载后激活</h3>
-<p> 下载的是 ZIP 文件，而不是安装程序。下载后： </p>
+<p data-layout-zip-intro> 下载的是 ZIP 文件，而不是安装程序。下载后： </p>
 <ol class="steps-list" data-layout-legacy hidden>
 <li>将 ZIP 中的所有文件解压到一个文件夹中。</li>
 <li> 打开解压的文件夹并运行 <bdi><code>StartApp.App.exe</code></bdi>.
@@ -80,6 +80,15 @@
 </ol>
             <p data-layout-unknown>将 ZIP 中的所有文件解压到一个文件夹。软件包布局未知；选择可执行文件前请查看该版本的说明。</p>
             <p data-layout-portable hidden>解压 ZIP 中的所有文件。运行根文件夹中的 <bdi><code>CTW Launcher.exe</code></bdi>，保留旁边的 <bdi><code>App</code></bdi> 文件夹，并始终整体移动文件夹。</p>
+            <div data-layout-installer hidden>
+              <p>下载内容是安装程序（EXE 文件）。下载后：</p>
+              <ol class="steps-list">
+                <li>打开下载的安装文件并运行。</li>
+                <li>在安装窗口（英文）中，选择是否创建桌面快捷方式、安装完成后是否启动 CTW Launcher，以及是否在登录 Windows 时启动。最后一项默认关闭。</li>
+                <li>安装仅针对当前用户，不需要管理员权限。可以在 Windows 的应用列表中卸载 CTW Launcher。</li>
+              </ol>
+              <p>安装程序没有数字签名，因此 Windows 可能会在运行前显示警告。请仅从本页下载，并核对技术详情中显示的 sha256。</p>
+            </div>
 <p data-layout-legacy-unqualified> 当前项目的设计是一个包含其运行时的软件包，无需注册或登录，数据本地存储在设备上。每个提供下载的软件包的属性将在其获得批准时公布并验证。</p>
             <p data-layout-legacy-qualification hidden> 该应用程序包含其运行时环境，因此无需单独安装.NET。无需注册、帐户或登录。数据保存到本地文件中<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
