@@ -80,8 +80,10 @@
               </ol>
               <p>安装程序没有数字签名，因此 Windows 可能会在运行前显示警告。请仅从本页下载，并核对技术详情中显示的 sha256。</p>
             </div>
-            <p>该应用程序包含其运行时环境，因此无需单独安装.NET。无需注册、帐户或登录。数据保存到本地文件中<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>测试内容：此原型是作为独立的 Windows x64 应用程序构建的，并在托管的 Windows Server 2025 服务器上成功启动和关闭。未在家用 Windows 11 上进行独立测试，并且没有最低 Windows 版本承诺。不保证不会出现安全警告或防病毒软件警报。</p>
+            <p data-layout-proto-only>该应用程序包含其运行时环境，因此无需单独安装.NET。无需注册、帐户或登录。数据保存到本地文件中<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>安装程序包含运行时环境，因此无需单独安装 .NET。无需注册、账户或登录。CTW Launcher 将数据保存在自己的文件夹 <code>%LOCALAPPDATA%\CTWLauncher</code> 中，首次启动时为空。它不会显示或更改原型版本的数据，原型版本使用另一个文件夹。</p>
+            <p data-layout-proto-only>测试内容：此原型是作为独立的 Windows x64 应用程序构建的，并在托管的 Windows Server 2025 服务器上成功启动和关闭。未在家用 Windows 11 上进行独立测试，并且没有最低 Windows 版本承诺。不保证不会出现安全警告或防病毒软件警报。</p>
+            <p data-layout-installer hidden>已检查内容：在托管的 Windows 机器上，自动化测试运行了安装程序并启动了应用。重新安装以及从早先的 Start-app 名称升级后，已保存的数据都得到保留；卸载会移除程序但保留数据。即使存在原型版本的数据，首次启动也是空的。尚未在家用电脑上手动尝试，不承诺最低 Windows 版本，并且由于安装程序未签名，可能出现安全警告。</p>
             <h3>版本更新</h3>
             <p>更新检查在应用的设置屏幕中进行，仅提供已批准的版本。从官方网站下载并手动安装：没有自动更新。</p>
             <figure class="shot">
@@ -181,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">可靠性</span>
             <h2>保存和本地存储</h2>
-            <p>在当前项目设计中，工作区保存在计算机上的本地文件中： <code>%LOCALAPPDATA%\StartApp\store.json</code>. 只有明确点击"保存"时更改才会被保存。</p>
+            <p data-layout-proto-only>在当前项目设计中，工作区保存在计算机上的本地文件中： <code>%LOCALAPPDATA%\StartApp\store.json</code>. 只有明确点击"保存"时更改才会被保存。</p>
+            <p data-layout-installer hidden>在测试版中，工作区保存在计算机上的本地文件中：<code>%LOCALAPPDATA%\CTWLauncher\store.json</code>。只有在您明确点击“保存”时才会保存更改。</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">可靠性</span>

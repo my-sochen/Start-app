@@ -159,6 +159,7 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
     // The "this is a ZIP, not an installer" lead-in only fits the ZIP layouts.
     document.querySelectorAll("[data-layout-zip-intro]").forEach(function (node) { node.hidden = layout === "installer-v1"; });
     document.querySelectorAll("[data-layout-zip-steps]").forEach(function (node) { node.hidden = layout === "installer-v1"; });
+    document.querySelectorAll("[data-layout-proto-only]").forEach(function (node) { node.hidden = layout === "installer-v1"; });
     document.querySelectorAll("[data-layout-unknown]").forEach(function (node) { node.hidden = layout === "legacy-flat-v1" || layout === "portable-v1" || layout === "installer-v1"; });
   }
 

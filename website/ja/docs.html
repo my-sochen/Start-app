@@ -80,8 +80,10 @@
               </ol>
               <p>インストーラーにはデジタル署名がないため、実行前に Windows が警告を表示することがあります。このページからのみダウンロードし、技術的な詳細に表示される sha256 を確認してください。</p>
             </div>
-            <p>アプリケーションにはランタイム環境が含まれているため、.NET を個別にインストールする必要はありません。登録、アカウント、ログインは必要ありません。データはローカル ファイルに保存されます。<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>テスト内容: このプロトタイプはスタンドアロン Windows x64 アプリケーションとして構築され、ホストされた Windows Server 2025 サーバー上で正常に起動およびシャットダウンされました。家庭用 Windows 11 では独自にテストされておらず、Windows の最小バージョンの保証もありません。セキュリティ警告やウイルス対策ソフトウェアの警告が表示されないという保証はありません。</p>
+            <p data-layout-proto-only>アプリケーションにはランタイム環境が含まれているため、.NET を個別にインストールする必要はありません。登録、アカウント、ログインは必要ありません。データはローカル ファイルに保存されます。<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>インストーラーにはランタイム環境が含まれているため、.NET を別途インストールする必要はありません。登録、アカウント、ログインは不要です。CTW Launcher は専用のフォルダー <code>%LOCALAPPDATA%\CTWLauncher</code> にデータを保存し、空の状態で起動します。別のフォルダーを使うプロトタイプ版のデータは表示も変更もしません。</p>
+            <p data-layout-proto-only>テスト内容: このプロトタイプはスタンドアロン Windows x64 アプリケーションとして構築され、ホストされた Windows Server 2025 サーバー上で正常に起動およびシャットダウンされました。家庭用 Windows 11 では独自にテストされておらず、Windows の最小バージョンの保証もありません。セキュリティ警告やウイルス対策ソフトウェアの警告が表示されないという保証はありません。</p>
+            <p data-layout-installer hidden>確認した内容: ホスト型の Windows マシン上の自動テストで、インストーラーを実行し、アプリを起動しました。再インストールと、以前の Start-app という名前からのアップグレードでは保存データが保持され、アンインストールではプログラムが削除されてもデータは残りました。プロトタイプ版のデータがあっても、初回起動は空です。家庭用のパソコンで手動では試しておらず、Windows の最低バージョンは保証しません。インストーラーは署名されていないため、セキュリティ警告が表示されることがあります。</p>
             <h3>バージョン更新</h3>
             <p>更新チェックはアプリの設定画面から行い、承認済みバージョンのみが提案されます。ダウンロードは公式サイトから、インストールは手動です: 自動更新はありません。</p>
             <figure class="shot">
@@ -181,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">信頼性</span>
             <h2>保存とローカルストレージ</h2>
-            <p>現在のプロジェクト設計では、ワークスペースは、コンピューター上のローカル ファイルに保存されます。 <code>%LOCALAPPDATA%\StartApp\store.json</code>. 変更は明示的に「保存」をクリックした場合にのみ保存されます。</p>
+            <p data-layout-proto-only>現在のプロジェクト設計では、ワークスペースは、コンピューター上のローカル ファイルに保存されます。 <code>%LOCALAPPDATA%\StartApp\store.json</code>. 変更は明示的に「保存」をクリックした場合にのみ保存されます。</p>
+            <p data-layout-installer hidden>ベータ版では、ワークスペースはコンピューター上のローカルファイル <code>%LOCALAPPDATA%\CTWLauncher\store.json</code> に保存されます。変更は、明示的に「保存」をクリックしたときにのみ保存されます。</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">信頼性</span>

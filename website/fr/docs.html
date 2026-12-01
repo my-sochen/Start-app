@@ -80,8 +80,10 @@
               </ol>
               <p>Le programme d'installation n'est pas signé numériquement, donc Windows peut afficher un avertissement avant son exécution. Téléchargez-le uniquement depuis cette page et vérifiez le sha256 indiqué dans les détails techniques.</p>
             </div>
-            <p>L'application inclut son environnement d'exécution, il n'est donc pas nécessaire d'installer .NET séparément. Aucune inscription, compte ou connexion. Les données sont enregistrées dans un fichier local dans<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>Ce qui a été testé : ce prototype a été construit en tant qu'application Windows x64 autonome, et a démarré et arrêté avec succès sur un serveur Windows Server 2025 hébergé. Non testé indépendamment sur Windows 11 domestique, et il n’y a pas d’engagement minimum de version Windows. Il n'y a aucune garantie que les avertissements de sécurité ou les alertes du logiciel antivirus n'apparaîtront pas.</p>
+            <p data-layout-proto-only>L'application inclut son environnement d'exécution, il n'est donc pas nécessaire d'installer .NET séparément. Aucune inscription, compte ou connexion. Les données sont enregistrées dans un fichier local dans<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>Le programme d'installation inclut l'environnement d'exécution : il n'est pas nécessaire d'installer .NET séparément. Pas d'inscription, de compte ni de connexion. CTW Launcher conserve ses données dans son propre dossier, <code>%LOCALAPPDATA%\CTWLauncher</code>, et démarre vide. Elle n'affiche ni ne modifie les données des versions prototypes, qui utilisent un autre dossier.</p>
+            <p data-layout-proto-only>Ce qui a été testé : ce prototype a été construit en tant qu'application Windows x64 autonome, et a démarré et arrêté avec succès sur un serveur Windows Server 2025 hébergé. Non testé indépendamment sur Windows 11 domestique, et il n’y a pas d’engagement minimum de version Windows. Il n'y a aucune garantie que les avertissements de sécurité ou les alertes du logiciel antivirus n'apparaîtront pas.</p>
+            <p data-layout-installer hidden>Ce qui a été vérifié : des tests automatiques sur une machine Windows hébergée ont lancé le programme d'installation puis l'application. La réinstallation et la mise à jour depuis l'ancien nom Start-app ont conservé les données enregistrées, et la désinstallation a retiré le programme en gardant les données. Le premier démarrage est vide, même s'il existe des données du prototype. Cela n'a pas été essayé à la main sur un ordinateur personnel, aucune version minimale de Windows n'est garantie, et des avertissements de sécurité peuvent apparaître car le programme d'installation n'est pas signé.</p>
             <h3>Mise à jour de version</h3>
             <p>La vérification des mises à jour se fait depuis l'écran des paramètres de l'application, et seules des versions approuvées y sont proposées. Le téléchargement se fait depuis le site officiel et l'installation est manuelle : il n'y a pas de mise à jour automatique.</p>
             <figure class="shot">
@@ -181,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">fiabilité</span>
             <h2>Sauvegarde et stockage local</h2>
-            <p>Dans la conception actuelle du projet, les espaces de travail sont enregistrés dans un fichier local sur l'ordinateur : <code>%LOCALAPPDATA%\StartApp\store.json</code>. Les modifications ne sont enregistrées que lorsque vous cliquez explicitement sur Enregistrer.</p>
+            <p data-layout-proto-only>Dans la conception actuelle du projet, les espaces de travail sont enregistrés dans un fichier local sur l'ordinateur : <code>%LOCALAPPDATA%\StartApp\store.json</code>. Les modifications ne sont enregistrées que lorsque vous cliquez explicitement sur Enregistrer.</p>
+            <p data-layout-installer hidden>Dans la version bêta, les espaces de travail sont enregistrés dans un fichier local sur l'ordinateur : <code>%LOCALAPPDATA%\CTWLauncher\store.json</code>. Les modifications ne sont enregistrées que si vous cliquez explicitement sur Enregistrer.</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">fiabilité</span>

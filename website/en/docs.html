@@ -80,8 +80,10 @@
               </ol>
               <p>The installer is not digitally signed, so Windows may show a warning before it runs. Download it only from this page and check the sha256 shown in the technical details.</p>
             </div>
-            <p>The application includes its runtime environment, so there is no need to install .NET separately. No registration, account or login. The data is saved to a local file in<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>What was tested: This prototype was built as a standalone Windows x64 application, and successfully started and shut down on a hosted Windows Server 2025 server. Not independently tested on home Windows 11, and there is no minimum Windows version commitment. There is no guarantee that security warnings or antivirus software alerts will not appear.</p>
+            <p data-layout-proto-only>The application includes its runtime environment, so there is no need to install .NET separately. No registration, account or login. The data is saved to a local file in<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>The installer includes the runtime, so you do not need to install .NET separately. No registration, account or login. CTW Launcher keeps its data in its own folder, <code>%LOCALAPPDATA%\CTWLauncher</code>, and starts empty. It does not show or change data from the prototype versions, which use a different folder.</p>
+            <p data-layout-proto-only>What was tested: This prototype was built as a standalone Windows x64 application, and successfully started and shut down on a hosted Windows Server 2025 server. Not independently tested on home Windows 11, and there is no minimum Windows version commitment. There is no guarantee that security warnings or antivirus software alerts will not appear.</p>
+            <p data-layout-installer hidden>What was checked: automated tests on a hosted Windows machine ran the installer and started the app. Reinstalling and upgrading from the earlier name Start-app kept the saved data, and uninstalling removed the program but kept the data. The first start is empty even when prototype data exists. This was not tried by hand on a home computer, there is no commitment to a minimum Windows version, and security warnings may appear because the installer is not signed.</p>
             <h3>Version update</h3>
             <p>Update checking is done from the app's settings screen, and only approved versions are offered there. The download is from the official site and installation is manual: there is no automatic update.</p>
             <figure class="shot">
@@ -181,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">Reliability</span>
             <h2>Save and local storage</h2>
-            <p>In the current project design, the workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Changes are saved only when you explicitly click Save.</p>
+            <p data-layout-proto-only>In the current project design, the workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Changes are saved only when you explicitly click Save.</p>
+            <p data-layout-installer hidden>In the beta, workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\CTWLauncher\store.json</code>. Changes are saved only when you explicitly click Save.</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">Reliability</span>

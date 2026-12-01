@@ -444,4 +444,16 @@ t("installer layout: every guide page has the installer steps and the zip lead-i
   assert.ok(WIRE.includes("data-layout-installer") && WIRE.includes("data-layout-zip-intro"), "wire toggles the installer copy");
 });
 
+t("installer layout: beta wording replaces the prototype data, tested and storage paragraphs", () => {
+  for (const f of ["docs.html", "en/docs.html", "ru/docs.html", "zh-Hans/docs.html", "ja/docs.html", "fr/docs.html", "es/docs.html", "de/docs.html"]) {
+    const html = readFileSync(join(SITE, f), "utf8");
+    assert.equal((html.match(/data-layout-proto-only/g) || []).length, 3, f + " three prototype-only paragraphs");
+    assert.equal((html.match(/<p data-layout-installer hidden>/g) || []).length, 3, f + " three beta installer paragraphs");
+    assert.ok(html.includes("CTWLauncher\\store.json"), f + " storage chapter names the beta folder");
+    const proto = html.split("data-layout-proto-only").slice(1).join(" ");
+    assert.ok(proto.includes("StartApp\\store.json"), f + " prototype wording keeps its own folder");
+  }
+  assert.ok(WIRE.includes("data-layout-proto-only"), "wire hides the prototype-only paragraphs for the installer layout");
+});
+
 console.log(passed + " tests passed");

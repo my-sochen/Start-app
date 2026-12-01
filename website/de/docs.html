@@ -80,8 +80,10 @@
               </ol>
               <p>Das Installationsprogramm ist nicht digital signiert, daher kann Windows vor dem Start eine Warnung anzeigen. Lade es nur von dieser Seite herunter und prüfe den sha256-Wert in den technischen Details.</p>
             </div>
-            <p>Die Anwendung beinhaltet ihre Laufzeitumgebung, sodass .NET nicht separat installiert werden muss. Keine Registrierung, kein Konto oder Login. Die Daten werden in einer lokalen Datei gespeichert<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>Was wurde getestet: Dieser Prototyp wurde als eigenständige Windows x64-Anwendung erstellt und erfolgreich auf einem gehosteten Windows Server 2025-Server gestartet und heruntergefahren. Nicht unabhängig getestet unter Windows 11 zu Hause, und es gibt keine Verpflichtung zur Mindestversion von Windows. Es gibt keine Garantie dafür, dass keine Sicherheitswarnungen oder Antivirensoftware-Warnungen angezeigt werden.</p>
+            <p data-layout-proto-only>Die Anwendung beinhaltet ihre Laufzeitumgebung, sodass .NET nicht separat installiert werden muss. Keine Registrierung, kein Konto oder Login. Die Daten werden in einer lokalen Datei gespeichert<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>Das Installationsprogramm enthält die Laufzeitumgebung, ein separates Installieren von .NET ist nicht nötig. Keine Registrierung, kein Konto, keine Anmeldung. CTW Launcher speichert seine Daten in einem eigenen Ordner, <code>%LOCALAPPDATA%\CTWLauncher</code>, und startet leer. Daten der Prototyp-Versionen, die einen anderen Ordner nutzen, werden weder angezeigt noch verändert.</p>
+            <p data-layout-proto-only>Was wurde getestet: Dieser Prototyp wurde als eigenständige Windows x64-Anwendung erstellt und erfolgreich auf einem gehosteten Windows Server 2025-Server gestartet und heruntergefahren. Nicht unabhängig getestet unter Windows 11 zu Hause, und es gibt keine Verpflichtung zur Mindestversion von Windows. Es gibt keine Garantie dafür, dass keine Sicherheitswarnungen oder Antivirensoftware-Warnungen angezeigt werden.</p>
+            <p data-layout-installer hidden>Was geprüft wurde: Automatische Tests auf einem gehosteten Windows-Rechner haben das Installationsprogramm ausgeführt und die App gestartet. Eine Neuinstallation und ein Upgrade vom früheren Namen Start-app haben die gespeicherten Daten erhalten, und beim Deinstallieren wurde das Programm entfernt, die Daten blieben. Der erste Start ist leer, auch wenn Prototyp-Daten vorhanden sind. Auf einem privaten Rechner wurde es nicht von Hand ausprobiert, eine Mindestversion von Windows wird nicht zugesagt, und es können Sicherheitswarnungen erscheinen, weil das Installationsprogramm nicht signiert ist.</p>
             <h3>Versionsaktualisierung</h3>
             <p>Die Updateprüfung erfolgt über den Einstellungsbildschirm der App, und dort werden nur freigegebene Versionen angeboten. Der Download erfolgt von der offiziellen Website, die Installation manuell: Es gibt keine automatische Aktualisierung.</p>
             <figure class="shot">
@@ -181,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">Zuverlässigkeit</span>
             <h2>Speichern und lokaler Speicher</h2>
-            <p>Im aktuellen Projektdesign werden die Arbeitsbereiche in einer lokalen Datei auf dem Computer gespeichert: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Änderungen werden nur gespeichert, wenn Sie explizit auf Speichern klicken.</p>
+            <p data-layout-proto-only>Im aktuellen Projektdesign werden die Arbeitsbereiche in einer lokalen Datei auf dem Computer gespeichert: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Änderungen werden nur gespeichert, wenn Sie explizit auf Speichern klicken.</p>
+            <p data-layout-installer hidden>In der Beta werden Arbeitsumgebungen in einer lokalen Datei auf dem Computer gespeichert: <code>%LOCALAPPDATA%\CTWLauncher\store.json</code>. Änderungen werden nur gespeichert, wenn Sie ausdrücklich auf Speichern klicken.</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">Zuverlässigkeit</span>
