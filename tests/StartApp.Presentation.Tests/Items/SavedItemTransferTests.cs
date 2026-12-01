@@ -57,7 +57,7 @@ public class SavedItemTransferTests
         var vm = new MainViewModel(repo, new NotImplementedLauncher()); vm.OpenGlobalEnvCommand.Execute(null);
         var source = vm.SavedTransferFromGlobal(vm.GlobalItemRows.Single())!;
         Assert.True(vm.CreateWorkspaceFromSavedItem(source, "from global")); var saved = repo.Load();
-        Assert.Single(saved.GlobalItems); var m = Assert.Single(saved.Workspaces.Single().Items); Assert.Null(m.Launch); Assert.Equal("global", m.Name);
+        Assert.Single(saved.GlobalItems); var m = Assert.Single(saved.Workspaces.Single().Items); Assert.Null(m.Launch); Assert.Null(m.Name); Assert.Equal("global", saved.Items[m.ItemId].Name);
     }
     [Fact] public void Effective_opening_preference_is_copied_not_shared_mutably()
     {
