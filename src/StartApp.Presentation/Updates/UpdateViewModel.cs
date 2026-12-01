@@ -211,7 +211,7 @@ public sealed class UpdateViewModel : ObservableBase, IDisposable
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
         try
         {
-            var staged = await InstallerUpdateStager.StageAsync(offer, _packageTransport!, _updateWorkRoot!, progress, timeout.Token).ConfigureAwait(false);
+            var staged = await InstallerUpdateStager.StageAsync(offer, _packageTransport!, _updateWorkRoot!, progress, timeout.Token);
             if (_disposed) return;
             Status = $"ההורדה הושלמה. האפליקציה נסגרת כעת, מתעדכנת לגרסה {offer.Version} ונפתחת מחדש.";
             InstallerUpdateReady?.Invoke(staged);
@@ -233,7 +233,7 @@ public sealed class UpdateViewModel : ObservableBase, IDisposable
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
         try
         {
-            var staged = await UpdatePackageStager.StageAsync(offer, _packageTransport!, _updateWorkRoot!, progress, timeout.Token).ConfigureAwait(false);
+            var staged = await UpdatePackageStager.StageAsync(offer, _packageTransport!, _updateWorkRoot!, progress, timeout.Token);
             if (_disposed) return;
             Status = $"ההורדה הושלמה. האפליקציה נסגרת כעת, מתעדכנת לגרסה {offer.Version} ונפתחת מחדש.";
             StagedUpdateReady?.Invoke(staged);
