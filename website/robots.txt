@@ -1,4 +1,4 @@
-# Search crawler policy for the Start-app site (GitHub Pages project site).
+# Search crawler policy for the CTW Launcher site (GitHub Pages project site).
 # Everything is allowed; the sitemap points crawlers at the canonical pages.
 User-agent: *
 Allow: /

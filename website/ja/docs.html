@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="canonical" href="https://my-sochen.github.io/Start-app/ja/docs.html" />
-    <meta name="description" content="Start-app: 評価用プロトタイプのユーザーガイドであり、安定版ではありません。" />
+    <meta name="description" content="CTW Launcher: 評価用プロトタイプのユーザーガイドであり、安定版ではありません。" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" />
-    <title>start app</title>
+    <title>CTW Launcher</title>
     <link rel="icon" href="../icons/favicon.svg?v=blue-trace" type="image/svg+xml" sizes="any" />
     <link rel="stylesheet" href="../styles.css" />
 <link rel="alternate" hreflang="he" href="https://my-sochen.github.io/Start-app/docs.html" />
@@ -23,7 +23,7 @@
     <a class="skip" href="#main">コンテンツにスキップ</a>
     <div class="pinned-top">
     <header>
-      <a class="brand" href="index.html" aria-label="Start-app、ホームページ"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><span class="wordmark"><span class="s-long">S</span>tart-app</span></a>
+      <a class="brand" href="index.html" aria-label="CTW Launcher、ホームページ"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><img class="brand-logo" src="../icons/ctw-launcher-logo-header.svg" alt="CTW Launcher" height="22"/></a>
       <nav aria-label="メインナビゲーション">
         <a href="docs.html" aria-current="page">ユーザーガイド</a><a href="index.html">ダウンロード</a>
       </nav>
@@ -36,7 +36,7 @@
     <main id="main" class="wrap">
       <div class="docs-intro">
         <p class="eyebrow">ユーザーガイド</p>
-        <h1 tabindex="-1">ガイド Start-app</h1>
+        <h1 tabindex="-1">ガイド CTW Launcher</h1>
         <p class="lead">バージョン 0.1.0-proto.2 でのステップバイステップ: ワークスペースの作成、項目の追加、キャプチャ、起動、保存。実際のアプリのスクリーンショットと、知っておくべき制限事項付き。</p>
         <p class="pill">評価用プロトタイプであり、安定版ではありません</p>
         <details class="version-switch"><summary>ガイドのバージョン: <bdi>0.1.0-proto.2</bdi></summary><nav aria-label="ガイドのバージョンを選択"><a dir="ltr" aria-current="true" href="docs.html">0.1.0-proto.2</a><a dir="ltr" href="../proto1/ja/docs.html">0.1.0-proto.1</a></nav></details>
@@ -46,7 +46,7 @@
           <label for="doc-search">ガイドの章を検索する</label><input id="doc-search" type="search" placeholder="例: 保存またはキャプチャ" autocomplete="off" />
           <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
           <nav aria-label="ガイドの章">
-            <a href="#about">それは何ですか Start-app</a><a href="#install">システムとインストールの要件</a><a href="#main-screen">メイン画面: 環境ビュー</a><a href="#create">新しい作業環境の構築</a><a href="#items">項目を手動で追加する</a><a href="#capture">キャプチャ: スキャン、選択、複製</a><a href="#edit">編集環境とアイテム</a><a href="#launch">環境を起動し、開く前にテストする</a><a href="#limits">既知の制限事項</a><a href="#storage">保存とローカルストレージ</a><a href="#privacy">プライバシーを一言で言うと</a><a href="#faq">よくある質問</a>
+            <a href="#about">それは何ですか CTW Launcher</a><a href="#install">システムとインストールの要件</a><a href="#main-screen">メイン画面: 環境ビュー</a><a href="#create">新しい作業環境の構築</a><a href="#items">項目を手動で追加する</a><a href="#capture">キャプチャ: スキャン、選択、複製</a><a href="#edit">編集環境とアイテム</a><a href="#launch">環境を起動し、開く前にテストする</a><a href="#limits">既知の制限事項</a><a href="#storage">保存とローカルストレージ</a><a href="#privacy">プライバシーを一言で言うと</a><a href="#faq">よくある質問</a>
           </nav>
           <p class="note">検索はページに対してローカルに行われます。データを送信せずに。</p>
         </aside>
@@ -54,8 +54,8 @@
           <p class="no-results" id="no-results" hidden>エピソードは見つかりませんでした。別の単語を試すか、検索をクリアしてください。</p>
           <section id="about" class="doc-section" data-doc>
             <span class="doc-kicker">始める</span>
-            <h2>それは何ですか Start-app</h2>
-            <p>Start-app プログラム、フォルダー、ファイル、リンクを 1 つの環境名で保存します。次回コンピュータを開くとき、「ファイル名を指定して実行」コマンドを実行すると、各項目を再度選択することなく、すべての項目がまとめて開きます。</p>
+            <h2>それは何ですか CTW Launcher</h2>
+            <p>CTW Launcher プログラム、フォルダー、ファイル、リンクを 1 つの環境名で保存します。次回コンピュータを開くとき、「ファイル名を指定して実行」コマンドを実行すると、各項目を再度選択することなく、すべての項目がまとめて開きます。</p>
             <p>このガイドはバージョン 0.1.0-proto.2 を説明し、全体的な流れを案内します: メイン画面、ワークスペースの作成、手動またはキャプチャによる項目の追加、編集、起動、保存。章 <a href="#limits">既知の制限事項</a> アプリケーションが実行しないすべてのことを 1 か所に集中化します。</p>
           </section>
           <section id="install" class="doc-section" data-doc>
@@ -183,7 +183,7 @@
           <section id="faq" class="doc-section" data-doc>
             <span class="doc-kicker">信頼性</span>
             <h2>よくある質問</h2>
-            <h3>何 Start-app やってる？</h3>
+            <h3>何 CTW Launcher やってる？</h3>
             <p>プログラム、フォルダー、ファイル、リンクを 1 つの環境名で保存し、「実行」コマンドでまとめて開きます。</p>
             <h3>開いているものはすべて元の状態に戻りますか?</h3>
             <p>保証されていません。プログラム内で開かれているドキュメントの自動キャプチャ、保存されていないコンテンツの回復、またはウィンドウの配置の約束はありません。オープニングはオペレーティング システムへのリクエストであり、事前チェックとレポートが行われます。</p>

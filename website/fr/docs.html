@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="canonical" href="https://my-sochen.github.io/Start-app/fr/docs.html" />
-    <meta name="description" content="Start-app: Guide d'utilisation du prototype d'évaluation, version non stable." />
+    <meta name="description" content="CTW Launcher: Guide d'utilisation du prototype d'évaluation, version non stable." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" />
-    <title>start app</title>
+    <title>CTW Launcher</title>
     <link rel="icon" href="../icons/favicon.svg?v=blue-trace" type="image/svg+xml" sizes="any" />
     <link rel="stylesheet" href="../styles.css" />
 <link rel="alternate" hreflang="he" href="https://my-sochen.github.io/Start-app/docs.html" />
@@ -23,7 +23,7 @@
     <a class="skip" href="#main">Passer au contenu</a>
     <div class="pinned-top">
     <header>
-      <a class="brand" href="index.html" aria-label="Start-app, page d'accueil"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><span class="wordmark"><span class="s-long">S</span>tart-app</span></a>
+      <a class="brand" href="index.html" aria-label="CTW Launcher, page d'accueil"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><img class="brand-logo" src="../icons/ctw-launcher-logo-header.svg" alt="CTW Launcher" height="22"/></a>
       <nav aria-label="navigation principale">
         <a href="docs.html" aria-current="page">Guide d'utilisation</a><a href="index.html">Télécharger</a>
       </nav>
@@ -36,7 +36,7 @@
     <main id="main" class="wrap">
       <div class="docs-intro">
         <p class="eyebrow">Guide d'utilisation</p>
-        <h1 tabindex="-1">guide Start-app</h1>
+        <h1 tabindex="-1">guide CTW Launcher</h1>
         <p class="lead">Pas à pas dans la version 0.1.0-proto.2 : création d'un espace de travail, ajout d'éléments, capture, lancement et enregistrement - avec de vraies captures d'écran de l'application et les limites à connaître.</p>
         <p class="pill">Un prototype d'évaluation, pas une version stable</p>
         <details class="version-switch"><summary>Version du guide : <bdi>0.1.0-proto.2</bdi></summary><nav aria-label="Choisir la version du guide"><a dir="ltr" aria-current="true" href="docs.html">0.1.0-proto.2</a><a dir="ltr" href="../proto1/fr/docs.html">0.1.0-proto.1</a></nav></details>
@@ -46,7 +46,7 @@
           <label for="doc-search">Rechercher les chapitres du guide</label><input id="doc-search" type="search" placeholder="Par exemple : enregistrer ou capturer" autocomplete="off" />
           <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
           <nav aria-label="Les chapitres du guide">
-            <a href="#about">qu'est-ce que c'est Start-app</a><a href="#install">Exigences du système et de l'installation</a><a href="#main-screen">L'écran principal : la vue environnement</a><a href="#create">Créer un nouvel environnement de travail</a><a href="#items">Ajouter des éléments manuellement</a><a href="#capture">Capture : numérisation, sélection et duplication</a><a href="#edit">Modification de l'environnement et des éléments</a><a href="#launch">Environnement de lancement et tests avant ouverture</a><a href="#limits">Limites connues</a><a href="#storage">Sauvegarde et stockage local</a><a href="#privacy">La confidentialité en quelques mots</a><a href="#faq">questions fréquemment posées</a>
+            <a href="#about">qu'est-ce que c'est CTW Launcher</a><a href="#install">Exigences du système et de l'installation</a><a href="#main-screen">L'écran principal : la vue environnement</a><a href="#create">Créer un nouvel environnement de travail</a><a href="#items">Ajouter des éléments manuellement</a><a href="#capture">Capture : numérisation, sélection et duplication</a><a href="#edit">Modification de l'environnement et des éléments</a><a href="#launch">Environnement de lancement et tests avant ouverture</a><a href="#limits">Limites connues</a><a href="#storage">Sauvegarde et stockage local</a><a href="#privacy">La confidentialité en quelques mots</a><a href="#faq">questions fréquemment posées</a>
           </nav>
           <p class="note">La recherche est locale à la page. sans envoyer les données.</p>
         </aside>
@@ -54,8 +54,8 @@
           <p class="no-results" id="no-results" hidden>Aucun épisode trouvé. Essayez un autre mot ou effacez la recherche.</p>
           <section id="about" class="doc-section" data-doc>
             <span class="doc-kicker">commencer</span>
-            <h2>qu'est-ce que c'est Start-app</h2>
-            <p>Start-app Enregistre les programmes, dossiers, fichiers et liens sous un seul nom d'environnement. La prochaine fois que vous ouvrirez l'ordinateur, la commande "Exécuter" ouvrira tous les éléments ensemble, sans les sélectionner à nouveau.</p>
+            <h2>qu'est-ce que c'est CTW Launcher</h2>
+            <p>CTW Launcher Enregistre les programmes, dossiers, fichiers et liens sous un seul nom d'environnement. La prochaine fois que vous ouvrirez l'ordinateur, la commande "Exécuter" ouvrira tous les éléments ensemble, sans les sélectionner à nouveau.</p>
             <p>Ce guide décrit la version 0.1.0-proto.2 et suit tout le parcours : l'écran principal, la création d'un espace de travail, l'ajout d'éléments manuellement ou par capture, l'édition, le lancement et l'enregistrement. Chapitre <a href="#limits">Limites connues</a> Centralisez en un seul endroit tout ce que l’application ne fait pas.</p>
           </section>
           <section id="install" class="doc-section" data-doc>
@@ -183,7 +183,7 @@
           <section id="faq" class="doc-section" data-doc>
             <span class="doc-kicker">fiabilité</span>
             <h2>questions fréquemment posées</h2>
-            <h3>quoi Start-app faire?</h3>
+            <h3>quoi CTW Launcher faire?</h3>
             <p>Enregistre les programmes, dossiers, fichiers et liens sous un seul nom d'environnement et les ouvre tous ensemble avec la commande "Exécuter".</p>
             <h3>Est-ce que tout sera de retour exactement comme avant ?</h3>
             <p>Non garanti. Il n'y a pas de capture automatique des documents ouverts dans les programmes, de récupération du contenu non enregistré ou de promesse de placement de fenêtre. L'ouverture est une demande adressée au système d'exploitation, avec vérifications et rapports préliminaires.</p>
