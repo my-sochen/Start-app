@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 NS = '{http://schemas.microsoft.com/winfx/2006/xaml/presentation}'
 LOCAL = '{clr-namespace:StartApp.App}'
 MODALS = {
-    'CaptureDupSinglePending', 'CaptureDupGroupPending', 'EmptyWorkspaceOpen',
+    'CaptureDupSinglePending', 'CaptureDupGroupPending', 'DeleteWorkspaceConfirmOpen',
     'AddressEditOpen', 'OpenWithOpen', 'PickerOpen', 'DesignEditOpen',
     'CategoryEditOpen', 'UnsavedOpen', 'SelectionPending',
     'OpenDecisionPending', 'LastResultsOpen',
