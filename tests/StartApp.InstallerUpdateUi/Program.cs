@@ -70,6 +70,7 @@ internal static class Program
                     Expect(vm.Status.Contains("מוריד את הגרסה החדשה"), "downloading text shown");
                     Step("release gate"); gate.SetResult(); await vm.CurrentCheck; Step("staged");
                     Step("shot"); await Shot(host, output, $"{width}-3-verified-closing");
+                    Expect(((host.Content as FrameworkElement)?.FindName("StatusLine") as System.Windows.Controls.TextBlock)?.Inlines.OfType<System.Windows.Documents.Run>().Any(r => r.Text == "0.2.0-beta.2" && r.FlowDirection == FlowDirection.LeftToRight) == true, "version in the status line is its own left-to-right piece");
                     Expect(staged is not null && launched == 1 && File.Exists(staged.InstallerPath), "verified installer handed to the launcher exactly once");
                     // Installer could not be started: the app stays open and says so.
                     Step("apply failed"); vm.NotifyApplyFailed();
