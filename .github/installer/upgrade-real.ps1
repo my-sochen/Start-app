@@ -46,7 +46,7 @@ $desk=[Environment]::GetFolderPath('Desktop')
 $programs=[Environment]::GetFolderPath('Programs')
 $runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $uninst='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7E4A1C2-5F3D-4E8A-9C60-2D1F8A5B3E77}_is1'
-$data=Join-Path $env:LOCALAPPDATA 'StartApp'
+$data=Join-Path $env:LOCALAPPDATA 'CTWLauncher'
 $sentinel=Join-Path $data 'upgrade-keep-test.txt'
 $store=Join-Path $data 'store.json'
 try{

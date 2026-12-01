@@ -19,7 +19,7 @@ function Buttons($w){return @($w.FindAll([Windows.Automation.TreeScope]::Descend
 function InvokeName($w,$regex){$b=Buttons $w|Where-Object {$_.Current.Name -match $regex -and $_.Current.IsEnabled}|Select-Object -First 1;if(-not $b){throw "button absent $regex"};ClickElement $b}
 $exe=(Get-ChildItem out/CTW-Launcher-Setup-*.exe|Select-Object -First 1).FullName
 $target=Join-Path $env:LOCALAPPDATA 'Programs\StartApp'
-$data=Join-Path $env:LOCALAPPDATA 'StartApp';New-Item $data -ItemType Directory -Force|Out-Null
+$data=Join-Path $env:LOCALAPPDATA 'CTWLauncher';New-Item $data -ItemType Directory -Force|Out-Null
 $sentinel=Join-Path $data 'installer-preserve-test.txt';[IO.File]::WriteAllText($sentinel,'preserve-data')
 $store=Join-Path $data 'store.json'
 @{schemaVersion=6;items=@{fixture=@{id='fixture';type='link';name='בדיקת שימור';target='https://example.com/'}};workspaces=@(@{id='ws_fixture';name='סביבה שמורה';color='#12AB34';items=@(@{itemId='fixture';id='membership_fixture';name='שם מקומי';description='תיאור שנשמר'})});globalItems=@();captureWhitelist=@();captureBlacklist=@();customCategories=@();advancedColorHistory=@('#12AB34')}|ConvertTo-Json -Depth 12|Set-Content $store -Encoding utf8

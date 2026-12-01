@@ -13,7 +13,7 @@ class Program {
  static void Check(string name,bool ok){Checks.Add(new{name,ok});if(!ok)throw new Exception(name);}
  static string Hash(string p)=>Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(p)));
  static async Task<int> Main(string[] args){var root=Path.GetFullPath(args[0]);Directory.CreateDirectory(root);try{
-  var old=Path.Combine(root,"old");var latest=Path.Combine(root,"latest");var installed=Path.Combine(root,"installed");var data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"StartApp","store.json");
+  var old=Path.Combine(root,"old");var latest=Path.Combine(root,"latest");var installed=Path.Combine(root,"installed");var data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CTWLauncher","store.json");
   Check("isolated runner has no existing store",!File.Exists(data));Directory.CreateDirectory(Path.GetDirectoryName(data)!);
   using(var store=new JsonStore(data)){store.Mutate(c=>{var w=c.CreateWorkspace("upgrade retained workspace");c.SetCardDesign(w.Id,"#12AB34",null);});}
   var before=Hash(data);Copy(old,installed);

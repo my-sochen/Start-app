@@ -51,7 +51,7 @@ jobs:
       - name: Exact extracted launcher smoke
         shell: pwsh
         run: |
-          $data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'StartApp'
+          $data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CTWLauncher'
           if(Test-Path $data){Move-Item $data ($data+'-saved-'+[guid]::NewGuid().ToString('N'))}
           & ./tools/portable-entry/smoke-candidate.ps1 -Extracted extracted -EvidenceDirectory evidence/launcher -OwnershipHelper tests/portable-entry/OwnedTree.cs
       - name: Existing focused tray binding, missing resource and close guard harness

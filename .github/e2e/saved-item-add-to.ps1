@@ -19,7 +19,7 @@ public static class ReviewWin {
 '@
 [void][ReviewWin]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $out=Join-Path $PWD 'product-review';New-Item -ItemType Directory -Force $out|Out-Null
-$storeDir=Join-Path $env:LOCALAPPDATA 'StartApp';$store=Join-Path $storeDir 'store.json'
+$storeDir=Join-Path $env:LOCALAPPDATA 'CTWLauncher';$store=Join-Path $storeDir 'store.json'
 $exe=(Get-ChildItem src/StartApp.App/bin/Release -Recurse -Filter StartApp.App.exe|Select-Object -First 1).FullName
 $A=[Windows.Automation.AutomationElement];$TS=[Windows.Automation.TreeScope];$PC=[Windows.Automation.PropertyCondition];$CT=[Windows.Automation.ControlType]
 $results=[Collections.Generic.List[object]]::new();$script:p=$null;$script:win=$null

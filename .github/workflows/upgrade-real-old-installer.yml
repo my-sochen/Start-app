@@ -10,6 +10,7 @@ on:
     branches:
     - feat/rename-ctw
     - feat/rename-ctw-installer-file
+    - feat/beta-own-data-folder
     paths:
     - .github/upgrade-real-trigger.txt
     - .github/workflows/upgrade-real-old-installer.yml

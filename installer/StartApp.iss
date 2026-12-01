@@ -1,7 +1,7 @@
 ; CTW Launcher - beta installer (Inno Setup 6, free).
 ; Per-user install: no admin, no UAC prompt. Program files go to
 ; %LOCALAPPDATA%\Programs\StartApp; user data lives separately in
-; %LOCALAPPDATA%\StartApp and is never touched by install, update or uninstall.
+; %LOCALAPPDATA%\CTWLauncher and is never touched by install, update or uninstall.
 ; Wizard: desktop shortcut and launch when done default checked; Windows startup
 ; is a separate opt-in, default unchecked, including upgrades.
 

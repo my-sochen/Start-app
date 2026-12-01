@@ -175,7 +175,7 @@ function OpenCaptureMenu($item) {
 try {
   # This entrypoint is for a fresh disposable Windows GitHub runner only; never clear existing user data.
   if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_OS -ne 'Windows') { throw 'Dedicated Windows GitHub runner required' }
-  $storeDir = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'StartApp'
+  $storeDir = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'CTWLauncher'
   $store = Join-Path $storeDir 'store.json'
   if (Test-Path $storeDir) { throw 'Expected clean runner app data; refusing to delete existing data' }
   $edgeProfile = Join-Path $env:RUNNER_TEMP ('edge-fixture-' + [Guid]::NewGuid().ToString('N'))
