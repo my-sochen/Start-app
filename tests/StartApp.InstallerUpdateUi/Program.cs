@@ -25,6 +25,8 @@ internal static class Program
     private sealed class FailingTransport : IUpdatePackageTransport
     { public Task DownloadAsync(ApprovedUpdate u, string to, IProgress<int>? p, CancellationToken t) => throw new HttpRequestException("synthetic network failure"); }
     private static readonly List<object> Evidence = [];
+    private static string Last = "start"; private static string ProgressPath = "ui-progress.txt";
+    private static void Step(string s) { Last = s; try { File.AppendAllText(ProgressPath, s + "\n"); } catch { } }
     private static void Expect(bool ok, string what) { Evidence.Add(new { check = what, ok }); if (!ok) throw new Exception("FAILED: " + what); }
 
     [STAThread]
@@ -34,6 +36,8 @@ internal static class Program
         var output = Path.GetFullPath(args[0]);
         if (Directory.Exists(output) || File.Exists(output)) return 3;
         Directory.CreateDirectory(output);
+        var progressLog = Path.Combine(output, "ui-progress.txt"); ProgressPath = progressLog;
+        _ = Task.Run(async () => { await Task.Delay(TimeSpan.FromSeconds(120)); File.AppendAllText(progressLog, "WATCHDOG: no finish within 120 s\n"); File.WriteAllText(Path.Combine(output, "ui-error.txt"), "Timeout: UI run did not finish in 120 s. Last step: " + Last); Environment.Exit(4); });
         var app = new Application();
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/StartApp.App;component/SharedResources.xaml") });
         var host = new Window { Width = 900, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterScreen };
@@ -54,33 +58,33 @@ internal static class Program
                         packageTransport: new Transport(good, async p => { p?.Report(40); await gate.Task; }), updateWorkRoot: work);
                     vm.InstallerUpdateReady += s => { staged = s; launched++; };
                     host.Content = new SettingsView { DataContext = vm };
-                    await vm.CheckAsync();
+                    Step("check"); await vm.CheckAsync(); Step("checked");
                     Expect(vm.UpdateAvailable, "beta offer is shown");
-                    await Shot(host, output, $"{width}-1-offer");
-                    vm.DownloadCommand.Execute(null);
+                    Step("shot"); await Shot(host, output, $"{width}-1-offer");
+                    Step("download start"); vm.DownloadCommand.Execute(null);
                     await Task.Delay(300);
-                    await Shot(host, output, $"{width}-2-downloading");
+                    Step("shot"); await Shot(host, output, $"{width}-2-downloading");
                     Expect(vm.Status.Contains("מוריד את הגרסה החדשה"), "downloading text shown");
-                    gate.SetResult(); await vm.CurrentCheck;
-                    await Shot(host, output, $"{width}-3-verified-closing");
+                    Step("release gate"); gate.SetResult(); await vm.CurrentCheck; Step("staged");
+                    Step("shot"); await Shot(host, output, $"{width}-3-verified-closing");
                     Expect(staged is not null && launched == 1 && File.Exists(staged.InstallerPath), "verified installer handed to the launcher exactly once");
                     // Installer could not be started: the app stays open and says so.
-                    vm.NotifyApplyFailed();
-                    await Shot(host, output, $"{width}-4-could-not-start");
+                    Step("apply failed"); vm.NotifyApplyFailed();
+                    Step("shot"); await Shot(host, output, $"{width}-4-could-not-start");
                     // Tampered download.
                     var bad = (byte[])good.Clone(); bad[100] ^= 0xFF;
                     using var vmBad = new UpdateViewModel(new Source(offer), "0.2.0-beta.1", _ => { }, packageTransport: new Transport(bad), updateWorkRoot: work);
                     var badReady = 0; vmBad.InstallerUpdateReady += _ => badReady++;
                     host.Content = new SettingsView { DataContext = vmBad };
                     await vmBad.CheckAsync(); vmBad.DownloadCommand.Execute(null); await vmBad.CurrentCheck;
-                    await Shot(host, output, $"{width}-5-tampered-refused");
+                    Step("shot"); await Shot(host, output, $"{width}-5-tampered-refused");
                     Expect(badReady == 0 && vmBad.Status.Contains("לא ניתן לאמת"), "tampered installer refused with Hebrew text, installer never started");
                     // Network failure.
                     using var vmNet = new UpdateViewModel(new Source(offer), "0.2.0-beta.1", _ => { }, packageTransport: new FailingTransport(), updateWorkRoot: work);
                     vmNet.InstallerUpdateReady += _ => { };
                     host.Content = new SettingsView { DataContext = vmNet };
                     await vmNet.CheckAsync(); vmNet.DownloadCommand.Execute(null); await vmNet.CurrentCheck;
-                    await Shot(host, output, $"{width}-6-download-failed");
+                    Step("shot"); await Shot(host, output, $"{width}-6-download-failed");
                     Expect(vmNet.Status.Contains("הורדת העדכון לא הושלמה"), "download failure text shown");
                     Evidence.Add(new { width, offer = vm.OfferedVersionDisplay, verifiedStatus = vm.Status, couldNotStart = "see state 4", tampered = vmBad.Status, networkFailure = vmNet.Status });
                 }

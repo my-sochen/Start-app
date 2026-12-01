@@ -72,9 +72,11 @@ jobs:
         dotnet build tests/StartApp.InstallerUpdateUi -c Release
         if ($LASTEXITCODE -ne 0) { exit 1 }
         $exe = Get-ChildItem tests/StartApp.InstallerUpdateUi/bin/Release -Recurse -Filter StartApp.InstallerUpdateUi.exe | Select-Object -First 1
-        $p = Start-Process $exe.FullName -ArgumentList "`"$PWD/update-ui`"" -PassThru -Wait
+        $p = Start-Process $exe.FullName -ArgumentList "`"$PWD/update-ui`"" -PassThru
+        if (-not $p.WaitForExit(150000)) { $p.Kill(); "UI process did not exit in 150 s" }
+        if (Test-Path update-ui/ui-progress.txt) { Get-Content update-ui/ui-progress.txt }
         if (Test-Path update-ui/ui-error.txt) { Get-Content update-ui/ui-error.txt }
-        if ($p.ExitCode -ne 0) { exit 1 }
+        if (-not $p.HasExited -or $p.ExitCode -ne 0) { exit 1 }
         Get-ChildItem update-ui -Filter *.png | ForEach-Object { "$($_.Name) $($_.Length)" }
     - name: Signature and antivirus facts for the installer (what can be checked remotely)
       if: always()
