@@ -84,13 +84,13 @@ try {
     # The probe proves target location, independent CWD, Unicode/space paths and
     # exact child exit propagation. Nothing is launched through a shell.
     $original = Join-Path $root 'original folder עברית'
-    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/Start-app.exe" -Destination $original
+    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/CTW-Launcher.exe" -Destination $original
     $moved = Join-Path $root 'relocated folder בדיקה'
     Move-Item -LiteralPath $original -Destination $moved
     $decoy = New-Item -ItemType Directory -Path (Join-Path $root 'unrelated CWD')
     New-Item -ItemType Directory -Path (Join-Path $decoy 'App') | Out-Null
     Copy-Item -LiteralPath "$repo/portable-build/probe.exe" -Destination (Join-Path $decoy 'App/StartApp.App.exe')
-    $p = Start-Owned (Join-Path $moved 'Start-app.exe') $decoy.FullName
+    $p = Start-Owned (Join-Path $moved 'CTW-Launcher.exe') $decoy.FullName
 
     Assert-True ((Wait-Exit $p) -eq 23) 'child exit23 propagated'
     $probeFile = Join-Path $moved 'App/probe.txt'
@@ -109,10 +109,10 @@ try {
     # Simulate discovery failure/timeout: no child PID is registered with the
     # harness, yet terminating its creation-time job must reap every descendant.
     $failureDir=Join-Path $root 'failure containment'
-    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/Start-app.exe" -Destination $failureDir
+    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/CTW-Launcher.exe" -Destination $failureDir
     $env:STARTAPP_PROBE_WAIT='1'
     try {
-        $failure=Start-Owned (Join-Path $failureDir 'Start-app.exe') $decoy.FullName
+        $failure=Start-Owned (Join-Path $failureDir 'CTW-Launcher.exe') $decoy.FullName
         for($i=0;$i -lt 40 -and -not (Test-Path -LiteralPath (Join-Path $failureDir 'App/probe.txt'));$i++){Start-Sleep -Milliseconds 50}
         Assert-True (Test-Path -LiteralPath (Join-Path $failureDir 'App/probe.txt')) 'failure-test descendant started'
         $tree=$owned[$owned.Count-1]
@@ -131,13 +131,13 @@ try {
     } finally {Remove-Item Env:STARTAPP_PROBE_WAIT -ErrorAction SilentlyContinue}
     # Package helper must refuse overwrite instead of deleting/replacing anything.
     $refused=$false
-    try { & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/Start-app.exe" -Destination $moved }
+    try { & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/probe-payload" -Launcher "$repo/portable-build/CTW-Launcher.exe" -Destination $moved }
     catch { $refused=$true }
     Assert-True $refused 'existing staging destination refused'
     # Missing payload produces an actionable, non-elevating launcher error.
     $missing = New-Item -ItemType Directory -Path (Join-Path $root 'missing payload')
-    Copy-Item -LiteralPath "$repo/portable-build/Start-app.exe" -Destination $missing.FullName
-    $p=Start-Owned (Join-Path $missing 'Start-app.exe') $decoy.FullName;
+    Copy-Item -LiteralPath "$repo/portable-build/CTW-Launcher.exe" -Destination $missing.FullName
+    $p=Start-Owned (Join-Path $missing 'CTW-Launcher.exe') $decoy.FullName;
     Wait-Window $p
     $element = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
     $texts=$element.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
@@ -148,12 +148,12 @@ try {
     Assert-True ((Wait-Exit $p) -eq 2) 'missing-payload failure exit2'
     # Actual application, not probe: starts ONLY through the top-level launcher.
     $actual = Join-Path $root 'real app עברית'
-    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/app-payload" -Launcher "$repo/portable-build/Start-app.exe" -Destination $actual
+    & "$repo/tools/portable-entry/package.ps1" -Payload "$repo/app-payload" -Launcher "$repo/portable-build/CTW-Launcher.exe" -Destination $actual
     Assert-True (-not (Compare-Object (Payload-Hashes "$repo/app-payload") (Payload-Hashes (Join-Path $actual 'App')))) 'intact candidate payload hash and file list'
     # Native creation fails atomically if another writer acquired this path first.
     if(-not [PortableWindow]::CreateDirectoryW($dataRoot,[IntPtr]::Zero)){throw ('Refusing app-data acquisition: Win32 error '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $dataRoot 'store.json'))) 'synthetic empty app data before launch'
-    $launcher=Start-Owned (Join-Path $actual 'Start-app.exe') $decoy.FullName
+    $launcher=Start-Owned (Join-Path $actual 'CTW-Launcher.exe') $decoy.FullName
     $child=$null
     for($i=0;$i -lt 60;$i++) {
         $processes=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($launcher.Id)")

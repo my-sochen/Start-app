@@ -107,6 +107,13 @@ jobs:
           Get-Content diag/reproducibility.txt
           "sha256: $hash"
         ) | Out-File -Encoding utf8 diag/BUILDINFO.txt
+    - name: Add CTW-named copy of the verified ZIP (same bytes, own sha256)
+      shell: pwsh
+      run: |
+        $o='StartApp-win-x64.zip'; $c='CTW-Launcher-win-x64.zip'
+        Copy-Item -LiteralPath $o -Destination $c
+        if ((Get-FileHash $o -Algorithm SHA256).Hash -ne (Get-FileHash $c -Algorithm SHA256).Hash) { 'CTW-named copy is not identical'; exit 1 }
+        "$((Get-FileHash $c -Algorithm SHA256).Hash.ToLower()) CTW-Launcher-win-x64.zip" | Out-File -Encoding ascii CTW-Launcher-win-x64.zip.sha256
     - name: Extract the shipped ZIP and smoke-run its contents (verifies what ships, not the pre-ZIP payload)
       shell: pwsh
       run: |
@@ -128,6 +135,8 @@ jobs:
         path: |
           StartApp-win-x64.zip
           StartApp-win-x64.zip.sha256
+          CTW-Launcher-win-x64.zip
+          CTW-Launcher-win-x64.zip.sha256
           diag/BUILDINFO.txt
           diag/reproducibility.txt
           diag/reproducibility-diff.txt

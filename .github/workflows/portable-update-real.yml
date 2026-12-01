@@ -1,0 +1,81 @@
+name: portable-update-real
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+on:
+  push:
+    branches:
+    - feat/rename-ctw-dual-name
+    paths:
+    - .github/portable-update-trigger.txt
+    - .github/workflows/portable-update-real.yml
+jobs:
+  portable-update:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: '10.0.404'
+    - name: Publish app payload and build the launcher
+      shell: pwsh
+      run: |
+        dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:StartAppReleaseVersion=0.2.0-beta.0 -o payload
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        cmd /c tools\portable-entry\build.cmd
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Real portable update, old folder (Start-app.exe) updated with the new package
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        New-Item -ItemType Directory -Force evidence | Out-Null
+        $report = New-Object System.Collections.Generic.List[string]
+        function Tree($dir) { $root=(Resolve-Path $dir).Path; Get-ChildItem -Recurse -Force $dir | Where-Object { $_.FullName -notmatch '\\App\\(?!OLD|NEW)[^\\]+\\' } | ForEach-Object { $_.FullName.Substring($root.Length+1) + $(if($_.PSIsContainer){'\'}else{''}) } | Where-Object { $_ -notmatch '\\.+\\' -or $_ -match '^App\\App\\' } | Sort-Object }
+        # OLD portable folder, as an older release shipped it (launcher named Start-app.exe).
+        $old = Join-Path $env:RUNNER_TEMP 'old-portable'
+        & ./tools/portable-entry/package.ps1 -Payload payload -Launcher portable-build/CTW-Launcher.exe -Destination $old
+        Rename-Item (Join-Path $old 'CTW-Launcher.exe') 'Start-app.exe'
+        Set-Content (Join-Path $old 'App/OLD-MARKER.txt') 'old'
+        # NEW package, the way the pipeline builds it (new launcher name), then extracted like StageAsync does.
+        $new = Join-Path $env:RUNNER_TEMP 'new-portable'
+        & ./tools/portable-entry/package.ps1 -Payload payload -Launcher portable-build/CTW-Launcher.exe -Destination $new
+        Set-Content (Join-Path $new 'App/NEW-MARKER.txt') 'new'
+        $zip = Join-Path $env:RUNNER_TEMP 'new.zip'
+        Compress-Archive -Path "$new/*" -DestinationPath $zip
+        $report.Add('OLD folder before:'); (Get-ChildItem $old -Force | ForEach-Object Name) | ForEach-Object { $report.Add('  ' + $_) }
+        $report.Add('NEW zip top level:'); (Get-ChildItem $new -Force | ForEach-Object Name) | ForEach-Object { $report.Add('  ' + $_) }
+        foreach ($case in 'target-is-App-folder', 'target-is-root-folder') {
+          $work = Join-Path $env:RUNNER_TEMP ('case-' + $case)
+          $folder = Join-Path $work 'portable'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Copy-Item $old $folder -Recurse
+          $staging = Join-Path $work 'staging'
+          Expand-Archive $zip $staging
+          $installDir = if ($case -eq 'target-is-App-folder') { Join-Path $folder 'App' } else { $folder }
+          # The real helper: a copy of the install dir, as UpdateApplyLauncher makes it.
+          $helperDir = Join-Path $work 'helper'
+          Copy-Item (Join-Path $folder 'App') $helperDir -Recurse
+          $helper = Join-Path $helperDir 'StartApp.App.exe'
+          $p = Start-Process $helper -ArgumentList @('--apply-update','--staging',$staging,'--target',$installDir,'--wait-pid','99999999','--relaunch','C:\Windows\System32\whoami.exe') -PassThru -Wait
+          $report.Add(''); $report.Add("CASE $case : helper exit code $($p.ExitCode)")
+          $report.Add('Root after:'); (Get-ChildItem $folder -Force | ForEach-Object { $_.Name + $(if($_.PSIsContainer){'\'}else{''}) }) | ForEach-Object { $report.Add('  ' + $_) }
+          foreach ($sub in 'App','App\App') {
+            $d = Join-Path $folder $sub
+            if (Test-Path $d) { $report.Add("$sub files of interest:"); foreach ($n in 'StartApp.App.exe','OLD-MARKER.txt','NEW-MARKER.txt','CTW-Launcher.exe','Start-app.exe') { $report.Add("  $n : " + (Test-Path (Join-Path $d $n))) } }
+          }
+          $report.Add('Root launchers: CTW-Launcher.exe=' + (Test-Path (Join-Path $folder 'CTW-Launcher.exe')) + ' Start-app.exe=' + (Test-Path (Join-Path $folder 'Start-app.exe')))
+          if (Test-Path (Join-Path $folder 'App\App')) { $report.Add('NESTED App\App folder exists: YES') } else { $report.Add('NESTED App\App folder exists: no') }
+          $report.Add('Backup folders left: ' + ((Get-ChildItem $work -Directory | Where-Object Name -like '*.old-*' | Measure-Object).Count))
+        }
+        $report | Tee-Object evidence/portable-update-report.txt
+        $report | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: portable-update-evidence
+        retention-days: 5
+        path: evidence/*

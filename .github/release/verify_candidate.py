@@ -9,6 +9,7 @@ import argparse, hashlib, json, re, sys, zipfile
 from pathlib import Path
 
 ASSET = "StartApp-win-x64.zip"
+ALIAS = "CTW-Launcher-win-x64.zip"  # optional byte-identical copy; ASSET stays canonical
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-proto\.[0-9]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 
@@ -23,6 +24,19 @@ def single(text, key, errs):
         errs.append(f"BUILDINFO '{key}:' is empty"); return None
     return v[0]
 
+def alias_errors(d):
+    """The CTW-named copy is optional. When present it must be byte-identical to the canonical ZIP
+    and carry its own matching .sha256 file."""
+    a, an = d / ALIAS, d / (ALIAS + ".sha256")
+    if not a.exists() and not an.exists(): return []
+    if not (a.is_file() and an.is_file()): return [f"{ALIAS} and {ALIAS}.sha256 must both exist"]
+    errs = []
+    if a.read_bytes() != (d / ASSET).read_bytes(): errs.append(f"{ALIAS} is not byte-identical to {ASSET}")
+    parts = an.read_text(encoding="ascii", errors="replace").split()
+    if len(parts) != 2 or parts[0].lower() != hashlib.sha256(a.read_bytes()).hexdigest() or parts[1].lstrip("*") != ALIAS:
+        errs.append(f"{ALIAS}.sha256 does not match {ALIAS}")
+    return errs
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--layout", choices=["legacy", "portable"], default="legacy");
@@ -36,6 +50,7 @@ def main():
     for n in (ASSET, ASSET + ".sha256", "BUILDINFO.txt", "manifest.json"):
         need((d / n).is_file(), f"missing {n}")
     if errs: return fail(errs)
+    errs.extend(alias_errors(d))
 
     real = hashlib.sha256((d / ASSET).read_bytes()).hexdigest()
     parts = (d / (ASSET + ".sha256")).read_text(encoding="ascii", errors="replace").split()
@@ -71,12 +86,15 @@ def main():
             t = z.read(prefix + "PROTOTYPE-NOTICE.txt").decode("utf-8-sig")
             need(a.sha in t and a.version in t, "notice must name both sha and version")
         if a.layout == "portable":
-            required_root = {"Start-app.exe", "START-HERE.txt"}
+            launcher_names = {"CTW-Launcher.exe", "Start-app.exe"}  # new name; old name stays valid for older archives
+            root_files = {n for n in names if "/" not in n}
+            need(len(root_files & launcher_names) == 1, "portable root must contain exactly one of CTW-Launcher.exe or Start-app.exe")
+            required_root = {"START-HERE.txt"} | (root_files & launcher_names)
             # Optional helper is copied by the icon feature's packager, never executed here.
             # Keep older portable-v1 archives valid; allow this exact root filename only.
             allowed_root = required_root | {"Create-DesktopShortcut.ps1"}
             root = {n for n in names if "/" not in n}
-            need(required_root <= root <= allowed_root, "portable root must contain Start-app.exe and START-HERE.txt, with only optional Create-DesktopShortcut.ps1")
+            need(required_root <= root <= allowed_root, "portable root must contain the launcher (CTW-Launcher.exe or Start-app.exe) and START-HERE.txt, with only optional Create-DesktopShortcut.ps1")
             need("App/StartApp.App.exe" in names, "portable ZIP lacks actual app under App/")
             need(all(n in allowed_root or n.startswith("App/") for n in names), "unexpected portable ZIP entry")
             need(mf.get("layout") == "portable-v1", "portable manifest layout missing")

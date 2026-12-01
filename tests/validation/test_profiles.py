@@ -114,6 +114,8 @@ class Profiles(unittest.TestCase):
         self.assertLess(text.index('Verify candidate consistency'), text.index('Expand-Archive'))
         self.assertIn('Expand-Archive -Path cand/StartApp-win-x64.zip', text)
         self.assertIn('-Extracted verify-ship', text)
+        self.assertIn('CTW-Launcher-win-x64.zip', text)
+        self.assertLess(text.index('Verify candidate consistency'), text.index('CTW-Launcher-win-x64.zip'))
         self.assertIn('--evidence ../cand/validation-binding.json', text)
         self.assertIn('retention-days: 5', text)
         self.assertIn("UI_GATE: ${{ needs.ui-gate.result == 'success' && 'passed' || 'failed' }}", text)

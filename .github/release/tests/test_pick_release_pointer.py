@@ -41,6 +41,14 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(c["version"], "0.1.0-proto.1")
         self.assertEqual(c["commit"], SHA)
 
+    def test_extra_ctw_named_asset_is_accepted_pointer_stays_on_old_name(self):
+        c = p.evaluate(rel("v0.1.0-proto.1", assets=("StartApp-win-x64.zip", "CTW-Launcher-win-x64.zip", "manifest.json")), man())
+        self.assertTrue(c["url"].endswith("/StartApp-win-x64.zip"))
+
+    def test_ctw_named_asset_alone_is_not_enough(self):
+        with self.assertRaises(p.Reject):
+            p.evaluate(rel("v0.1.0-proto.1", assets=("CTW-Launcher-win-x64.zip", "manifest.json")), man())
+
     def test_rejects_draft(self):
         with self.assertRaises(p.Reject):
             p.evaluate(rel("v0.1.0-proto.1", draft=True), man())
