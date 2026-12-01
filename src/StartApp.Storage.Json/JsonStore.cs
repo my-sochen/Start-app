@@ -175,6 +175,7 @@ public sealed class JsonStore : IStoreRepository
     /// <summary>Syntactically valid JSON can still carry nulls where the model requires values; treat that as corrupt data.</summary>
     private static void CheckShape(Store s)
     {
+        s.SiteSync ??= new();
         if (s.Items is null || s.Workspaces is null || s.CustomCategories is null || s.AdvancedColorHistory is null) throw new JsonException("items, workspaces, custom categories and advanced colors are required");
         foreach (var c in s.CustomCategories) if (c is null) throw new JsonException("custom category is null");
         foreach (var (key, it) in s.Items)
