@@ -70,7 +70,7 @@ jobs:
             echo "candidate sha is not on main: packaging may run for inspection, the release stage may not"
           fi
           # Trusted scripts must exist in the WORKFLOW revision (this checkout).
-          for f in .github/release/verify_candidate.py .github/release/make_manifest.py .github/release/ui_gate_check.py .github/release/KNOWN-LIMITS.txt tools/portable-entry/package.ps1 tools/portable-entry/smoke-candidate.ps1 tests/portable-entry/OwnedTree.cs tests/release/test_portable_candidate.py; do
+          for f in .github/release/verify_candidate.py .github/release/make_manifest.py .github/release/ui_gate_check.py .github/release/KNOWN-LIMITS.txt tools/portable-entry/package.ps1 tools/portable-entry/smoke-candidate.ps1 tests/portable-entry/OwnedTree.cs tests/release/test_portable_candidate.py installer/StartApp.iss; do
             [ -f "$f" ] || { echo "workflow revision lacks $f"; exit 1; }
           done
           # Candidate revision must carry the UI gate scripts.
@@ -178,7 +178,7 @@ jobs:
         shell: pwsh
         run: |
           python --version; if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1','trusted/tests/portable-entry/OwnedTree.cs','trusted/tests/release/test_portable_candidate.py') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
+          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1','trusted/tests/portable-entry/OwnedTree.cs','trusted/tests/release/test_portable_candidate.py','trusted/installer/StartApp.iss') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
           if ((git -C trusted rev-parse HEAD) -ne $env:WORKFLOW_SHA) { 'trusted checkout differs from workflow revision'; exit 1 }
           if ((git -C src rev-parse HEAD) -ne $env:CANDIDATE_SHA) { 'candidate checkout differs from requested sha'; exit 1 }
           foreach($f in 'trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1') {
@@ -218,7 +218,7 @@ jobs:
         shell: pwsh
         run: |
           foreach($suffix in 'a','b') {
-            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/Start-app.exe' -Destination "src/portable-$suffix"
+            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/CTW-Launcher.exe' -Destination "src/portable-$suffix"
           }
       - name: Compare payloads (REPORT ONLY, never fails the job)
         shell: pwsh
@@ -228,6 +228,19 @@ jobs:
           $diff = Compare-Object (PayloadHashes 'portable-a') (PayloadHashes 'portable-b')
           if ($diff) { 'REPRODUCIBLE=no (same-runner, same-path comparison; report only)' | Tee-Object diag/reproducibility.txt; $diff | Format-Table | Out-String | Tee-Object diag/reproducibility-diff.txt }
           else { 'REPRODUCIBLE=yes (scoped: same runner image, same paths; not a cross-run guarantee)' | Tee-Object diag/reproducibility.txt }
+      - name: Build installer from the same payload (CTW-Launcher-Setup, checksum)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force cand | Out-Null
+          choco install innosetup --no-progress -y
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\src\pkg-a" "/O$PWD\cand" "trusted\installer\StartApp.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $exe = @(Get-ChildItem cand/CTW-Launcher-Setup-*.exe)
+          if ($exe.Count -ne 1) { 'expected exactly one installer'; exit 1 }
+          $bytes = [System.IO.File]::ReadAllBytes($exe[0].FullName)
+          if ($bytes.Length -eq 0 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { 'installer is not a Windows executable'; exit 1 }
+          $hash = (Get-FileHash $exe[0].FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe[0].Name)" | Out-File -Encoding ascii "$($exe[0].FullName).sha256"
       - name: Build normalized ZIP, hash, BUILDINFO, manifest
         shell: pwsh
         run: |
@@ -260,6 +273,8 @@ jobs:
             "sha256: $hash"
           ) | Out-File -Encoding utf8 cand/BUILDINFO.txt
           Copy-Item src/diag/reproducibility.txt cand/reproducibility.txt
+          Copy-Item cand/StartApp-win-x64.zip cand/CTW-Launcher-win-x64.zip
+          "$hash  CTW-Launcher-win-x64.zip" | Out-File -Encoding ascii cand/CTW-Launcher-win-x64.zip.sha256
           python trusted/.github/release/make_manifest.py --dir cand --sha $env:CANDIDATE_SHA --version $env:VERSION --ui-gate $env:UI_GATE --layout portable
       - name: Verify candidate consistency (verifier)
         shell: pwsh

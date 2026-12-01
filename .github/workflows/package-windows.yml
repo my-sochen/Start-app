@@ -107,6 +107,25 @@ jobs:
           Get-Content diag/reproducibility.txt
           "sha256: $hash"
         ) | Out-File -Encoding utf8 diag/BUILDINFO.txt
+    - name: Build installer from the same payload (CTW-Launcher-Setup, checksum)
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force installer-out | Out-Null
+        choco install innosetup --no-progress -y
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=0.2.0-ci.${{ github.run_number }}" "/DSourceDir=$PWD\pkg-a" "/O$PWD\installer-out" "installer\StartApp.iss"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        $exe = @(Get-ChildItem installer-out/CTW-Launcher-Setup-*.exe)
+        if ($exe.Count -ne 1) { 'expected exactly one installer'; exit 1 }
+        $bytes = [System.IO.File]::ReadAllBytes($exe[0].FullName)
+        if ($bytes.Length -eq 0 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { 'installer is not a Windows executable'; exit 1 }
+        $hash = (Get-FileHash $exe[0].FullName -Algorithm SHA256).Hash.ToLower()
+        "$hash  $($exe[0].Name)" | Out-File -Encoding ascii "$($exe[0].FullName).sha256"
+    - name: CTW-named copy of the ZIP
+      shell: pwsh
+      run: |
+        $hash = (Get-FileHash StartApp-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+        Copy-Item StartApp-win-x64.zip CTW-Launcher-win-x64.zip
+        "$hash  CTW-Launcher-win-x64.zip" | Out-File -Encoding ascii CTW-Launcher-win-x64.zip.sha256
     - name: Extract the shipped ZIP and smoke-run its contents (verifies what ships, not the pre-ZIP payload)
       shell: pwsh
       run: |
@@ -128,6 +147,10 @@ jobs:
         path: |
           StartApp-win-x64.zip
           StartApp-win-x64.zip.sha256
+          CTW-Launcher-win-x64.zip
+          CTW-Launcher-win-x64.zip.sha256
+          installer-out/CTW-Launcher-Setup-*.exe
+          installer-out/CTW-Launcher-Setup-*.exe.sha256
           diag/BUILDINFO.txt
           diag/reproducibility.txt
           diag/reproducibility-diff.txt
