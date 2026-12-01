@@ -10,7 +10,7 @@ public sealed class MainBetaNoticeTests
     private static readonly DateTimeOffset Now=new(2026,11,18,9,0,0,TimeSpan.Zero);
     private const string Commit="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string Version="0.2.0-beta.1";
-    private static object Candidate()=>new {version=Version,tag="v"+Version,commit=Commit,release_id=1,asset_id=2,asset="StartApp-win-x64.zip",size=10,sha256=new string('b',64),layout="portable-v1",approval_record_id="fixture-only"};
+    private static object Candidate()=>new {version=Version,tag="v"+Version,commit=Commit,release_id=1,asset_id=2,asset="CTW-Launcher-Setup-0.2.0-beta.1.exe",size=10,sha256=new string('b',64),layout="installer-v1",approval_record_id="fixture-only"};
     private static string Raw(object o)=>JsonSerializer.Serialize(o);
     private static byte[] Descriptor(object? candidate)=>Encoding.UTF8.GetBytes(Raw(new{schema=1,channel="beta-notice",candidate}));
     private sealed class Fixture : HttpMessageHandler
@@ -28,7 +28,7 @@ public sealed class MainBetaNoticeTests
             Tree('c',".github","040000","tree",new string('d',40));Tree('d',"release","040000","tree",new string('e',40));Tree('e',"approved-beta-notice.json","100644","blob",blob);
             Routes["/git/blobs/"+blob]=Raw(new{sha=blob,encoding="base64",size=bytes.Length,content=Convert.ToBase64String(bytes)});
             Routes["/releases/1"]=Raw(new{id=1,draft=false,prerelease=true,tag_name="v"+Version,published_at="2026-11-18T08:00:00Z",assets=Array.Empty<object>()});
-            var asset=new{id=2,name="StartApp-win-x64.zip",size=10,state="uploaded",browser_download_url="https://github.com/my-sochen/Start-app/releases/download/v"+Version+"/StartApp-win-x64.zip"};
+            var asset=new{id=2,name="CTW-Launcher-Setup-0.2.0-beta.1.exe",size=10,state="uploaded",browser_download_url="https://github.com/my-sochen/Start-app/releases/download/v"+Version+"/CTW-Launcher-Setup-0.2.0-beta.1.exe"};
             Routes["/releases/assets/2"]=Raw(asset);Routes["/releases/1/assets?per_page=100&page=1"]=Raw(new[]{asset});
             Routes["/git/ref/tags/v"+Version]=Raw(new{@ref="refs/tags/v"+Version,@object=new{type="commit",sha=Commit}});
         }

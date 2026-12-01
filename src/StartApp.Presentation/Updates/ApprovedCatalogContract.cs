@@ -54,8 +54,13 @@ public static class ApprovedCatalogContract
                 var commit = Text(element, "commit", 40); var hash = Text(element, "sha256", 64);
                 if (!Regex.IsMatch(commit, "\\A[0-9a-f]{40}\\z") || !Regex.IsMatch(hash, "\\A[0-9a-f]{64}\\z")) throw Bad("Commit/hash syntax.");
                 var releaseId = Integer(element, "release_id"); var assetId = Integer(element, "asset_id"); var size = Integer(element, "size");
-                var asset = Text(element, "asset", 64); var layout = Text(element, "layout", 32); var approval = Text(element, "approval_record_id", 128);
-                if (asset != "StartApp-win-x64.zip" || layout != "portable-v1" || !Regex.IsMatch(approval, "\\A[A-Za-z0-9._-]{1,128}\\z")) throw Bad("Asset/layout/approval reference syntax.");
+                var asset = Text(element, "asset", 80); var layout = Text(element, "layout", 32); var approval = Text(element, "approval_record_id", 128);
+                // Prototype channel: zip + portable-v1 only (unchanged). Beta notices: installer-only, installer-v1 with the
+                // exact installer name for THIS version (version and tag are already validated above).
+                var pairOk = channel == "beta-notice"
+                    ? layout == "installer-v1" && asset == "CTW-Launcher-Setup-" + version + ".exe"
+                    : asset == "StartApp-win-x64.zip" && layout == "portable-v1";
+                if (!pairOk || !Regex.IsMatch(approval, "\\A[A-Za-z0-9._-]{1,128}\\z")) throw Bad("Asset/layout/approval reference syntax.");
                 if (!versions.Add(version) || !assets.Add(assetId)) throw Bad("Duplicate version/asset identity.");
                 releases.Add(new(version, tag, commit, releaseId, assetId, asset, size, hash, layout, approval));
             }

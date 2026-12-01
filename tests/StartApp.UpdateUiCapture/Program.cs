@@ -167,7 +167,7 @@ internal static class Program
     {
         // Exact real composition reads actual App identity. Handler supplies bytes only, never a real request.
         var now = DateTimeOffset.UtcNow;
-        var doc = new { schema=1, revision=1, channel="beta-notice", generated_utc=now.AddMinutes(-1).ToString("yyyy-MM-ddTHH:mm:ssZ"), expires_utc=now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:ssZ"), releases=new[] {new {version="0.2.0-beta.1", tag="v0.2.0-beta.1", commit=new string('a',40), release_id=1, asset_id=2, asset="StartApp-win-x64.zip", size=10, sha256=new string('b',64), layout="portable-v1", approval_record_id="synthetic-not-approval"}}};
+        var doc = new { schema=1, revision=1, channel="beta-notice", generated_utc=now.AddMinutes(-1).ToString("yyyy-MM-ddTHH:mm:ssZ"), expires_utc=now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:ssZ"), releases=new[] {new {version="0.2.0-beta.1", tag="v0.2.0-beta.1", commit=new string('a',40), release_id=1, asset_id=2, asset="CTW-Launcher-Setup-0.2.0-beta.1.exe", size=10, sha256=new string('b',64), layout="installer-v1", approval_record_id="synthetic-not-approval"}}};
         foreach (var width in new[] {900,720})
         {
             var handler = new CatalogHandler(JsonSerializer.SerializeToUtf8Bytes(doc)); var opened = new List<string>();

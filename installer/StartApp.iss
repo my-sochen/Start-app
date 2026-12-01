@@ -66,6 +66,10 @@ Type: files; Name: "{userdesktop}\Start App.lnk"
 Type: filesandordirs; Name: "{userprograms}\Start App"
 
 
+; In-app update (silent, started by the app with /RELAUNCH=1): start the app again as the original user.
+[Run]
+Filename: "{app}\StartApp.App.exe"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
+
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "CTW Launcher"; ValueData: """{app}\StartApp.App.exe"" --autostart"; Flags: uninsdeletevalue; Tasks: startup
 ; Unchecked also removes the older installer's unconditional registration on upgrade.
@@ -73,6 +77,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Start App"; Flags: deletevalue
 
 [Code]
+function RelaunchRequested: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 var
   Heading, Subtitle, PercentLabel, CopyHint: TNewStaticText;
   DetailsButton: TNewButton;
