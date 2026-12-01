@@ -23,6 +23,7 @@ class Program
     static async Task<int> Main(string[] args)
     {
         var outDir = Path.GetFullPath(args[0]); var ev = Path.GetFullPath(args[1]); Directory.CreateDirectory(ev);
+        if (args.Length > 4 && args[2] == "failure") return await Failure.Run(outDir, ev, Path.GetFullPath(args[3]), Path.GetFullPath(args[4]));
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var install = Path.Combine(local, "Programs", "StartApp");
         var data = Path.Combine(local, "CTWLauncher");
@@ -49,6 +50,8 @@ class Program
             var work = Path.Combine(local, "CTWLauncher", "updates");
             var staged = await InstallerUpdateStager.StageAsync(offer, new CopyTransport(two), work, null, CancellationToken.None);
             Check("installer verified and staged", File.Exists(staged.InstallerPath));
+            // The app downloads with its own client, so the file carries no browser "downloaded from the internet" mark.
+            Checks.Add(new { name = "OBSERVED: staged installer has Zone.Identifier (browser download mark)", ok = File.Exists(staged.InstallerPath + ":Zone.Identifier") });
             // A tampered download must be refused before anything runs.
             try { await InstallerUpdateStager.StageAsync(offer with { Sha256 = new string('0', 64) }, new CopyTransport(two), work, null, CancellationToken.None); Check("tampered installer refused", false); }
             catch (UpdatePackageVerificationException) { Check("tampered installer refused", true); }
