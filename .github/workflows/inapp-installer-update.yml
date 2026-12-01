@@ -1,0 +1,59 @@
+name: inapp-installer-update
+# Real Windows test of the beta in-app installer update. Branch-only, no publishing.
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+on:
+  push:
+    branches:
+    - feat/inapp-installer-update
+    paths:
+    - .github/inapp-update-trigger.txt
+    - .github/workflows/inapp-installer-update.yml
+    - tests/StartApp.InstallerUpdate/**
+jobs:
+  update:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: '10.0.404'
+    - name: Presentation unit tests for the update (fast)
+      shell: pwsh
+      run: |
+        dotnet test tests/StartApp.Presentation.Tests -c Release --filter "FullyQualifiedName~InstallerUpdate|FullyQualifiedName~BetaNotice|FullyQualifiedName~ApprovedCatalog|FullyQualifiedName~UpdatePackageApply"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Publish older (beta.1) and newer (beta.2) app
+      shell: pwsh
+      run: |
+        foreach ($v in '0.2.0-beta.1','0.2.0-beta.2') {
+          dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$v -p:StartAppSourceCommit=$env:GITHUB_SHA -nr:false -o "payload-$v"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
+    - name: Install Inno Setup 6 and compile both installers
+      shell: pwsh
+      run: |
+        choco install innosetup --no-progress -y
+        foreach ($v in '0.2.0-beta.1','0.2.0-beta.2') {
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$v" "/DSourceDir=$PWD\payload-$v" "/O$PWD\out" "installer\StartApp.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
+    - name: Real in-app update, old installed app to new, through the product code
+      shell: pwsh
+      run: |
+        dotnet run --project tests/StartApp.InstallerUpdate -c Release -- "$PWD/out" "$PWD/update-evidence"
+        if ($LASTEXITCODE -ne 0) { if (Test-Path update-evidence/error.txt) { Get-Content update-evidence/error.txt }; exit 1 }
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: inapp-installer-update-evidence
+        path: |
+          update-evidence/checks.json
+          update-evidence/error.txt
+          update-evidence/setup.log
+        retention-days: 7

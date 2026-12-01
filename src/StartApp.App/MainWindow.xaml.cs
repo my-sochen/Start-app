@@ -42,9 +42,18 @@ public partial class MainWindow : Window
         InitializeComponent();
         Updates.StartupUpdateAvailable += ShowStartupUpdate;
         Updates.StagedUpdateReady += OnStagedUpdateReady;
+        Updates.InstallerUpdateReady += OnInstallerUpdateReady;
         DataContextChanged += (_, _) => Hook();
         Loaded += async (_, _) => { Hook(); InitializeTray(); await Updates.CheckOnStartupOnceAsync(); };
-        Closed += (_, _) => { _tray?.Dispose(); _tray = null; Detach(); Updates.StartupUpdateAvailable -= ShowStartupUpdate; Updates.StagedUpdateReady -= OnStagedUpdateReady; Updates.Dispose(); };
+        Closed += (_, _) => { _tray?.Dispose(); _tray = null; Detach(); Updates.StartupUpdateAvailable -= ShowStartupUpdate; Updates.StagedUpdateReady -= OnStagedUpdateReady; Updates.InstallerUpdateReady -= OnInstallerUpdateReady; Updates.Dispose(); };
+    }
+    // Beta installer-only update: run the verified installer silently (per-user, keeps the user's shortcut and
+    // start-up choices), then close; the installer closes any leftover instance and relaunches the app.
+    private void OnInstallerUpdateReady(StagedInstaller staged)
+    {
+        try { InstallerUpdateLauncher.Launch(staged, InstallerUpdateLauncher.CurrentDesktopShortcut(), InstallerUpdateLauncher.CurrentStartup()); _updateWindow.ApproveClose(); Close(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        { Updates.NotifyApplyFailed(); }
     }
     // Phase 2: the verified package is staged - launch the apply helper and close for the swap.
     private void OnStagedUpdateReady(StagedUpdate staged)

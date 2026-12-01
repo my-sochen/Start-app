@@ -78,7 +78,7 @@ public sealed class MainBetaNoticeSource : IClickRevalidatingUpdateSource, IDisp
             if(candidate is not null && !UpdateVersion.Parse(_installed)!.IsStable && UpdateVersion.Parse(candidate.Version)!.CompareTo(UpdateVersion.Parse(_installed))>0)
             {
                 await session.Published(candidate);
-                result=new(candidate.Version,candidate.Commit,candidate.Sha256,$"{candidate.ReleaseId}/{candidate.AssetId}/{candidate.Size}/{candidate.ApprovalRecordId}");
+                result=new(candidate.Version,candidate.Commit,candidate.Sha256,$"{candidate.ReleaseId}/{candidate.AssetId}/{candidate.Size}/{candidate.ApprovalRecordId}",candidate.Layout==InstallerUpdateStager.Layout?candidate.Layout:null);
             }
             if(await session.Main()!=main)throw Bad("Notice source changed during check");
             deadline.Token.ThrowIfCancellationRequested();
