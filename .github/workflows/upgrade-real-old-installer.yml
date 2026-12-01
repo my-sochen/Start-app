@@ -30,7 +30,7 @@ jobs:
     - name: Publish older app (dev, still named Start App)
       shell: pwsh
       run: |
-        dotnet publish old/src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$env:APP_VERSION -nr:false -o old/installer/payload
+        dotnet publish old/src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$env:APP_VERSION -p:StartAppSourceCommit=$env:GITHUB_SHA -nr:false -o old/installer/payload
         if ($LASTEXITCODE -ne 0) { exit 1 }
     - name: Publish rename-branch app
       shell: pwsh
