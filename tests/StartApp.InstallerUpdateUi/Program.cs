@@ -40,11 +40,12 @@ internal static class Program
         _ = Task.Run(async () => { await Task.Delay(TimeSpan.FromSeconds(120)); File.AppendAllText(progressLog, "WATCHDOG: no finish within 120 s\n"); File.WriteAllText(Path.Combine(output, "ui-error.txt"), "Timeout: UI run did not finish in 120 s. Last step: " + Last); Environment.Exit(4); });
         var app = new Application();
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/StartApp.App;component/SharedResources.xaml") });
-        var host = new Window { Width = 900, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var host = new Window { Width = 900, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterScreen, Content = new Grid() };
         host.ContentRendered += async (_, _) =>
         {
             try
             {
+                Step("content rendered");
                 var work = Path.Combine(output, "work");
                 var good = new byte[4096]; good[0] = 0x4D; good[1] = 0x5A; new Random(7).NextBytes(good.AsSpan(2));
                 var hash = Convert.ToHexStringLower(SHA256.HashData(good));

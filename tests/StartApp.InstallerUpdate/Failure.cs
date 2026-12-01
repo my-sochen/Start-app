@@ -26,11 +26,13 @@ static class Failure
         {
             var one = Directory.GetFiles(outDir, "CTW-Launcher-Setup-0.2.0-beta.1.exe").Single();
             var two = Directory.GetFiles(outDir, "CTW-Launcher-Setup-0.2.0-beta.2.exe").Single();
-            // A file that differs between the two versions and is not a program file the app keeps loaded.
-            var differing = Directory.GetFiles(payloadNew, "*.json", SearchOption.TopDirectoryOnly)
-                .Select(Path.GetFileName).Where(f => File.Exists(Path.Combine(payloadOld, f!)) && Hash(Path.Combine(payloadOld, f!)) != Hash(Path.Combine(payloadNew, f!))).ToArray();
-            Note("json files that differ between the two versions", differing);
-            var target = differing.FirstOrDefault() ?? throw new Exception("No differing non-program file to hold; cannot stage the failure");
+            // A program file that differs between the two versions. It is held AFTER the app is closed, which is
+            // exactly the state the installer meets when another program (antivirus, backup, indexer) has it open.
+            var differing = Directory.GetFiles(payloadNew, "StartApp.*.dll", SearchOption.TopDirectoryOnly)
+                .Select(Path.GetFileName).Where(f => f != "StartApp.App.dll" && File.Exists(Path.Combine(payloadOld, f!)) && Hash(Path.Combine(payloadOld, f!)) != Hash(Path.Combine(payloadNew, f!))).ToArray();
+            Note("program files that differ between the two versions (first 5)", differing.Take(5).ToArray());
+            var target = differing.FirstOrDefault() ?? throw new Exception("No differing program file to hold; cannot stage the failure");
+            Note("file held open", target!);
             var p = Process.Start(new ProcessStartInfo(one, "/VERYSILENT /NORESTART /TASKS=\"desktopicon,startup,!launchafter\"") { UseShellExecute = false })!;
             await p.WaitForExitAsync(); if (p.ExitCode != 0) throw new Exception("beta.1 install failed");
             Directory.CreateDirectory(data);
@@ -38,14 +40,13 @@ static class Failure
             var running = Process.Start(new ProcessStartInfo(Path.Combine(install, "StartApp.App.exe")) { UseShellExecute = false })!;
             await Task.Delay(4000);
             Note("beta.1 running before update", !running.HasExited);
-            // Hold the file exclusively, as another program (antivirus, backup, indexer) might.
-            hold = new FileStream(Path.Combine(install, target!), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             var offer = new ApprovedUpdate("0.2.0-beta.2", new string('a', 40), Hash(two), $"1/2/{new FileInfo(two).Length}/3", InstallerUpdateStager.Layout);
             var work = Path.Combine(data, "updates");
             var staged = await InstallerUpdateStager.StageAsync(offer, new CopyTransport(two), work, null, CancellationToken.None);
+            // The product closes itself right after launching the installer; here the app is closed first, then the file is held.
+            running.Kill(); await running.WaitForExitAsync(); await Task.Delay(1000);
+            hold = new FileStream(Path.Combine(install, target!), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             InstallerUpdateLauncher.Launch(staged, true, true);
-            // The product closes itself right after launching the installer. Emulate that: the app is gone.
-            running.Kill(); await running.WaitForExitAsync();
             var deadline = DateTime.UtcNow.AddMinutes(3); var setupGone = false;
             while (DateTime.UtcNow < deadline)
             {
