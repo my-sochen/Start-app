@@ -1,0 +1,44 @@
+name: guide-shots-ctw
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  GUIDE_SHOTS: '1'
+on:
+  push:
+    branches:
+    - feat/rename-ctw
+    paths:
+    - .github/guide-shots-trigger.txt
+    - .github/workflows/guide-shots-ctw.yml
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Parse-check the flow script
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force diag, out-images | Out-Null
+        $tokens = $null; $errs = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path '.github/e2e/cycle1-flow.ps1').Path, [ref]$tokens, [ref]$errs)
+        if ($errs -and $errs.Count -gt 0) { $errs | ForEach-Object { "line $($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+    - name: Build app
+      shell: pwsh
+      run: dotnet build src/StartApp.App/StartApp.App.csproj --configuration Release 2>&1 | Tee-Object diag/build-app.txt | Select-Object -Last 3
+    - name: Real app flow at 1024x728 with screenshots (banner dismissed)
+      shell: pwsh
+      run: pwsh -NoProfile -File .github/e2e/cycle1-flow.ps1
+      continue-on-error: true
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: guide-shots-ctw-zip
+        path: |
+          out-images
+          diag

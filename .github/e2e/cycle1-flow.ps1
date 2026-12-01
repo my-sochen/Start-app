@@ -49,6 +49,7 @@ function Assert($name, $ok, $detail) { [void]$results.Add([ordered]@{ name = $na
 function Info($name, $detail) { [void]$results.Add([ordered]@{ name = $name; ok = $true; info = $true; detail = "$detail" }); "INFO $name :: $detail" }
 function Shot($state) {
   [void][W]::SetCursorPos(5, 5); [void][W]::SetWindowPos($p.MainWindowHandle, [IntPtr]::Zero, 0, 0, 0, 0, 0x27); Start-Sleep -Milliseconds 400
+  if ($env:GUIDE_SHOTS) { try { $toastBtn = $A::RootElement.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Dismiss notification'))); if ($toastBtn) { ([System.Windows.Automation.InvokePattern]$toastBtn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)).Invoke(); Start-Sleep -Milliseconds 600 } } catch { } }
   $script:shot++; $f = "out-images/feat-{0:00}-$state.png" -f $script:shot
   $r = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$r); $w = $r.Rt - $r.L; $h = $r.B - $r.T
   if ($w -le 0 -or $h -le 0) { "no window rect for $state" | Tee-Object -Append diag/errors.txt; return }
@@ -246,6 +247,7 @@ try {
   # Keep size/Z-order/activation and retain every existing crop-containment gate.
   if (-not [W]::SetWindowPos($script:mainHwnd, [IntPtr]::Zero, 0, 0, 0, 0, 0x0015)) { throw 'cannot position the test app inside the runner screen' }
   Start-Sleep -Milliseconds 400
+  if ($env:GUIDE_SHOTS) { [void][W]::SetWindowPos($script:mainHwnd, [IntPtr]::Zero, 0, 0, 1024, 728, 0x0002 -bor 0x0010); Start-Sleep -Milliseconds 800 }
   $positioned = New-Object W+R
   if (-not [W]::GetWindowRect($script:mainHwnd, [ref]$positioned)) { throw 'cannot verify positioned test app rectangle' }
   $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -2955,6 +2957,9 @@ public static class WinCap {
   $createImg = "$root\create-card.png"
   $ib = New-Object System.Drawing.Bitmap 40, 40; $ig = [System.Drawing.Graphics]::FromImage($ib); $ig.Clear([System.Drawing.Color]::FromArgb(30, 140, 70)); $ig.Dispose(); $ib.Save($createImg, [System.Drawing.Imaging.ImageFormat]::Png); $ib.Dispose()
   Shot 'create-form-design-controls'
+  if ($env:GUIDE_SHOTS) { try { [void][W]::SetCursorPos(500, 420); for ($wi = 0; $wi -lt 4; $wi++) { [W]::mouse_event(0x0800, 0, 0, 4294966936, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
+    Shot 'create-form-design-controls-scrolled'
+    for ($wi = 0; $wi -lt 8; $wi++) { [W]::mouse_event(0x0800, 0, 0, 360, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500 } catch { Info 'guide create-form scroll failed' "$_" } }
   # bounded minimum-window evidence (declared MinWidth=720/MinHeight=400 in MainWindow.xaml): resize to the
   # minimum, one shot of the create form, restore the previous size immediately - no layout research cycle
   $rMin = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$rMin)
@@ -3222,6 +3227,17 @@ public static class WinCap {
   $c = ClickBtn 'Settings' 900; Assert 'settings opened for the home tab check' ($c -eq 'ok') $c
   Assert 'settings screen shown' (WaitText 'ניהול עדכונים והתנהגות החלון' 5) ((Texts) -join ' | ')
   Assert 'settings has no back-to-workspaces button' ($null -eq (Btn 'Back to workspaces')) ''
+  if ($env:GUIDE_SHOTS) {
+    try {
+      Shot 'settings-top'
+      [void][W]::SetCursorPos(500, 420); for ($wi = 0; $wi -lt 4; $wi++) { [W]::mouse_event(0x0800, 0, 0, 4294966936, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
+      Shot 'settings-scrolled'
+      for ($wi = 0; $wi -lt 8; $wi++) { [W]::mouse_event(0x0800, 0, 0, 360, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
+      $c = ClickBtn 'Choose startup workspace' 1200; Info 'guide: startup workspace picker opened' $c
+      Shot 'default-env-picker'
+      [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 800
+    } catch { Info 'guide extras failed' "$_" }
+  }
   # View menu (agreed 2026-11-27): usable on the main screen only
   $viewBtnS = Btn 'View menu'; Assert 'view menu is disabled on the settings screen' ($null -ne $viewBtnS -and -not $viewBtnS.Current.IsEnabled) ''
   Shot 'view-menu-disabled-settings'
