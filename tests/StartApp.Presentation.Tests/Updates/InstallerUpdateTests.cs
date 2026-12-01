@@ -95,6 +95,14 @@ public class InstallerUpdateTests
     public void Crossed_or_misnamed_installer_records_are_rejected(string asset, string layout) =>
         Assert.Throws<InvalidDataException>(() => Parse(Doc(asset, layout), "beta-notice"));
 
-    [Fact] public void Existing_beta_zip_record_still_validates() =>
-        Assert.Single(Parse(Doc("StartApp-win-x64.zip", "portable-v1"), "beta-notice").Releases);
+    [Fact] public void Beta_notice_is_installer_only_so_a_zip_record_is_rejected() =>
+        Assert.Throws<InvalidDataException>(() => Parse(Doc("StartApp-win-x64.zip", "portable-v1"), "beta-notice"));
+
+    [Fact] public void Longest_valid_installer_name_fits_the_asset_limit()
+    {
+        var v = "999999999.999999999.999999999-beta.999999999";
+        var d = Doc("CTW-Launcher-Setup-" + v + ".exe", "installer-v1");
+        var rec = d["releases"]![0]!; rec["version"] = v; rec["tag"] = "v" + v;
+        Assert.Single(Parse(d, "beta-notice").Releases);
+    }
 }

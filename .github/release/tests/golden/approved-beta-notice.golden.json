@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "channel": "beta-notice",
+  "candidate": {
+    "version": "0.2.0-beta.2",
+    "tag": "v0.2.0-beta.2",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "release_id": 11,
+    "asset_id": 22,
+    "asset": "CTW-Launcher-Setup-0.2.0-beta.2.exe",
+    "size": 62,
+    "sha256": "614528215ccfbad905de5e2da815835d3f8fbbbc6c165cd4a6dc210965bdd33e",
+    "layout": "installer-v1",
+    "approval_record_id": "owner-approved-2026-12-02"
+  }
+}
