@@ -93,6 +93,24 @@ try{
  Check 'reinstall succeeds' ($p.ExitCode -eq 0)
  Check 'reinstall preserves data' ((Get-Content $sentinel -Raw) -eq 'preserve-data')
  Check 'reinstall preserves complete store' ((Get-FileHash $store -Algorithm SHA256).Hash -eq $storeHash)
+ # Upgrade from a beta installed under the old name: old shortcuts and start-up entry must go, CTW Launcher shortcut must appear.
+ $deskDir=[Environment]::GetFolderPath('Desktop');$oldLnk=Join-Path $deskDir 'Start App.lnk'
+ $oldMenu=Join-Path ([Environment]::GetFolderPath('Programs')) 'Start App'
+ $wsh=New-Object -ComObject WScript.Shell
+ $l=$wsh.CreateShortcut($oldLnk);$l.TargetPath=(Join-Path $target 'StartApp.App.exe');$l.Save()
+ New-Item $oldMenu -ItemType Directory -Force|Out-Null
+ $l=$wsh.CreateShortcut((Join-Path $oldMenu 'Start App.lnk'));$l.TargetPath=(Join-Path $target 'StartApp.App.exe');$l.Save()
+ New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Start App' -Value ('"'+(Join-Path $target 'StartApp.App.exe')+'" --autostart') -PropertyType String -Force|Out-Null
+ Check 'old-name leftovers were created for the upgrade check' ((Test-Path $oldLnk) -and (Test-Path $oldMenu))
+ $p=Start-Process $exe -ArgumentList '/VERYSILENT','/NORESTART','/TASKS="!launchafter,desktopicon,!startup"' -PassThru -Wait
+ Check 'old-name upgrade succeeds' ($p.ExitCode -eq 0)
+ Check 'upgrade removes old Start App desktop shortcut' (-not(Test-Path $oldLnk))
+ Check 'upgrade removes old Start App start-menu folder' (-not(Test-Path $oldMenu))
+ Check 'upgrade removes old Start App start-up entry' (-not(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Start App' -ErrorAction SilentlyContinue))
+ Check 'upgrade creates CTW Launcher desktop shortcut' (Test-Path (Join-Path $deskDir 'CTW Launcher.lnk'))
+ Check 'upgrade preserves complete store' ((Get-FileHash $store -Algorithm SHA256).Hash -eq $storeHash)
+ $deskList=(Get-ChildItem $deskDir -Filter *.lnk|ForEach-Object Name) -join ', ';$deskList|Set-Content (Join-Path $out 'desktop-after-upgrade.txt')
+ try{(New-Object -ComObject Shell.Application).MinimizeAll();Start-Sleep -Seconds 2;Shot '06b-desktop-after-old-name-upgrade'}catch{$_.ToString()|Set-Content (Join-Path $out 'desktop-after-upgrade-error.txt')}
  # Upgrade from the older always-on installer must respect the new unchecked choice.
  New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Force|Out-Null
  New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'CTW Launcher' -Value ('"'+(Join-Path $target 'StartApp.App.exe')+'" --autostart') -PropertyType String -Force|Out-Null
