@@ -72,7 +72,7 @@ class Program
             }
             Check("old running app was closed by the update", running.HasExited);
             Check("beta.2 is installed", FileVersionInfo.GetVersionInfo(Path.Combine(install, "StartApp.App.dll")).ProductVersion!.StartsWith("0.2.0-beta.2+sha."));
-            Check("app was relaunched (exactly one new instance)", relaunched.Length == 1 && relaunched[0].Id != running.Id);
+            Check($"app was relaunched (exactly one new instance; running now: {relaunched.Length}, ids {string.Join(",", relaunched.Select(r => r.Id))}, old id {running.Id})", relaunched.Length == 1 && relaunched[0].Id != running.Id);
             Check("uninstaller still present", Directory.GetFiles(install, "unins*.exe").Length > 0);
             using (var u = Registry.CurrentUser.OpenSubKey(Key)) Check("Windows app list shows beta.2", (u?.GetValue("DisplayVersion") as string) == "0.2.0-beta.2");
             Check("desktop shortcut kept", File.Exists(desktopLink));
