@@ -263,7 +263,7 @@ public sealed class Catalog
         var ne = ValidateInstanceName(name); if (ne != null) throw new ArgumentException(ne);
         var de = ValidateDescription(description); if (de != null) throw new ArgumentException(de);
         if (string.IsNullOrWhiteSpace(description)) description = null;
-        if (name is not null && (string.IsNullOrWhiteSpace(name) || string.Equals(name, item.Name, StringComparison.Ordinal))) name = null; // a name equal to the original is not an alias
+        if (name is not null && string.Equals(name, item.Name, StringComparison.Ordinal)) name = null; // a name equal to the original is not an alias
         var m = new Membership(itemId, launch, NewId("mi_", id => _s.Workspaces.SelectMany(x => x.Items).Any(x => x.Id == id)), name, description);
         w.Items.Add(m);
         return m;
@@ -337,7 +337,8 @@ public sealed class Catalog
         if (idx < 0) throw new KeyNotFoundException(membershipId);
         var old = _s.Items[w.Items[idx].ItemId];
         var item = GetOrAddItem(old.Type, newName ?? AutomaticName(old, newTarget), newTarget, old.Description);
-        w.Items[idx] = w.Items[idx] with { ItemId = item.Id };
+        var keptAlias = w.Items[idx].Name is { } alias && string.Equals(alias, item.Name, StringComparison.Ordinal) ? null : w.Items[idx].Name; // an alias equal to the new automatic name is no alias
+        w.Items[idx] = w.Items[idx] with { ItemId = item.Id, Name = keptAlias };
         RemoveOrphans();
         return item;
     }
