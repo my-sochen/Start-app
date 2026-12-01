@@ -17,7 +17,7 @@ function UninstallWindow(){ $until=[DateTime]::UtcNow.AddSeconds(20);do{$all=[Wi
 function Window($pidValue){$until=[DateTime]::UtcNow.AddSeconds(30);do{$all=[Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition);$w=$all|Where-Object {$_.Current.Name -match 'Setup.*CTW Launcher|CTW Launcher.*Setup|Install CTW Launcher' -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Window}|Select-Object -First 1;if($w){return $w};Start-Sleep -Milliseconds 200}while([DateTime]::UtcNow -lt $until);throw 'installer window missing'}
 function Buttons($w){return @($w.FindAll([Windows.Automation.TreeScope]::Descendants,(New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button))))}
 function InvokeName($w,$regex){$b=Buttons $w|Where-Object {$_.Current.Name -match $regex -and $_.Current.IsEnabled}|Select-Object -First 1;if(-not $b){throw "button absent $regex"};ClickElement $b}
-$exe=(Get-ChildItem out/StartApp-Setup-*.exe|Select-Object -First 1).FullName
+$exe=(Get-ChildItem out/CTW-Launcher-Setup-*.exe|Select-Object -First 1).FullName
 $target=Join-Path $env:LOCALAPPDATA 'Programs\StartApp'
 $data=Join-Path $env:LOCALAPPDATA 'StartApp';New-Item $data -ItemType Directory -Force|Out-Null
 $sentinel=Join-Path $data 'installer-preserve-test.txt';[IO.File]::WriteAllText($sentinel,'preserve-data')

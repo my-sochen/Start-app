@@ -41,7 +41,7 @@ function FolderShot($path,$name){
  }catch{$_.ToString()|Set-Content (Join-Path $ev "$name-error.txt")}
 }
 $oldExe=(Get-ChildItem old-out/StartApp-Setup-*.exe|Select-Object -First 1).FullName
-$newExe=(Get-ChildItem out/StartApp-Setup-*.exe|Select-Object -First 1).FullName
+$newExe=(Get-ChildItem out/CTW-Launcher-Setup-*.exe|Select-Object -First 1).FullName
 $desk=[Environment]::GetFolderPath('Desktop')
 $programs=[Environment]::GetFolderPath('Programs')
 $runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'

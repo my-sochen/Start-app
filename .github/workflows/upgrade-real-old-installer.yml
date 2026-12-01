@@ -9,6 +9,7 @@ on:
   push:
     branches:
     - feat/rename-ctw
+    - feat/rename-ctw-installer-file
     paths:
     - .github/upgrade-real-trigger.txt
     - .github/workflows/upgrade-real-old-installer.yml
