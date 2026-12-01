@@ -2959,11 +2959,15 @@ public static class WinCap {
   Shot 'create-form-design-controls'
   if ($env:GUIDE_SHOTS) { try { [void][W]::SetCursorPos(500, 420); for ($wi = 0; $wi -lt 4; $wi++) { [W]::mouse_event(0x0800, 0, 0, 4294966936, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
     Shot 'create-form-design-controls-scrolled'
-    for ($wi = 0; $wi -lt 8; $wi++) { [W]::mouse_event(0x0800, 0, 0, 360, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
-    Shot 'create-form-top'
-    for ($wi = 0; $wi -lt 25; $wi++) { [W]::mouse_event(0x0800, 0, 0, 4294966936, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }; Start-Sleep -Milliseconds 500
-    Shot 'create-form-bottom'
-    for ($wi = 0; $wi -lt 30; $wi++) { [W]::mouse_event(0x0800, 0, 0, 360, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }; Start-Sleep -Milliseconds 500 } catch { Info 'guide create-form scroll failed' "$_" } }
+    $gsAnc = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent((NamedEdit 'Workspace name')); $gsScr = $null
+    while ($null -ne $gsAnc) { try { $gsP = $gsAnc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($gsP.Current.VerticallyScrollable) { $gsScr = $gsP; break } } catch { }; $gsAnc = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($gsAnc) }
+    if ($null -eq $gsScr) { Info 'guide create-form scroll viewer not found' '' } else {
+      $gsScr.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 700
+      Shot 'create-form-top'
+      $gsScr.SetScrollPercent(-1, 100); Start-Sleep -Milliseconds 700
+      Shot 'create-form-bottom'
+      $gsScr.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 500 }
+  } catch { Info 'guide create-form scroll failed' "$_" } }
   # bounded minimum-window evidence (declared MinWidth=720/MinHeight=400 in MainWindow.xaml): resize to the
   # minimum, one shot of the create form, restore the previous size immediately - no layout research cycle
   $rMin = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$rMin)
