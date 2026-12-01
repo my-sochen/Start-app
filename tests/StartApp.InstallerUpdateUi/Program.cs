@@ -101,6 +101,7 @@ internal static class Program
     private static async Task Shot(Window window, string output, string name)
     {
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+        if (window.Content is FrameworkElement fe && fe.FindName("StatusLine") is FrameworkElement line) { line.BringIntoView(); window.UpdateLayout(); await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background); }
         await Task.Delay(250);
         Step("shot: layout");
         window.UpdateLayout();
