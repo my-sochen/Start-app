@@ -81,6 +81,6 @@ try{
  FolderShot (Join-Path $programs 'CTW Launcher') 'B-after-upgrade-startmenu-folder'
  $checks|ConvertTo-Json -Depth 4|Set-Content (Join-Path $ev 'checks.json')
 }catch{
- $_.ToString()|Set-Content (Join-Path $ev 'error.txt');try{Shot 'failure'}catch{}
+ $_.ToString()|Set-Content (Join-Path $ev 'error.txt');try{Get-ChildItem $programs -Recurse|ForEach-Object FullName|Set-Content (Join-Path $ev 'startmenu-tree-on-failure.txt')}catch{};try{Shot 'failure'}catch{}
  $checks|ConvertTo-Json -Depth 4|Set-Content (Join-Path $ev 'checks.json');exit 1
 }

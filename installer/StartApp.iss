@@ -35,6 +35,8 @@ DisableFinishedPage=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 UsePreviousTasks=no
+; An upgrade from a beta named "Start App" must not reuse that start-menu folder.
+UsePreviousGroup=no
 CloseApplications=yes
 UninstallDisplayName=CTW Launcher
 SetupIconFile={#AppIcon}
