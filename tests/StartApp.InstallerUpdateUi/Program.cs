@@ -98,12 +98,16 @@ internal static class Program
     }
     private static async Task Shot(Window window, string output, string name)
     {
-        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+        await Task.Delay(250);
+        Step("shot: layout");
         window.UpdateLayout();
+        Step("shot: render");
         var width = (int)Math.Ceiling(window.ActualWidth); var height = (int)Math.Ceiling(window.ActualHeight);
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(window);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(Path.Combine(output, name + ".png")); encoder.Save(stream);
+        using (var stream = File.Create(Path.Combine(output, name + ".png"))) encoder.Save(stream);
+        Step("shot saved " + name);
     }
 }
