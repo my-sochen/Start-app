@@ -63,7 +63,7 @@ jobs:
         if (Test-Path $unins) { Start-Process $unins -ArgumentList '/VERYSILENT','/NORESTART' -Wait }
         Remove-Item (Join-Path $env:LOCALAPPDATA 'CTWLauncher') -Recurse -Force -ErrorAction SilentlyContinue
         dotnet run --project tests/StartApp.InstallerUpdate -c Release -- "$PWD/out" "$PWD/update-evidence" failure "$PWD/payload-0.2.0-beta.1" "$PWD/payload-0.2.0-beta.2"
-        if ($LASTEXITCODE -ne 0) { if (Test-Path update-evidence/failure-error.txt) { Get-Content update-evidence/failure-error.txt }; if (Test-Path update-evidence/failure-observations.json) { Get-Content update-evidence/failure-observations.json }; exit 1 }
+        if ($LASTEXITCODE -ne 0) { Write-Host "exit code $LASTEXITCODE"; if (Test-Path update-evidence/failure-progress.txt) { Get-Content update-evidence/failure-progress.txt }; if (Test-Path update-evidence/failure-error.txt) { Get-Content update-evidence/failure-error.txt }; if (Test-Path update-evidence/failure-observations.json) { Get-Content update-evidence/failure-observations.json }; exit 1 }
         Get-Content update-evidence/failure-observations.json
     - name: Update screen from the real app code, Hebrew status texts, screenshots
       if: always()

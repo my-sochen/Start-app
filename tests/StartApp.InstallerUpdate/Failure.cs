@@ -10,7 +10,8 @@ using StartApp.Presentation;
 static class Failure
 {
     static readonly List<object> Obs = [];
-    static void Note(string name, object value) => Obs.Add(new { name, value });
+    static string Prog = "";
+    static void Note(string name, object value) { Obs.Add(new { name, value }); if (Prog != "") try { File.AppendAllText(Prog, DateTime.UtcNow.ToString("HH:mm:ss") + " " + name + ": " + JsonSerializer.Serialize(value) + "\n"); } catch { } }
     static string Hash(string p) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(p)));
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7E4A1C2-5F3D-4E8A-9C60-2D1F8A5B3E77}_is1";
     static string Ver(string install) { try { return FileVersionInfo.GetVersionInfo(Path.Combine(install, "StartApp.App.dll")).ProductVersion ?? "?"; } catch (Exception e) { return "unreadable: " + e.GetType().Name; } }
@@ -20,6 +21,7 @@ static class Failure
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var install = Path.Combine(local, "Programs", "StartApp");
         var data = Path.Combine(local, "CTWLauncher");
+        Prog = Path.Combine(ev, "failure-progress.txt"); File.AppendAllText(Prog, "start\n");
         var failed = false;
         FileStream? hold = null;
         try
