@@ -24,7 +24,7 @@ jobs:
     - name: Publish app payload and build the launcher
       shell: pwsh
       run: |
-        dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:StartAppReleaseVersion=0.2.0-beta.0 -o payload
+        dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:StartAppReleaseVersion=0.2.0-beta.0 -p:StartAppSourceCommit=${{ github.sha }} -o payload
         if ($LASTEXITCODE -ne 0) { exit 1 }
         cmd /c tools\portable-entry\build.cmd
         if ($LASTEXITCODE -ne 0) { exit 1 }
