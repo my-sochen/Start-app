@@ -106,7 +106,7 @@
                                 Background="#eef3fd" BorderBrush="#b9cae8" Visibility="Collapsed"
                                 AutomationProperties.Name="Update available notice">
                             <StackPanel>
-                                <local:VersionDisplayText DisplayText="{Binding OfferedVersionDisplay}" FontSize="12" FontWeight="SemiBold" Foreground="#2c4a8a"
+                                <local:VersionDisplayText FlowDirection="RightToLeft" DisplayText="{Binding OfferedVersionDisplay}" FontSize="12" FontWeight="SemiBold" Foreground="#2c4a8a"
                                            AutomationProperties.Name="Offered version"/>
                                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="#2c4a8a" TextWrapping="Wrap"
                                            Text="הגרסה אושרה להפצה; לחיצה על &quot;עדכן עכשיו&quot; מורידה ומתקינה אותה בתוך האפליקציה - בלי אתר ובלי התקנה ידנית."/>
