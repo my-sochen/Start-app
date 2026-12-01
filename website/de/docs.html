@@ -65,12 +65,21 @@
             <p class="doc-version-download">Der Download der Version, die diese Anleitung beschreibt, 0.1.0-proto.2, befindet sich <a href="index.html?version=v0.1.0-proto.2#download">in der Versionsliste auf der Startseite</a>, mit Versionsnummer, Dateigröße und deren sha256 zur Prüfung vor der Installation. Der Download erfolgt nur dort, nicht auf der Anleitungsseite.</p>
             <p class="doc-download"><a class="button" href="index.html?version=v0.1.0-proto.2#download">Zum Download</a></p>
             <h3>Aktivierung nach Download</h3>
-            <p>Der Download ist eine ZIP-Datei, kein Installationsprogramm. Nach dem Herunterladen:</p>
-            <ol class="steps-list">
+            <p data-layout-zip-intro>Der Download ist eine ZIP-Datei, kein Installationsprogramm. Nach dem Herunterladen:</p>
+            <ol class="steps-list" data-layout-zip-steps>
               <li>Extrahieren Sie alle Dateien aus der ZIP-Datei in einen Ordner.</li>
               <li>Führen Sie <bdi><code>Start-app.exe</code></bdi> im Hauptordner aus.</li>
               <li>Belassen Sie den Ordner <bdi><code>App</code></bdi> neben der Datei, und verschieben Sie immer den gesamten Ordner zusammen.</li>
             </ol>
+            <div data-layout-installer hidden>
+              <p>Der Download ist ein Installationsprogramm (EXE-Datei). Nach dem Download:</p>
+              <ol class="steps-list">
+                <li>Öffne die heruntergeladene Installationsdatei und führe sie aus.</li>
+                <li>Wähle im Setup-Fenster (auf Englisch), ob eine Desktop-Verknüpfung erstellt werden soll, ob CTW Launcher nach der Installation gestartet werden soll und ob er beim Anmelden bei Windows starten soll. Die letzte Option ist standardmäßig aus.</li>
+                <li>Die Installation gilt nur für den aktuellen Benutzer und braucht keine Administratorrechte. Du kannst CTW Launcher in der Windows-App-Liste deinstallieren.</li>
+              </ol>
+              <p>Das Installationsprogramm ist nicht digital signiert, daher kann Windows vor dem Start eine Warnung anzeigen. Lade es nur von dieser Seite herunter und prüfe den sha256-Wert in den technischen Details.</p>
+            </div>
             <p>Die Anwendung beinhaltet ihre Laufzeitumgebung, sodass .NET nicht separat installiert werden muss. Keine Registrierung, kein Konto oder Login. Die Daten werden in einer lokalen Datei gespeichert<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
             <p>Was wurde getestet: Dieser Prototyp wurde als eigenständige Windows x64-Anwendung erstellt und erfolgreich auf einem gehosteten Windows Server 2025-Server gestartet und heruntergefahren. Nicht unabhängig getestet unter Windows 11 zu Hause, und es gibt keine Verpflichtung zur Mindestversion von Windows. Es gibt keine Garantie dafür, dass keine Sicherheitswarnungen oder Antivirensoftware-Warnungen angezeigt werden.</p>
             <h3>Versionsaktualisierung</h3>

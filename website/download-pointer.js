@@ -32,6 +32,11 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
   const SHA_RE = /^[0-9a-f]{40}$/;
   const SHA256_RE = /^[0-9a-f]{64}$/;
   const ASSET = "StartApp-win-x64.zip";
+  // Installer layout (beta): the download is the installer itself. Its file name
+  // carries the version, so the expected asset is derived from the version and
+  // nothing else in the pointer can choose it.
+  const INSTALLER_VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+-(proto|beta)\.[0-9]+$/;
+  const installerAsset = function (version) { return "CTW-Launcher-Setup-" + version + ".exe"; };
   // The only origin a download URL may point at: this repo's Releases. A pointer
   // naming any other host, repo path, tag or filename fails validation - the
   // site never sends the user somewhere the pipeline did not publish.
@@ -46,7 +51,10 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
       return invalid("pointer document is not a JSON object");
     }
     if (doc.schema !== 1) return invalid("unsupported pointer schema");
-    if (doc.channel !== "prototype") return invalid("pointer channel is not prototype");
+    const isInstaller = doc.layout === "installer-v1";
+    if (doc.channel !== "prototype" && !(isInstaller && doc.channel === "beta")) {
+      return invalid("pointer channel is not prototype");
+    }
     // The selector emits {candidate: null, reason} when nothing qualifies:
     // "no published prerelease with ui_gate=passed exists" is a normal result.
     if (doc.candidate === null) {
@@ -55,19 +63,20 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
         reason: typeof doc.reason === "string" ? doc.reason : "no qualifying candidate",
       };
     }
-    if (typeof doc.version !== "string" || !VERSION_RE.test(doc.version)) {
+    if (typeof doc.version !== "string" || !(isInstaller ? INSTALLER_VERSION_RE : VERSION_RE).test(doc.version)) {
       return invalid("version is not X.Y.Z-proto.N");
     }
+    const asset = isInstaller ? installerAsset(doc.version) : ASSET;
     if (doc.tag !== "v" + doc.version) return invalid("tag does not match version");
     if (typeof doc.commit !== "string" || !SHA_RE.test(doc.commit)) {
       return invalid("commit is not a full 40-char sha");
     }
-    if (doc.asset !== ASSET) return invalid("asset is not " + ASSET);
+    if (doc.asset !== asset) return invalid("asset is not " + asset);
     if (typeof doc.url !== "string" || !doc.url.startsWith("https://")) {
       return invalid("download URL missing or not https");
     }
     const expected =
-      "https://github.com/" + REPO + "/releases/download/" + doc.tag + "/" + ASSET;
+      "https://github.com/" + REPO + "/releases/download/" + doc.tag + "/" + asset;
     if (doc.url !== expected) {
       return invalid("download URL is not this repo's release asset for the tag");
     }
@@ -80,7 +89,7 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
     if (doc.size !== null && (!Number.isInteger(doc.size) || doc.size <= 0)) {
       return invalid("size is not a positive integer");
     }
-    if (doc.layout !== undefined && !["legacy-flat-v1", "portable-v1", "unknown"].includes(doc.layout)) {
+    if (doc.layout !== undefined && !["legacy-flat-v1", "portable-v1", "installer-v1", "unknown"].includes(doc.layout)) {
       return invalid("unsupported package layout");
     }
     return {
@@ -141,7 +150,7 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
       // panel): the full metadata goes there and the visible note stays short.
       const metaTarget = els.detail || note;
       if (els.detail && note) {
-        note.textContent = tr("Windows x64 · קובץ ZIP");
+        note.textContent = tr(p.layout === "installer-v1" ? "Windows x64 · קובץ התקנה (EXE)" : "Windows x64 · קובץ ZIP");
       }
       if (els.detail && els.detail.parentNode) els.detail.parentNode.hidden = false;
       if (metaTarget) {

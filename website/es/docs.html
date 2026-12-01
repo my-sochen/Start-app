@@ -65,12 +65,21 @@
             <p class="doc-version-download">La descarga de la versión que describe esta guía, 0.1.0-proto.2, esta <a href="index.html?version=v0.1.0-proto.2#download">en la lista de versiónes de la página principal</a>, con el número de versión, el tamaño del archivo y su sha256 para verificar antes de la instalación. La descarga se realiza solo allí, no desde la página de la guía.</p>
             <p class="doc-download"><a class="button" href="index.html?version=v0.1.0-proto.2#download">Ir a la descarga</a></p>
             <h3>Activación después de la descarga</h3>
-            <p>La descarga es un archivo ZIP, no un instalador. Después de descargar:</p>
-            <ol class="steps-list">
+            <p data-layout-zip-intro>La descarga es un archivo ZIP, no un instalador. Después de descargar:</p>
+            <ol class="steps-list" data-layout-zip-steps>
               <li>Extraiga todos los archivos del ZIP a una carpeta.</li>
               <li>Ejecuta <bdi><code>Start-app.exe</code></bdi> en la carpeta principal.</li>
               <li>Manten la carpeta <bdi><code>App</code></bdi> junto al archivo, y mueve siempre toda la carpeta junta.</li>
             </ol>
+            <div data-layout-installer hidden>
+              <p>La descarga es un instalador (archivo EXE). Después de descargar:</p>
+              <ol class="steps-list">
+                <li>Abre el archivo de instalación que descargaste y ejecútalo.</li>
+                <li>En la ventana de instalación (en inglés), elige si crear un acceso directo en el escritorio, si iniciar CTW Launcher al terminar la instalación y si iniciarlo al iniciar sesión en Windows. La última opción está desactivada de forma predeterminada.</li>
+                <li>La instalación es solo para el usuario actual y no requiere permisos de administrador. Puedes desinstalar CTW Launcher desde la lista de aplicaciones de Windows.</li>
+              </ol>
+              <p>El instalador no tiene firma digital, por lo que Windows puede mostrar una advertencia antes de ejecutarlo. Descárgalo solo desde esta página y comprueba el sha256 que aparece en los detalles técnicos.</p>
+            </div>
             <p>La aplicación incluye su entorno de ejecución, por lo que no es necesario instalar .NET por separado. Sin registro, cuenta o inicio de sesión. Los datos se guardan en un archivo local en<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
             <p>Qué se probó: este prototipo se creó como una aplicación Windows x64 independiente y se inició y cerró con éxito en un servidor Windows Server 2025 alojado. No se ha probado de forma independiente en Windows 11 doméstico y no existe un compromiso de versión mínima de Windows. No hay garantía de que no aparezcan advertencias de seguridad o alertas de software antivirus.</p>
             <h3>Actualizacion de versión</h3>

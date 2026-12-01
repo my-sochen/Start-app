@@ -65,12 +65,21 @@
             <p class="doc-version-download">このガイドが説明するバージョン 0.1.0-proto.2 のダウンロードは <a href="index.html?version=v0.1.0-proto.2#download">ホームページのバージョン一覧にあります</a>。バージョン番号、ファイルサイズ、インストール前確認用の sha256 が記載されています。ダウンロードはそこからのみで、ガイドページからは行いません。</p>
             <p class="doc-download"><a class="button" href="index.html?version=v0.1.0-proto.2#download">ダウンロードへ</a></p>
             <h3>ダウンロード後のアクティベーション</h3>
-            <p>ダウンロードはインストーラーではなく ZIP ファイルです。ダウンロード後:</p>
-            <ol class="steps-list">
+            <p data-layout-zip-intro>ダウンロードはインストーラーではなく ZIP ファイルです。ダウンロード後:</p>
+            <ol class="steps-list" data-layout-zip-steps>
               <li>ZIP からすべてのファイルをフォルダーに抽出します。</li>
               <li>実行: <bdi><code>Start-app.exe</code></bdi> メインフォルダ内。</li>
               <li>フォルダを <bdi><code>App</code></bdi> ファイルの横に残し、常にフォルダ全体を一緒に移動してください。</li>
             </ol>
+            <div data-layout-installer hidden>
+              <p>ダウンロードするのはインストーラー（EXE ファイル）です。ダウンロード後:</p>
+              <ol class="steps-list">
+                <li>ダウンロードしたインストーラーファイルを開いて実行します。</li>
+                <li>セットアップ画面（英語）で、デスクトップショートカットを作成するか、セットアップ完了時に CTW Launcher を起動するか、Windows へのサインイン時に起動するかを選びます。最後の項目は既定でオフです。</li>
+                <li>インストールは現在のユーザーのみが対象で、管理者権限は不要です。CTW Launcher は Windows のアプリ一覧から削除できます。</li>
+              </ol>
+              <p>インストーラーにはデジタル署名がないため、実行前に Windows が警告を表示することがあります。このページからのみダウンロードし、技術的な詳細に表示される sha256 を確認してください。</p>
+            </div>
             <p>アプリケーションにはランタイム環境が含まれているため、.NET を個別にインストールする必要はありません。登録、アカウント、ログインは必要ありません。データはローカル ファイルに保存されます。<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
             <p>テスト内容: このプロトタイプはスタンドアロン Windows x64 アプリケーションとして構築され、ホストされた Windows Server 2025 サーバー上で正常に起動およびシャットダウンされました。家庭用 Windows 11 では独自にテストされておらず、Windows の最小バージョンの保証もありません。セキュリティ警告やウイルス対策ソフトウェアの警告が表示されないという保証はありません。</p>
             <h3>バージョン更新</h3>
