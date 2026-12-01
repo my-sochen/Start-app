@@ -13,6 +13,7 @@ on:
     - feat/installer-startup-opt-in
     - review/installer-startup-edge-cases
     - feat/rename-ctw
+    - feat/rename-ctw-installer-file
     paths:
     - installer/**
     - .github/workflows/installer-windows.yml
@@ -48,14 +49,14 @@ jobs:
       run: |
         & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$PWD\installer\payload" "installer\StartApp.iss"
         if ($LASTEXITCODE -ne 0) { exit 1 }
-        $exe = Get-ChildItem out/StartApp-Setup-*.exe
+        $exe = Get-ChildItem out/CTW-Launcher-Setup-*.exe
         if (-not $exe) { 'installer exe missing'; exit 1 }
         $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
         "$hash  $($exe.Name)" | Out-File -Encoding ascii "$($exe.FullName).sha256"
     - name: 'Smoke: installer is a valid Inno package'
       shell: pwsh
       run: |
-        $exe = (Get-ChildItem out/StartApp-Setup-*.exe).FullName
+        $exe = (Get-ChildItem out/CTW-Launcher-Setup-*.exe).FullName
         $bytes = [System.IO.File]::ReadAllBytes($exe)
         if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { 'missing MZ header'; exit 1 }
         $text = [System.Text.Encoding]::ASCII.GetString($bytes)
@@ -69,6 +70,6 @@ jobs:
       with:
         name: StartApp-installer-candidate
         path: |
-          out/StartApp-Setup-*.exe
-          out/StartApp-Setup-*.exe.sha256
+          out/CTW-Launcher-Setup-*.exe
+          out/CTW-Launcher-Setup-*.exe.sha256
           installer-evidence/
