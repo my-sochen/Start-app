@@ -100,6 +100,7 @@ try{
  $l=$wsh.CreateShortcut($oldLnk);$l.TargetPath=(Join-Path $target 'StartApp.App.exe');$l.Save()
  New-Item $oldMenu -ItemType Directory -Force|Out-Null
  $l=$wsh.CreateShortcut((Join-Path $oldMenu 'Start App.lnk'));$l.TargetPath=(Join-Path $target 'StartApp.App.exe');$l.Save()
+ New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Force|Out-Null
  New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Start App' -Value ('"'+(Join-Path $target 'StartApp.App.exe')+'" --autostart') -PropertyType String -Force|Out-Null
  Check 'old-name leftovers were created for the upgrade check' ((Test-Path $oldLnk) -and (Test-Path $oldMenu))
  $p=Start-Process $exe -ArgumentList '/VERYSILENT','/NORESTART','/TASKS="!launchafter,desktopicon,!startup"' -PassThru -Wait
