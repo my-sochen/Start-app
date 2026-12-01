@@ -13,6 +13,8 @@ on:
     - .github/inapp-update-trigger.txt
     - .github/workflows/inapp-installer-update.yml
     - tests/StartApp.InstallerUpdate/**
+    - .github/release/build_beta_descriptor.py
+    - .github/release/tests/**
 jobs:
   update:
     if: github.event.repository.private == false
@@ -23,10 +25,15 @@ jobs:
     - uses: actions/setup-dotnet@v6.1.0
       with:
         dotnet-version: '10.0.404'
+    - name: Python tests for the descriptor tool (fast)
+      shell: pwsh
+      run: |
+        python .github/release/tests/test_build_beta_descriptor.py
+        if ($LASTEXITCODE -ne 0) { exit 1 }
     - name: Presentation unit tests for the update (fast)
       shell: pwsh
       run: |
-        dotnet test tests/StartApp.Presentation.Tests -c Release --filter "FullyQualifiedName~InstallerUpdate|FullyQualifiedName~BetaNotice|FullyQualifiedName~ApprovedCatalog|FullyQualifiedName~UpdatePackageApply"
+        dotnet test tests/StartApp.Presentation.Tests -c Release --filter "FullyQualifiedName~InstallerUpdate|FullyQualifiedName~BetaNotice|FullyQualifiedName~ApprovedCatalog|FullyQualifiedName~UpdatePackageApply|FullyQualifiedName~BetaDescriptorGolden"
         if ($LASTEXITCODE -ne 0) { exit 1 }
     - name: Publish older (beta.1) and newer (beta.2) app
       shell: pwsh

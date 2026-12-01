@@ -14,7 +14,7 @@ public sealed class BetaNoticeTests
         ["schema"] = 1, ["revision"] = revision, ["channel"] = "beta-notice", ["generated_utc"] = "2026-11-17T23:00:00Z", ["expires_utc"] = "2026-11-18T01:00:00Z",
         ["releases"] = new JsonArray(new JsonObject {
             ["version"] = Version, ["tag"] = "v" + Version, ["commit"] = new string('a',40), ["sha256"] = new string('b',64),
-            ["release_id"] = 1, ["asset_id"] = 2, ["size"] = 10, ["asset"] = "StartApp-win-x64.zip", ["layout"] = "portable-v1", ["approval_record_id"] = "synthetic-not-approval"
+            ["release_id"] = 1, ["asset_id"] = 2, ["size"] = 10, ["asset"] = "CTW-Launcher-Setup-0.2.0-beta.1.exe", ["layout"] = "installer-v1", ["approval_record_id"] = "synthetic-not-approval"
         })
     };
     private static byte[] Bytes(JsonObject doc) => Encoding.UTF8.GetBytes(doc.ToJsonString());
