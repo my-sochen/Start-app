@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
     public static string SiteSyncMessage(SiteSyncReport r) => r.State switch
     {
         SiteSyncState.NoSupportedBrowser => "הדפדפן המוגדר כברירת מחדל אינו Chrome או Edge, לכן האייקונים נשארים כלליים.",
-        SiteSyncState.ExtensionMissing => "תוסף Start App לא מותקן בדפדפן, ולכן אין סנכרון. התוסף אופציונלי, והאפליקציה ממשיכה לעבוד כרגיל.",
+        SiteSyncState.ExtensionMissing => "תוסף CTW Launcher לא מותקן בדפדפן, ולכן אין סנכרון. התוסף אופציונלי, והאפליקציה ממשיכה לעבוד כרגיל.",
         SiteSyncState.BrowserClosed => "הסנכרון לא בוצע כי הדפדפן סגור. אפשר לסנכרן שוב מתי שנוח.",
         _ when r.Considered == 0 => "אין אתרים לסנכרן.",
         _ when r.Synced == 0 && r.Unreachable == 0 => "כל האתרים כבר מסונכרנים.",
