@@ -14,6 +14,7 @@ on:
     - review/installer-startup-edge-cases
     - feat/rename-ctw
     - feat/rename-ctw-installer-file
+    - feat/beta-own-data-folder
     paths:
     - installer/**
     - .github/workflows/installer-windows.yml
@@ -65,6 +66,9 @@ jobs:
     - name: Installer UI and lifecycle checks
       shell: pwsh
       run: ./.github/installer/verify-installer.ps1
+    - name: Beta starts with its own data (not the prototype's)
+      shell: pwsh
+      run: ./.github/installer/fresh-start.ps1
     - uses: actions/upload-artifact@v7.0.2
       if: always()
       with:

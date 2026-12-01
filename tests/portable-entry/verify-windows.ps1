@@ -14,7 +14,7 @@ $owned = [Collections.Generic.List[OwnedTree]]::new()
 $checks = [Collections.Generic.List[string]]::new()
 # This dedicated hosted-runner user must have no prior StartApp data. Refuse to
 # photograph any existing data, even if a runner image unexpectedly contains it.
-$dataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'StartApp'
+$dataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CTWLauncher'
 if(Test-Path -LiteralPath $dataRoot){throw 'Existing app data found; refusing synthetic screenshot run'}
 $child=$null
 function Assert-True([bool]$condition, [string]$name) {

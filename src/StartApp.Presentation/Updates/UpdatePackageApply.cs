@@ -90,7 +90,7 @@ public static class UpdatePackageStager
 
 /// <summary>The post-close swap, run by the helper copy with --apply-update. The target install
 /// directory is moved aside and the staged directory takes its place, with rollback on failure.
-/// Data never lives in either directory (store.json is under %LOCALAPPDATA%\StartApp).</summary>
+/// Data never lives in either directory (store.json is under %LOCALAPPDATA%\CTWLauncher).</summary>
 public static class UpdateSwapper
 {
     public static void ApplyStagedUpdate(string stagingDir, string targetDir)

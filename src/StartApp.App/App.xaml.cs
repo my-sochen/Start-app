@@ -21,7 +21,7 @@ public partial class App : Application
             if (MainWindow is MainWindow window) { window.Show(); if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal; window.Activate(); }
         }));
         if (!_instance.IsFirst) { Shutdown(); return; }
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StartApp");
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CTWLauncher");
         // crash evidence is opt-in (the e2e harnesses set STARTAPP_CRASHLOG=1): the product binary keeps no diagnostic surface
         if (Environment.GetEnvironmentVariable("STARTAPP_CRASHLOG") == "1")
             CrashLogger.Attach(Path.Combine(dir, "crash.log"), this); // evidence only; never marks anything handled

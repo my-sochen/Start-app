@@ -16,7 +16,7 @@ internal static class UpdateComposition
         uri => { using var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true}); },
         () => DateTimeOffset.UtcNow,
         new GitHubReleasePackageTransport(GitHubReleasePackageTransport.CreateTransport()),
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StartApp", "updates"));
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CTWLauncher", "updates"));
     // Internal exact-product native-test seam; production uses this same factory.
     // No environment/CLI endpoint or descriptor override is exposed.
     internal static UpdateViewModel CreateWithMainNoticeTransport(HttpMessageHandler handler, Action<Uri> browser, Func<DateTimeOffset> clock,

@@ -12,7 +12,7 @@ public static class TrayProbeNative {
 }
 '@
 $A=[Windows.Automation.AutomationElement];$T=[Windows.Automation.TreeScope];$PC=[Windows.Automation.PropertyCondition]
-$data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'StartApp'
+$data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CTWLauncher'
 if(Get-Process StartApp.App -ErrorAction SilentlyContinue){throw 'Unexpected existing app'}
 if(Test-Path $data){Move-Item $data ($data+'-saved-'+[guid]::NewGuid().ToString('N'))}
 New-Item -ItemType Directory $data | Out-Null

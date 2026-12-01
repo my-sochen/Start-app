@@ -12,7 +12,7 @@ internal sealed class SingleInstanceSession : IDisposable
     public bool IsFirst { get; }
     public SingleInstanceSession(Action restore)
     {
-        var name = @"Local\StartApp-" + WindowsIdentity.GetCurrent().User!.Value;
+        var name = @"Local\CTWLauncher-" + WindowsIdentity.GetCurrent().User!.Value;
         _mutex = new Mutex(true, name, out var first); IsFirst = first;
         _restore = new EventWaitHandle(false, EventResetMode.AutoReset, name + "-restore");
         if (first) _wait = ThreadPool.RegisterWaitForSingleObject(_restore, (_, _) => restore(), null, Timeout.Infinite, false);

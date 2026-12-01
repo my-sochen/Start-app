@@ -18,7 +18,7 @@ public static class DesignWindow {
 '@
 New-Item -ItemType Directory -Force design-captures | Out-Null
 # This fresh hosted runner contains synthetic demo data only. No user account or store is used.
-$storeDir = Join-Path $env:LOCALAPPDATA 'StartApp'
+$storeDir = Join-Path $env:LOCALAPPDATA 'CTWLauncher'
 New-Item -ItemType Directory -Force $storeDir | Out-Null
 $names = @('פיתוח', 'אולפן ביתי', 'לימודים', 'הכנת שיעור', 'מחקר ולמידה', 'פרויקט חדש')
 $colors = @('#5B79BE', '#A183BD', '#629A8B', '#C59A52', '#7B93AC', '#A7AEB9')

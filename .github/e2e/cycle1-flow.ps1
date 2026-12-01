@@ -230,7 +230,7 @@ try {
   $root = Join-Path $env:RUNNER_TEMP 'open-flow'; New-Item -ItemType Directory -Force $root | Out-Null
   Set-Content "$root\ok.txt" 'synthetic'
   $missing = "$root\missing.txt"   # deliberately NOT created: preflight must flag it
-  $storeDir = Join-Path $env:LOCALAPPDATA 'StartApp'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
+  $storeDir = Join-Path $env:LOCALAPPDATA 'CTWLauncher'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
   $store = Join-Path $storeDir 'store.json'
   $exe = Get-ChildItem -Recurse src/StartApp.App/bin/Release -Filter StartApp.App.exe | Select-Object -First 1
   $env:STARTAPP_CRASHLOG = '1' # opt the app into crash.log evidence for this harness run
