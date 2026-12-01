@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 
 ASSET = "StartApp-win-x64.zip"
 TAG_RE = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+-proto\.([0-9]+))$")
+BETA_TAG_RE = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 INSTALLER_PATTERN = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
 DIGEST_RE = re.compile(r"[0-9a-f]{64}")
@@ -51,13 +52,13 @@ def _assets(release):
     return {a.get("name"): a for a in release.get("assets") or [] if isinstance(a, dict)}
 
 
-def evaluate(release, manifest, require_zip=True):
+def evaluate(release, manifest, require_zip=True, beta=False):
     """Return the pointer fields for one release or raise Reject(reason).
     require_zip=False is used only by the installer-v1 evaluation (installer-only release)."""
     tag = release.get("tag_name") or ""
-    m = TAG_RE.fullmatch(tag)
+    m = (BETA_TAG_RE if beta else TAG_RE).fullmatch(tag)
     if not m:
-        raise Reject(f"tag {tag!r} is not a prototype tag vX.Y.Z-proto.N")
+        raise Reject(f"tag {tag!r} is not a {'beta' if beta else 'prototype'} tag")
     if release.get("draft"):
         raise Reject("draft release")
     if not release.get("prerelease"):
@@ -71,8 +72,8 @@ def evaluate(release, manifest, require_zip=True):
         raise Reject("manifest.json could not be read")
     if not isinstance(manifest, dict):
         raise Reject("manifest is not a JSON object")
-    if manifest.get("channel") != "prototype" or manifest.get("prerelease") is not True:
-        raise Reject("manifest is not a prototype prerelease manifest")
+    if manifest.get("channel") != ("beta" if beta else "prototype") or manifest.get("prerelease") is not True:
+        raise Reject("manifest channel is not " + ("beta" if beta else "prototype") + " prerelease")
     if manifest.get("version") != m.group(1):
         raise Reject(f"manifest version {manifest.get('version')!r} != tag version {m.group(1)!r}")
     commit = manifest.get("commit")
@@ -111,11 +112,12 @@ def layout_asset_error(layout, asset):
 
 
 def evaluate_installer(release, manifest):
-    """Second, independent pointer (installer-v1) for an installer-only release: every
+    """Second, independent pointer (installer-v1), BETA channel only (tag vX.Y.Z-beta.N,
+    manifest channel beta), for an installer-only release: every
     release/manifest gate of the portable evaluation applies except the zip asset, then
     a matching installer asset plus its .sha256 is required. Raises Reject; never changes
     the portable-v1 result."""
-    base = evaluate(release, manifest, require_zip=False)
+    base = evaluate(release, manifest, require_zip=False, beta=True)
     entry = manifest.get("installer")
     if not isinstance(entry, dict):
         raise Reject("manifest has no installer entry")
@@ -154,7 +156,7 @@ def select_installer_pointer(releases, manifests):
 
 
 def installer_pointer_document(cand):
-    return {"schema": 1, "channel": "prototype", "layout": "installer-v1",
+    return {"schema": 1, "channel": "beta", "layout": "installer-v1",
             "version": cand["version"], "tag": cand["tag"], "commit": cand["commit"],
             "asset": cand["asset"], "url": cand["url"], "sha256": cand["sha256"], "size": cand["size"]}
 

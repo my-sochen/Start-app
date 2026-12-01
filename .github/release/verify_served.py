@@ -287,6 +287,7 @@ def identity_error(doc, what):
     return None
 
 
+BETA_TAG_RE = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$")
 INSTALLER_RE = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
 
 
@@ -295,10 +296,10 @@ def installer_pointer_error(doc):
     rules above; the two layouts are never interchangeable."""
     if not isinstance(doc, dict) or doc.get("layout") != "installer-v1":
         return "not an installer-v1 document"
-    if not (_is_int(doc.get("schema")) and doc["schema"] == 1) or doc.get("channel") != "prototype":
+    if not (_is_int(doc.get("schema")) and doc["schema"] == 1) or doc.get("channel") != "beta":
         return "installer-v1 schema/channel wrong"
     tag = doc.get("tag")
-    m = TAG_RE.fullmatch(tag) if isinstance(tag, str) else None
+    m = BETA_TAG_RE.fullmatch(tag) if isinstance(tag, str) else None
     if not m or doc.get("version") != m.group(1):
         return "installer-v1 tag/version wrong"
     if not (isinstance(doc.get("commit"), str) and SHA_RE.fullmatch(doc["commit"])):
