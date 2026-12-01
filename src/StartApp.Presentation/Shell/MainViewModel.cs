@@ -6,13 +6,15 @@ namespace StartApp.Presentation;
 
 /// <summary>One visible instance row. Name/Description are the instance's own values with fallback to the catalog item's original name /
 /// no description. Group is the display category (decided Nov 12: sites, folders, files, programs - the earlier files+programs combined group was superseded); order inside a group is undecided, so insertion order is kept.</summary>
-public sealed record ItemRow(string InstanceId, string ItemId, string Name, string Target, string Type, string Group, string? Description = null, string? Program = null)
+public sealed record ItemRow(string InstanceId, string ItemId, string Name, string Target, string Type, string Group, string? Description = null, string? Program = null, string? OriginalName = null, string? Alias = null)
 {
     /// <summary>Short name shown next to the program icon (icon + name display, settled Nov 14). The full Program path
     /// itself is untouched: it stays as the tooltip/help-text source and in the open-with popup.</summary>
     public string ProgramDisplayName => ProgramDisplayNames.Resolve(Program);
     /// <summary>A saved program item is itself the program, so its menu has no open-with entry.</summary>
     public bool IsProgram => Type == nameof(ItemType.Program);
+    /// <summary>The user's optional alias (כינוי) is shown big; the automatic original name is shown small beneath it.</summary>
+    public bool ShowOriginalName => !string.IsNullOrWhiteSpace(Alias) && !string.Equals(Alias, OriginalName, StringComparison.Ordinal);
 }
 
 /// <summary>UI state only. Persistence via IStoreRepository, OS actions via IItemLauncher. A store that failed to load puts the app in a
@@ -323,7 +325,7 @@ public sealed partial class MainViewModel : ObservableBase
         Items.Clear(); Raise(nameof(ShowEmptyItemsMessage)); if (Selected is null) return;
         foreach (var m in Selected.Items.Select((m, i) => (m, i)).OrderBy(x => _current.Items.TryGetValue(x.m.ItemId, out var g) ? GroupRank(g.Type) : 4).ThenBy(x => x.i))
             if (_current.Items.TryGetValue(m.m.ItemId, out var it))
-                Items.Add(new ItemRow(m.m.Id ?? m.m.ItemId, it.Id, m.m.Name ?? it.Name, it.Target, it.Type.ToString(), GroupOf(it.Type), m.m.Description ?? it.Description, m.m.Launch?.Browser ?? m.m.Launch?.OpenWith));
+                Items.Add(new ItemRow(m.m.Id ?? m.m.ItemId, it.Id, m.m.Name ?? it.Name, it.Target, it.Type.ToString(), GroupOf(it.Type), m.m.Description ?? it.Description, m.m.Launch?.Browser ?? m.m.Launch?.OpenWith, it.Name, m.m.Name));
     }
 
     /// <summary>Manual add. The target and name are used exactly as typed (never trimmed); invalid input is reported, not corrected.

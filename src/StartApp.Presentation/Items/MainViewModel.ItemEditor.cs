@@ -23,6 +23,9 @@ public sealed partial class MainViewModel
     public bool ItemEditOpen { get => _itemEdit.IsOpen; private set { if (_itemEdit.IsOpen != value) { _itemEdit.IsOpen = value; Raise(nameof(ItemEditOpen)); } Raise(nameof(EditingItemInstanceId)); RaiseCommands(); } }
     public string EditingItemInstanceId => ItemEditOpen && _itemEdit.WorkspaceId == Selected?.Id ? _itemEdit.InstanceId : "";
     public string EditItemName { get => _itemEdit.Name; set { var text = value ?? ""; if (_itemEdit.Name != text) { _itemEdit.Name = text; Raise(nameof(EditItemName)); } Raise(nameof(ItemEditDirty)); RaiseCommands(); } }
+    /// <summary>The automatic name (sites: from sync, programs/files/folders: the original name). Shown read-only in the edit form.</summary>
+    private string _editItemOriginalName = "";
+    public string EditItemOriginalName { get => _editItemOriginalName; private set => Set(ref _editItemOriginalName, value ?? ""); }
     public string EditItemDescription { get => _itemEdit.Description; set { var text = value ?? ""; if (_itemEdit.Description != text) { _itemEdit.Description = text; Raise(nameof(EditItemDescription)); } Raise(nameof(ItemEditDirty)); RaiseCommands(); } }
     public string EditItemTarget { get => _itemEdit.Target; set { var text = value ?? ""; if (_itemEdit.Target != text) { _itemEdit.Target = text; Raise(nameof(EditItemTarget)); Raise(nameof(EditItemFileTarget)); } Raise(nameof(ItemEditDirty)); RaiseCommands(); } }
     public string? EditItemFileTarget => _itemEdit.Type == ItemType.File ? EditItemTarget : null;
@@ -36,7 +39,7 @@ public sealed partial class MainViewModel
     {
         if (!TryOpenEditorForm()) return;
         ClearFieldErrors();
-        _itemEdit.CaptureOriginal(Selected?.Id ?? "", row.InstanceId, row.Name, row.Description, row.Target, Enum.Parse<ItemType>(row.Type));
+        _itemEdit.CaptureOriginal(Selected?.Id ?? "", row.InstanceId, row.Alias ?? "", row.Description, row.Target, Enum.Parse<ItemType>(row.Type)); EditItemOriginalName = row.OriginalName ?? row.Name;
         var membership = Selected?.Items.FirstOrDefault(m => (m.Id ?? m.ItemId) == row.InstanceId);
         _itemEdit.OriginalOpenWith = membership?.Launch?.Browser ?? membership?.Launch?.OpenWith ?? ""; EditItemOpenWith = _itemEdit.OriginalOpenWith; Raise(nameof(EditItemFileTarget)); Raise(nameof(EditItemOpenWithApplicable)); Raise(nameof(EditItemOpenWithEnabled)); Raise(nameof(EditItemOpenWithDefaultLabel)); Raise(nameof(EditItemTargetLabel));
         EditItemName = _itemEdit.OriginalName; EditItemDescription = _itemEdit.OriginalDescription; EditItemTarget = _itemEdit.OriginalTarget;
@@ -44,7 +47,6 @@ public sealed partial class MainViewModel
     }
     private bool SaveItemEdit()
     {
-        if (string.IsNullOrWhiteSpace(EditItemName)) { FieldError("item", "חסר שם לפריט. הזינו שם כדי לשמור.", "Not saved: item name is required"); return false; }
         // Validate against the workspace+instance captured when the editor opened, never the current
         // selection (PR19 review: the row can be deleted or the view switched while the editor is open).
         // A missing target never throws and never silently retargets: the typed changes stay in the form

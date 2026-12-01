@@ -18,7 +18,7 @@ public partial class ItemBatchEditWindow : Window
         _vm = vm; _row = row; _targets = targets;
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height - 40;
-        var names = targets.Select(t => t.Name).Distinct().ToArray(); var descriptions = targets.Select(t => t.Description).Distinct().ToArray();
+        var names = targets.Select(t => t.Alias).Distinct().ToArray(); var descriptions = targets.Select(t => t.Description).Distinct().ToArray();
         _name = names.Length == 1 ? names[0] : ""; _description = descriptions.Length == 1 ? descriptions[0] : ""; _target = row.Target;
         var programs = targets.Select(t => t.Launch?.Browser ?? t.Launch?.OpenWith ?? "").Distinct().ToArray(); _program = programs.Length == 1 ? programs[0] : "";
         if (row.Type == "Folder")
@@ -34,7 +34,7 @@ public partial class ItemBatchEditWindow : Window
         ClearDescription.Visibility = descriptions.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
         TargetLabel.Text = row.Type == "Link" ? "כתובת האתר" : "נתיב";
         TitleLabel.Text = "עריכת אייטם: " + row.Name; CaptionLabel.Text = "אייטמים · " + row.Name + " · עריכה";
-        NameLabel.Text = names.Length > 1 ? "שם האייטם (ערכים שונים)" : "שם האייטם";
+        NameLabel.Text = names.Length > 1 ? "כינוי (ערכים שונים)" : "כינוי (אופציונלי)";
         DescriptionLabel.Text = descriptions.Length > 1 ? "תיאור (ערכים שונים)" : "תיאור";
         Scope.Inlines.Add(new System.Windows.Documents.Run("טופס אחד לכל הסביבות שנבחרו: "));
         var affectedWorkspaces = row.Workspaces.Where(w => targets.Any(t => t.WorkspaceId == w.Id)).ToArray();

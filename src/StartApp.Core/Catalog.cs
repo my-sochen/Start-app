@@ -263,6 +263,7 @@ public sealed class Catalog
         var ne = ValidateInstanceName(name); if (ne != null) throw new ArgumentException(ne);
         var de = ValidateDescription(description); if (de != null) throw new ArgumentException(de);
         if (string.IsNullOrWhiteSpace(description)) description = null;
+        if (name is not null && (string.IsNullOrWhiteSpace(name) || string.Equals(name, item.Name, StringComparison.Ordinal))) name = null; // a name equal to the original is not an alias
         var m = new Membership(itemId, launch, NewId("mi_", id => _s.Workspaces.SelectMany(x => x.Items).Any(x => x.Id == id)), name, description);
         w.Items.Add(m);
         return m;
@@ -290,9 +291,11 @@ public sealed class Catalog
         var w = Ws(workspaceId);
         var i = w.Items.FindIndex(m => m.Id == membershipId);
         if (i < 0) throw new KeyNotFoundException(membershipId);
+        if (name is not null && string.IsNullOrWhiteSpace(name)) name = null; // an empty alias means "no alias": the original name shows
         var ne = ValidateInstanceName(name); if (ne != null) throw new ArgumentException(ne);
         var de = ValidateDescription(description); if (de != null) throw new ArgumentException(de);
         if (description is not null && string.IsNullOrWhiteSpace(description)) description = "";
+        if (name is not null && _s.Items.TryGetValue(w.Items[i].ItemId, out var own) && string.Equals(name, own.Name, StringComparison.Ordinal)) name = null; // equal to the original: no alias
         w.Items[i] = w.Items[i] with { Name = name, Description = description };
     }
 
@@ -313,13 +316,27 @@ public sealed class Catalog
     /// <summary>Local edit: only this one instance changes; every other instance of the same target keeps its
     /// own name, description and launch config. Reuses a matching catalog item or creates one; the old item is removed if orphaned.
     /// This is how an address change (טופס עריכת אייטם or פופאפ עריכת כתובת) stays local to the current workspace for EVERY type, sites included.</summary>
+    /// <summary>The automatic (original) name after the address changed: the site's domain until the next sync, or the file/folder name.
+    /// The user's alias is never touched by this.</summary>
+    private static string AutomaticName(Item old, string newTarget)
+    {
+        if (old.Type == ItemType.Link && Uri.TryCreate(newTarget, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps))
+            return u.IdnHost.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? u.IdnHost[4..] : u.IdnHost;
+        if (old.Type is ItemType.File or ItemType.Folder)
+        {
+            var leaf = newTarget.TrimEnd('\\', '/'); leaf = leaf[(Math.Max(leaf.LastIndexOf('\\'), leaf.LastIndexOf('/')) + 1)..];
+            if (leaf.Length > 0) return leaf;
+        }
+        return old.Name;
+    }
+
     public Item ReplaceTargetLocal(string workspaceId, string membershipId, string newTarget, string? newName = null)
     {
         var w = Ws(workspaceId);
         var idx = w.Items.FindIndex(m => m.Id == membershipId);
         if (idx < 0) throw new KeyNotFoundException(membershipId);
         var old = _s.Items[w.Items[idx].ItemId];
-        var item = GetOrAddItem(old.Type, newName ?? old.Name, newTarget, old.Description);
+        var item = GetOrAddItem(old.Type, newName ?? AutomaticName(old, newTarget), newTarget, old.Description);
         w.Items[idx] = w.Items[idx] with { ItemId = item.Id };
         RemoveOrphans();
         return item;

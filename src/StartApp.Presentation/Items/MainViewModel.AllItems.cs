@@ -4,7 +4,10 @@ using StartApp.Core;
 namespace StartApp.Presentation;
 public sealed partial class MainViewModel
 {
-    public sealed record AllItemRow(string ItemId, string Name, string Target, string Type, string Group, string TypeLabel, IReadOnlyList<Workspace> Workspaces, bool MixedTypes = false, string Description = "", LaunchConfig? Launch = null);
+    public sealed record AllItemRow(string ItemId, string Name, string Target, string Type, string Group, string TypeLabel, IReadOnlyList<Workspace> Workspaces, bool MixedTypes = false, string Description = "", LaunchConfig? Launch = null, string OriginalName = "")
+    {
+        public bool ShowOriginalName => OriginalName.Length > 0 && !string.Equals(Name, OriginalName, StringComparison.Ordinal);
+    }
     private bool _inAllItems;
     public bool InAllItems { get => _inAllItems; private set { Set(ref _inAllItems, value); Raise(nameof(InOverview)); RaiseCommands(); } }
     private string _allItemsSearch = "";
@@ -32,7 +35,7 @@ public sealed partial class MainViewModel
     {
         var rows = instances.ToArray(); var first = rows[0]; var mixed = rows.Select(x => x.Item.Type).Distinct().Count() > 1;
         var label = mixed ? "סוגים שונים: יש לבחור מופע מתוך סביבה" : first.Item.Type switch { ItemType.Link => "אתר", ItemType.Program => "תוכנה", ItemType.File => "קובץ", _ => "תיקייה" };
-        return new(first.Item.Id, first.Member.Name ?? first.Item.Name, first.Item.Target, first.Item.Type.ToString(), GroupOf(first.Item.Type), label, rows.Select(x => x.Workspace).DistinctBy(w => w.Id).ToArray(), mixed, first.Member.Description ?? first.Item.Description ?? "", first.Member.Launch);
+        return new(first.Item.Id, first.Member.Name ?? first.Item.Name, first.Item.Target, first.Item.Type.ToString(), GroupOf(first.Item.Type), label, rows.Select(x => x.Workspace).DistinctBy(w => w.Id).ToArray(), mixed, first.Member.Description ?? first.Item.Description ?? "", first.Member.Launch, first.Item.Name);
     }
     private void ShowAllItems()
     {
@@ -45,7 +48,7 @@ public sealed partial class MainViewModel
         var all = ItemInstances().GroupBy(x => IdentityOf(x.Item, x.Member)).Select(MakeAllItemRow).ToArray();
         _allItemsTotalCount = all.Length; AllItemRows.Clear(); var query = AllItemsSearch.Trim();
         foreach (var row in all)
-            if (query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Target.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Workspaces.Any(w => w.Name.Contains(query, StringComparison.OrdinalIgnoreCase))) AllItemRows.Add(row);
+            if (query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || row.OriginalName.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Target.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Workspaces.Any(w => w.Name.Contains(query, StringComparison.OrdinalIgnoreCase))) AllItemRows.Add(row);
         Raise(nameof(AllItemsCountText));
     }
 }
