@@ -96,5 +96,6 @@ jobs:
         if (Test-Path diag/errors.txt) { Get-Content diag/errors.txt; exit 1 }
 'on':
   push:
+    branches: [dev, test]
     paths:
     - ci-iterate.txt
