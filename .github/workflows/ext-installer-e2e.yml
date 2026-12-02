@@ -1,0 +1,54 @@
+name: ext-installer-e2e
+on:
+  push:
+    branches: [test/ext-installer-e2e]
+    paths: ['ext-installer-trigger.txt']
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with: { persist-credentials: false }
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: '10.0.404'
+    - name: Publish app payload (same command as the installer workflow)
+      shell: pwsh
+      run: |
+        dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -nr:false -o installer/payload
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        ./tools/bridge-host/build.ps1 installer/payload/bridge
+    - name: Install Inno Setup 6
+      shell: pwsh
+      run: choco install innosetup --version 6.7.1 --no-progress -y
+    - name: Build installer with the test extension id and install it silently
+      shell: pwsh
+      run: |
+        $key = (Get-Content extension/edge/manifest.json -Raw | ConvertFrom-Json).key
+        $sha = [Security.Cryptography.SHA256]::Create().ComputeHash([Convert]::FromBase64String($key))
+        $extId = -join ($sha[0..15] | ForEach-Object { 'abcdefghijklmnop'[$_ -shr 4]; 'abcdefghijklmnop'[$_ -band 15] })
+        "extension id: $extId"
+        if ($extId -ne 'pmpfghghjgkepmphkkaddfhbifapgpgd') { throw 'id differs from the e2e id' }
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=0.0.0-e2e" "/DSourceDir=$PWD\installer\payload" "/DExtensionId=$extId" installer\StartApp.iss
+        $exe = (Get-ChildItem out/CTW-Launcher-Setup-*.exe | Select-Object -First 1).FullName
+        Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+        if (-not (Test-Path "$env:LOCALAPPDATA\Programs\StartApp\StartApp.App.exe")) { throw 'app not installed' }
+    - name: Real Edge, real extension, installed app, installer-registered helper
+      shell: pwsh
+      timeout-minutes: 15
+      run: |
+        New-Item -ItemType Directory -Force ext-e2e-out | Out-Null
+        pwsh -NoProfile -File .github/e2e/ext-installer-e2e.ps1 -OutDir ext-e2e-out
+      continue-on-error: true
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: ext-installer-e2e-${{ github.run_id }}
+        path: ext-e2e-out/
+        if-no-files-found: warn
