@@ -25,9 +25,15 @@
 #ifndef ExtensionId
   #define ExtensionId ""
 #endif
+#define HostName "com.startapp.sitebridge"
 #if ExtensionId != ""
   #define HostRegistered
-  #define HostName "com.startapp.sitebridge"
+  #if Len(ExtensionId) != 32
+    #error ExtensionId must be the 32-letter store ID (a-p).
+  #endif
+  #if !FileExists(SourceDir + "\bridge\CTWBridgeHost.exe")
+    #error ExtensionId given but the helper is missing from the payload: run tools/bridge-host/build.ps1 into SourceDir\bridge first.
+  #endif
 #endif
 
 ; One source icon, shared with StartApp.App.csproj. Replace the source asset
@@ -82,9 +88,11 @@ Name: "{userdesktop}\CTW Launcher"; Filename: "{app}\StartApp.App.exe"; IconFile
 Name: "{group}\CTW Launcher"; Filename: "{app}\StartApp.App.exe"; IconFilename: "{app}\Assets\start-app-ufo.ico"
 
 ; Earlier betas were named "Start App": remove their shortcuts and start-up entry so an upgrade leaves only CTW Launcher.
+; A build without helper registration installed over one with it must not keep the old registration file.
 [InstallDelete]
 Type: files; Name: "{userdesktop}\Start App.lnk"
 Type: filesandordirs; Name: "{userprograms}\Start App"
+Type: files; Name: "{app}\bridge\{#HostName}.json"
 
 
 ; In-app update (silent, started by the app with /RELAUNCH=1): start the app again as the original user.
@@ -93,6 +101,9 @@ Filename: "{app}\StartApp.App.exe"; Flags: nowait runasoriginaluser; Check: Rela
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "CTW Launcher"; ValueData: """{app}\StartApp.App.exe"" --autostart"; Flags: uninsdeletevalue; Tasks: startup
+; Upgrade from a build that registered the Edge helper to one that does not (or the reverse) must not keep a stale key:
+; delete first, then re-create below when this build registers. Order matters; [Registry] runs top to bottom.
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\{#HostName}"; Flags: deletekey
 #ifdef HostRegistered
 ; Edge finds the native messaging host through this key (current user, no admin). Removed on uninstall.
 Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\{#HostName}"; ValueType: string; ValueData: "{app}\bridge\{#HostName}.json"; Flags: uninsdeletekey
@@ -353,7 +364,9 @@ begin
       '  "path": "' + HostExe + '",' + #13#10 +
       '  "type": "stdio",' + #13#10 +
       '  "allowed_origins": ["chrome-extension://{#ExtensionId}/"]' + #13#10 + '}';
-    SaveStringToFile(ExpandConstant('{app}\bridge\{#HostName}.json'), HostJson, False);
+    { UTF-8: Edge requires UTF-8 manifests, and the install path can hold non-ASCII characters (user name). }
+    if not SaveStringToUTF8File(ExpandConstant('{app}\bridge\{#HostName}.json'), HostJson, False) then
+      Log('Setup: failed to write the Edge helper registration file');
   end;
 #endif
 #ifdef ExtensionOffered
