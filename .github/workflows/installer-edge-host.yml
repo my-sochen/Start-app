@@ -8,6 +8,7 @@ on:
     - fix/edge-host-review-1
     - dev
     - test
+    # test: full release-verification run at promotion
     paths:
     - installer/**
     - tools/bridge-host/**
