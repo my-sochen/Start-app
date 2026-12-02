@@ -28,7 +28,7 @@ class Profiles(unittest.TestCase):
     def test_unexpected_refs_fail_not_fast_or_silent_skip(self):
         for ref in (None, '', 'dev', 'main', 'refs/heads/main', 'refs/heads/DEV',
                     'refs/heads/dev/feature', 'refs/heads/develop', 'refs/tags/dev',
-                    'refs/pull/57/merge', 'refs/heads/test', 'refs/heads/fix/new-impact',
+                    'refs/pull/57/merge', 'refs/heads/fix/new-impact',
                     'refs/heads/feat/unknown', 'refs/heads/dev\nprofile=fast'):
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 profiles.profile_for(ref)
@@ -103,7 +103,7 @@ class Profiles(unittest.TestCase):
             with patch.dict(os.environ, env), patch.object(profiles, 'ROOT', root), \
                  patch.object(profiles, 'git', side_effect=['a'*40, '', 'global.json', 'b'*40]), \
                  patch.object(profiles.subprocess, 'check_output', return_value='10.0.404\n'):
-                data = profiles.binding('refs/heads/test/validation')
+                data = profiles.binding('refs/heads/test')
             self.assertEqual('b'*40, data['sourceTree'])
             self.assertEqual(('full', '123', '2'), (data['profile'], data['runId'], data['runAttempt']))
             self.assertEqual(hashlib.sha256(b'example').hexdigest(), data['definitionSha256']['global.json'])
