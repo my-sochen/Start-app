@@ -413,3 +413,14 @@ body[data-page="index.html"] .page-line-art,body[data-page="index.html"] .page-l
 .brand-logo { height: 22px; width: auto; display: block; }
 .brand i img { width: 29px; height: 29px; display: block; }
 .hero h1 .hero-logo { height: clamp(60px, 10vw, 100px); width: auto; display: inline-block; vertical-align: middle; }
+
+/* Owner request (Dec 2): full-width layout, darker chapter-list side, current-chapter highlight. */
+header { max-width: none; padding-inline: clamp(24px, 4vw, 72px); }
+.wrap { max-width: none; padding-inline: clamp(24px, 4vw, 72px); }
+.docs-intro { max-width: none; }
+.doc-section p, .shot, .steps-list { max-width: 1100px; }
+.doc-layout { grid-template-columns: 280px minmax(0, 1fr); }
+.sidebar { background: rgba(33, 79, 194, .07); padding: 16px 18px; border-radius: 4px; }
+.sidebar a.toc-current { font-weight: 700; color: var(--green); background: rgba(33, 79, 194, .12); box-shadow: inset 3px 0 0 var(--green); padding-inline: 10px; }
+[dir="rtl"] .sidebar a.toc-current { box-shadow: inset -3px 0 0 var(--green); }
+@media (max-width: 700px) { .doc-layout { grid-template-columns: 1fr; } .sidebar { padding: 14px; } }

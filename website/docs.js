@@ -28,6 +28,7 @@
       if (link) link.hidden = !visible;
     });
     document.querySelector("#no-results").hidden = count !== 0;
+    queueCurrent();
     p.status.textContent = window.StartAppI18n
       ? window.StartAppI18n.t(query ? "{count} פרקים מתוך {total}" : "{total} פרקי מדריך", {count: count, total: p.sections.length})
       : query ? count + " פרקים מתוך " + p.sections.length : p.sections.length + " פרקי מדריך";
@@ -42,12 +43,40 @@
       target.scrollIntoView();
     }
   }
+  // Current-chapter highlight in the chapter list: read-only, never scrolls or focuses.
+  var spyQueued = false;
+  function updateCurrent() {
+    spyQueued = false;
+    var p = parts();
+    if (!p) return;
+    var header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pinned-top-h")) || 85;
+    var line = header + 40;
+    var current = null;
+    p.sections.forEach(function (s) {
+      if (s.hidden) return;
+      if (s.getBoundingClientRect().top <= line) current = s;
+    });
+    if (!current) current = p.sections.filter(function (s) { return !s.hidden; })[0] || null;
+    Array.prototype.forEach.call(document.querySelectorAll(".sidebar nav a"), function (a) {
+      var on = !!current && a.getAttribute("href") === "#" + current.id;
+      if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+      a.classList.toggle("toc-current", on);
+    });
+  }
+  function queueCurrent() {
+    if (spyQueued) return;
+    spyQueued = true;
+    requestAnimationFrame(updateCurrent);
+  }
+  window.addEventListener("scroll", queueCurrent, {passive: true});
+  window.addEventListener("resize", queueCurrent);
   function init() {
     var p = parts();
     if (!p) return;
     p.input.addEventListener("input", applySearch);
     applySearch();
     showHash();
+    queueCurrent();
   }
   window.addEventListener("hashchange", showHash);
   window.addEventListener("beforeprint", function () {
