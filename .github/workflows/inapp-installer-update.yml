@@ -9,6 +9,7 @@ on:
   push:
     branches:
     - feat/inapp-installer-update
+    - fix/update-startup-choice-e2e
     - test
     paths:
     - .github/inapp-update-trigger.txt
