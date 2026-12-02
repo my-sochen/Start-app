@@ -49,8 +49,8 @@
     spyQueued = false;
     var p = parts();
     if (!p) return;
-    var header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pinned-top-h")) || 85;
-    var line = header + 40;
+    var bar = document.querySelector(".pinned-top") || document.querySelector("header");
+    var line = (bar ? bar.getBoundingClientRect().bottom : 85) + 40;
     var current = null;
     p.sections.forEach(function (s) {
       if (s.hidden) return;

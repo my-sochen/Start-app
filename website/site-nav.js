@@ -340,7 +340,7 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
   function bar() { return document.querySelector(".pinned-top") || document.querySelector("header"); }
   function publish() {
     var el = bar();
-    if (el) document.body.style.setProperty("--pinned-top-h", el.getBoundingClientRect().height + "px");
+    if (el) document.body.style.setProperty("--pinned-top-h", (el.getBoundingClientRect().height / (parseFloat(getComputedStyle(document.documentElement).zoom) || 1)) + "px");
   }
   if ("ResizeObserver" in window) {
     var ro = new ResizeObserver(publish);

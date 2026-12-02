@@ -373,7 +373,7 @@ body[data-page="docs.html"]::before{content:"";position:fixed;inset:-720px 0 -72
  * the header's MEASURED height via --pinned-top-h, published from the live
  * layout by site-nav.js; the fallback reproduces the base 85px header. */
 @media (min-width: 701px) {
-  .sidebar { top: calc(var(--pinned-top-h, 85px) + 12px); max-height: calc(100vh - var(--pinned-top-h, 85px) - 32px); overflow-y: auto; }
+  .sidebar { top: calc(var(--pinned-top-h, 85px) + 12px); max-height: calc((100vh / var(--page-zoom, 1)) - var(--pinned-top-h, 85px) - 32px); overflow-y: auto; }
 }
 .sidebar:focus-visible { outline: 3px solid #975016; outline-offset: 3px; }
 
@@ -414,13 +414,16 @@ body[data-page="index.html"] .page-line-art,body[data-page="index.html"] .page-l
 .brand i img { width: 29px; height: 29px; display: block; }
 .hero h1 .hero-logo { height: clamp(60px, 10vw, 100px); width: auto; display: inline-block; vertical-align: middle; }
 
-/* Owner request (Dec 2): full-width layout, darker chapter-list side, current-chapter highlight. */
-header { max-width: none; padding-inline: clamp(24px, 4vw, 72px); }
-.wrap { max-width: none; padding-inline: clamp(24px, 4vw, 72px); }
-.docs-intro { max-width: none; }
-.doc-section p, .shot, .steps-list { max-width: 1100px; }
-.doc-layout { grid-template-columns: 280px minmax(0, 1fr); }
+/* Owner request (Dec 2): wide screens scale the whole page up proportionally (the 1280 px layout, only bigger);
+   darker chapter-list side; current-chapter highlight. Zoom steps follow viewport width / 1280. */
+@media (min-width: 1440px) { html { zoom: 1.125; --page-zoom: 1.125; } }
+@media (min-width: 1600px) { html { zoom: 1.25; --page-zoom: 1.25; } }
+@media (min-width: 1760px) { html { zoom: 1.375; --page-zoom: 1.375; } }
+@media (min-width: 1920px) { html { zoom: 1.5; --page-zoom: 1.5; } }
+@media (min-width: 2240px) { html { zoom: 1.75; --page-zoom: 1.75; } }
+@media (min-width: 2560px) { html { zoom: 2; --page-zoom: 2; } }
+@media (min-width: 3200px) { html { zoom: 2.5; --page-zoom: 2.5; } }
 .sidebar { background: rgba(33, 79, 194, .07); padding: 16px 18px; border-radius: 4px; }
 .sidebar a.toc-current { font-weight: 700; color: var(--green); background: rgba(33, 79, 194, .12); box-shadow: inset 3px 0 0 var(--green); padding-inline: 10px; }
 [dir="rtl"] .sidebar a.toc-current { box-shadow: inset -3px 0 0 var(--green); }
-@media (max-width: 700px) { .doc-layout { grid-template-columns: 1fr; } .sidebar { padding: 14px; } }
+@media (max-width: 700px) { .sidebar { padding: 14px; } }
