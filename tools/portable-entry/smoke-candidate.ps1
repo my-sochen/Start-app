@@ -30,11 +30,11 @@ public static class CandidateWindow {
 '@
 [void][CandidateWindow]::SetProcessDPIAware()
 $root=(Resolve-Path -LiteralPath $Extracted).Path
-$entry=Join-Path $root 'Start-app.exe'
+$entry=Join-Path $root 'CTW-Launcher.exe'
 $target=Join-Path (Join-Path $root 'App') 'StartApp.App.exe'
 if(-not (Test-Path -LiteralPath $entry -PathType Leaf)){throw 'Missing top-level launcher'}
 if(-not (Test-Path -LiteralPath $target -PathType Leaf)){throw 'Missing payload app'}
-$data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'StartApp'
+$data=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CTWLauncher'
 # Native creation fails atomically if anything already occupies the data path.
 if(-not [CandidateWindow]::CreateDirectoryW($data,[IntPtr]::Zero)){throw ('Refusing app-data acquisition: Win32 error '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
 New-Item -ItemType Directory -Force -Path $EvidenceDirectory | Out-Null

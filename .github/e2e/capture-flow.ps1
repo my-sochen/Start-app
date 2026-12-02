@@ -1,3 +1,4 @@
+. "$PSScriptRoot/workspace-colors.ps1"
 $results = New-Object System.Collections.ArrayList   # initialized BEFORE the outer try: the outer catch appends to this in-memory CURRENT-RUN collection and never loads a disk file that could hold a stale prior run's PASS/FLOW evidence
 try {
 . (Join-Path $PSScriptRoot 'capture-readiness.ps1')
@@ -70,31 +71,117 @@ function Btn($name) { (CurWin).FindFirst($TS::Descendants, (New-Object System.Wi
 # picked the OVERVIEW palette in run 43577316808 - a false pass). The capture palette ItemsControl carries
 # the unique automation name 'Capture palette'; EVERY capture palette lookup must go through this anchor
 # (exactly one match) and search only inside its subtree - never the window-wide tree.
-function CapPalette() { $m = @((CurWin).FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::List)), (New-Object $PC($A::NameProperty, 'Capture palette')))))); if ($m.Count -eq 1) { return $m[0] }; return $null }
+function CapPalette() { $m = @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Capture palette')))); if ($m.Count -eq 1) { return $m[0] }; return $null }
 function CapSwatch($hex) { $pal = CapPalette; if ($null -eq $pal) { return $null }; return $pal.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $hex))))) }
 function BtnLike($needle) { @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button)))) | Where-Object { $_.Current.Name -like "*$needle*" } | Select-Object -First 1 }
+function MenuDiag($note) {
+  try {
+    $fg = [W]::GetForegroundWindow(); $fgPid = [uint32]0; [void][W]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+    $li = New-Object InputTraceNative+LastInput; $li.Size = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf($li)
+    [void][InputTraceNative]::GetLastInputInfo([ref]$li)
+    "MENUDIAG $note fgPid=$fgPid appPid=$($p.Id) inputTick=$($li.Tick)" | Out-File -Append -Encoding utf8 diag/menu-diag.txt
+  } catch { }
+}
+function EnsureOnScreen($el) {
+  # A realized row can sit below the visible list viewport (its UIA rect lands outside the
+  # window, and clicks there hit the desktop). Walk up to a ScrollItemPattern and reveal it.
+  $cur = $el
+  for ($i = 0; $i -lt 8 -and $null -ne $cur; $i++) {
+    try {
+      $sip = $cur.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+      if ($null -ne $sip) { $sip.ScrollIntoView(); Start-Sleep -Milliseconds 500; return }
+    } catch { }
+    $cur = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($cur)
+  }
+}
 function OpenContextEl($el, $settle = 900) {
   if ($null -eq $el) { return 'context anchor missing' }
+  for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    try {
+      EnsureOnScreen $el
+      $r=$el.Current.BoundingRectangle
+      if($el.Current.IsOffscreen -or $r.Width -le 0 -or $r.Height -le 0){ MenuDiag "offscreen name=$($el.Current.Name)"; return 'context anchor offscreen' }
+      MenuDiag "attempt=$attempt before-rightclick name=$($el.Current.Name) rect=$([int]$r.Left),$([int]$r.Top),$([int]$r.Width)x$([int]$r.Height)"
+      [void][W]::SetCursorPos([int]($r.Left+$r.Width/2),[int]($r.Top+$r.Height/2))
+      [W]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero);[W]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero)
+      MenuDiag "attempt=$attempt after-rightclick"
+      $waitMs = [Math]::Max($settle, 4000); $swM = [Diagnostics.Stopwatch]::StartNew()
+      while ($swM.Elapsed.TotalMilliseconds -lt $waitMs) {
+        if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
+        Start-Sleep -Milliseconds 250
+      }
+      [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 300
+    } catch { return "native context menu failed: $_" }
+  }
+  # Keyboard fallback: the row tooltip advertises Shift+F10 as a menu opener, so it is a user path too.
   try {
-    $el.SetFocus()
+    MenuDiag "keyboard-fallback name=$($el.Current.Name)"
+    $el.SetFocus(); Start-Sleep -Milliseconds 400
     [System.Windows.Forms.SendKeys]::SendWait('+{F10}')
-    Start-Sleep -Milliseconds $settle
-    if ($null -eq (MenuItemByName 'מחיקה') -and $null -eq (MenuItemByName 'הצג')) { return 'native context menu did not open' }
-    return 'ok'
+    $swK = [Diagnostics.Stopwatch]::StartNew()
+    while ($swK.Elapsed.TotalMilliseconds -lt 4000) {
+      if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
+      Start-Sleep -Milliseconds 250
+    }
   } catch { return "native context menu failed: $_" }
+  MenuDiag 'all-attempts-failed'
+  return 'native context menu did not open'
 }
 function ContextAnchors($name) {
   $hostWindow = (CurWin)
   if ($name -eq 'Workspace actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'WorkspaceTitle')))) }
   if ($name -eq 'Item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item')))))) }
-  if ($name -eq 'Staged item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button))) | Where-Object { $_.Current.Name -like 'Remove added *' }) }
+  if ($name -eq 'Staged item actions') { return @(StagedRowRecords | ForEach-Object { $_.Host }) }
   return @()
 }
 function ClickBtn($name, $settle = 900) {
+  if ($name -eq 'Back') { $name = 'Home' }
+  if ($name -like 'Remove added *') { return RemoveStagedRow ($name.Substring(13)) $settle }
   if ($name -in @('Workspace actions','Item actions','Staged item actions')) { return OpenContextEl (@(ContextAnchors $name) | Select-Object -First 1) $settle }
   $b = $null; for ($i = 0; $i -lt 40; $i++) { $b = Btn $name; if ($b -and $b.Current.IsEnabled) { break }; Start-Sleep -Milliseconds 250 }
   if (-not $b) { return "button '$name' not found" }; if (-not $b.Current.IsEnabled) { return "button '$name' stayed disabled" }
   $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds $settle; return 'ok'
+}
+function OpenCreateScreen() {
+  if (Btn 'Create workspace') { return }
+  $b = Btn 'New workspace button'
+  if (-not $b) { throw 'New workspace button missing from home' }
+  $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  $deadline = [Diagnostics.Stopwatch]::StartNew()
+  while ($deadline.Elapsed.TotalSeconds -lt 10 -and -not (Btn 'Create workspace')) { Start-Sleep -Milliseconds 100 }
+  if (-not (Btn 'Create workspace')) { throw 'Dedicated create screen did not open' }
+}
+function StateVisible($name, $seconds) {
+  $clock=[Diagnostics.Stopwatch]::StartNew()
+  do {
+    $sw=CurWin; $matches=@(); if($sw){ $matches=@(($sw).FindAll($TS::Descendants,(New-Object $PC($A::NameProperty,$name))) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.BoundingRectangle.Height -gt 0 }) }
+    if($matches.Count -eq 1){return $true}
+    Start-Sleep -Milliseconds 100
+  } while($clock.Elapsed.TotalSeconds -lt $seconds)
+  return $false
+}
+function CaptureShown($seconds=2) { StateVisible 'Open now list' $seconds }
+function DetailsShown($seconds=2) { (StateVisible 'Workspace heading' $seconds) -and $null -ne (NamedEdit 'Workspace name') }
+function ComboValue($combo) {
+  if($null -eq $combo){return ''}
+  $selected=@($combo.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection())
+  if($selected.Count -ne 1){return ''}
+  return $selected[0].Current.Name
+}
+function CaptureAddLabelMatches($count) {
+  $button=Btn 'Add selected capture items'; if(-not $button){return $false}
+  $expected=if($count -eq 0){'הוסף הכל ←'}elseif($count -eq 1){'הוסף נבחר אחד ←'}else{"הוסף $count נבחרים ←"}
+  return @($button.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))) | Where-Object { $_.Current.Name -ceq $expected }).Count -eq 1
+}
+function RemoveStagedRow($original,$settle=600) {
+  $matches=@(StagedRowRecords | Where-Object { $_.Edit.Current.Name -ceq "Toggle added $original" })
+  if($matches.Count -ne 1){return "staged identity missing or ambiguous: $original"}
+  $record=$matches[0]; $record.Edit.SetFocus()
+  $opened=OpenContextEl $record.Host 300; if($opened -ne 'ok'){return $opened}
+  $delete=MenuItemByName 'מחיקה'
+  if(-not $delete -or -not $delete.Current.IsEnabled){return 'staged delete unavailable'}
+  [void](InvokeEl $delete 'exact staged row delete'); Start-Sleep -Milliseconds $settle
+  return 'ok'
 }
 function EnsureToggle($el, $what, $wantOn) {
   if ($null -eq $el) { Assert "$what found" $false 'missing'; return $false }
@@ -196,9 +283,38 @@ function DragRowToStage($like, $label) {
   # Real pointer drag: press on the source row, move in steps over the drop zone, release. Same path a user's mouse takes.
   $row = CheckByLike $like
   if ($null -eq $row) { Assert "$label found for drag" $false 'row not found'; return }
+  # The realized row can sit under the footer bar (below the list viewport): scroll the list until the row centre is inside it.
+  $lst = (CurWin).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Open now list')))
+  if ($null -ne $lst) {
+    try {
+      # CheckByLike returns the check box inside the row; the list item that owns it is the scroll target.
+      $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+      $cur = $row
+      for ($u = 0; $u -lt 6 -and $null -ne $cur; $u++) {
+        $sip = $null
+        if ($cur.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$sip)) { try { $sip.ScrollIntoView() } catch { }; break }
+        $cur = $walker.GetParent($cur)
+      }
+      Start-Sleep -Milliseconds 400
+      $sp = $lst.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+      for ($k = 0; $k -lt 12; $k++) {
+        $lr = $lst.Current.BoundingRectangle; $rr0 = $row.Current.BoundingRectangle; $cy = $rr0.Y + $rr0.Height / 2
+        if ($cy -gt $lr.Top + 8 -and $cy -lt $lr.Bottom - 8) { break }
+        $pct = $sp.Current.VerticalScrollPercent
+        $nv = if ($cy -ge $lr.Bottom - 8) { [Math]::Min(100, $pct + 12) } else { [Math]::Max(0, $pct - 12) }
+        $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $nv); Start-Sleep -Milliseconds 250
+      }
+    } catch { MenuDiag "drag scroll failed: $_" }
+    $lr = $lst.Current.BoundingRectangle; MenuDiag "drag list rect=$([int]$lr.Left),$([int]$lr.Top),$([int]$lr.Width)x$([int]$lr.Height)"
+  }
   $rr = $row.Current.BoundingRectangle; $wr = (CurWin).Current.BoundingRectangle
   $sx = [int]($rr.X + $rr.Width * 0.65); $sy = [int]($rr.Y + $rr.Height / 2)
-  $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55)
+  # Aim inside the drop zone: it is the workspace-side pane (the save button sits in the footer, outside it).
+  # Anchor on the pane's own header text, which is always present and inside the zone.
+  $hdr = @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))) | Where-Object { $_.Current.Name -like '*כבר שמור בסביבה*' -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
+  if ($hdr.Count -ge 1) { $hr = $hdr[0].Current.BoundingRectangle; $tx = [int]($hr.X - 150); if ($tx -lt $wr.X + 20) { $tx = [int]($wr.X + 40) }; $ty = [int]($hr.Y + $hr.Height + 30) }
+  else { $tx = [int]($wr.X + $wr.Width * 0.25); $ty = [int]($wr.Y + $wr.Height * 0.55) }
+  MenuDiag "drag $label src=$sx,$sy dst=$tx,$ty rowRect=$([int]$rr.X),$([int]$rr.Y),$([int]$rr.Width)x$([int]$rr.Height)"
   TracePhase 'drag-before-input'
   [void][W]::SetCursorPos($sx, $sy); Start-Sleep -Milliseconds 250
   [W]::mouse_event(0x02, 0, 0, 0, [System.UIntPtr]::Zero); Start-Sleep -Milliseconds 250
@@ -302,9 +418,93 @@ function Close-OwnedPickers { param([string]$why)
 }
 
 function CaptureTargetText() { $tw = (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::AutomationIdProperty, 'CaptureTargetWorkspace'))))); if ($null -eq $tw) { return '<no header element>' }; return $tw.Current.Name }
-function Checks() { @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::CheckBox)))) }
+function Checks() {
+  $list=(CurWin).FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Open now list')))
+  if($null -eq $list){return @()}
+  @($list.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::CheckBox))))
+}
 function CheckNames() { @(Checks | ForEach-Object { $_.Current.Name }) }
-function CheckByLike($needle) { Checks | Where-Object { $_.Current.Name -like $needle } | Select-Object -First 1 }
+function CheckByLike($needle) {
+  $scope=if($needle -like 'הוסף שוב:*'){ @(UiaAll $CT::CheckBox) }else{ @(Checks) }
+  $hit = $scope | Where-Object { $_.Current.Name -like $needle } | Select-Object -First 1
+  if ($null -ne $hit -or $needle -like 'הוסף שוב:*') { return $hit }
+  # The scan list is virtualized: rows outside the viewport are absent from UIA.
+  # Hunt from the top so a present row is found realized and stays clickable.
+  $sp = ScanListScroll
+  if ($null -eq $sp -or -not $sp.Current.VerticallyScrollable) { return $null }
+  [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  $hit = @(Checks) | Where-Object { $_.Current.Name -like $needle } | Select-Object -First 1
+  if ($null -ne $hit) { return $hit }
+  for ($i = 0; $i -lt 40; $i++) {
+    if ($sp.Current.VerticalScrollPercent -ge 100) { break }
+    $sp.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::SmallIncrement)
+    Start-Sleep -Milliseconds 200
+    $hit = @(Checks) | Where-Object { $_.Current.Name -like $needle } | Select-Object -First 1
+    if ($null -ne $hit) { return $hit }
+  }
+  [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  return $null
+}
+function ScanListScroll() {
+  $list=(CurWin).FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Open now list')))
+  if ($null -eq $list) { return $null }
+  try { return $list.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern) } catch { return $null }
+}
+function ScanRowsDeep() {
+  # Union of row names over a full top-to-bottom pass of the virtualized scan list, ending back at the top.
+  $names = New-Object System.Collections.Generic.List[string]
+  $sp = ScanListScroll
+  if ($null -ne $sp -and $sp.Current.VerticallyScrollable) { [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300 }
+  foreach ($n in (CheckNames)) { if (-not $names.Contains($n)) { $names.Add($n) } }
+  if ($null -ne $sp -and $sp.Current.VerticallyScrollable) {
+    for ($i = 0; $i -lt 40; $i++) {
+      if ($sp.Current.VerticalScrollPercent -ge 100) { break }
+      $sp.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::SmallIncrement)
+      Start-Sleep -Milliseconds 200
+      foreach ($n in (CheckNames)) { if (-not $names.Contains($n)) { $names.Add($n) } }
+    }
+    [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  }
+  return $names.ToArray()
+}
+function ScanRowCountDeep() { @(ScanRowsDeep).Count }
+function TickedScanCount() {
+  $seen = @{}
+  $sample = { foreach ($c in @(Checks)) { $n = $c.Current.Name; if (-not $seen.ContainsKey($n)) { $seen[$n] = (IsOn $c) } } }
+  & $sample
+  $sp = ScanListScroll
+  if ($null -ne $sp -and $sp.Current.VerticallyScrollable) {
+    [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+    & $sample
+    for ($i = 0; $i -lt 40; $i++) {
+      if ($sp.Current.VerticalScrollPercent -ge 100) { break }
+      $sp.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::SmallIncrement)
+      Start-Sleep -Milliseconds 200
+      & $sample
+    }
+    [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  }
+  @($seen.Values | Where-Object { $_ }).Count
+}
+function UntickedScanCount() { (ScanRowCountDeep) - (TickedScanCount) }
+function FirstTickedScanRow() {
+  $t = @(Checks | Where-Object { IsOn $_ }) | Select-Object -First 1
+  if ($null -ne $t) { return $t }
+  $sp = ScanListScroll
+  if ($null -eq $sp -or -not $sp.Current.VerticallyScrollable) { return $null }
+  [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  $t = @(Checks | Where-Object { IsOn $_ }) | Select-Object -First 1
+  if ($null -ne $t) { return $t }
+  for ($i = 0; $i -lt 40; $i++) {
+    if ($sp.Current.VerticalScrollPercent -ge 100) { break }
+    $sp.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::SmallIncrement)
+    Start-Sleep -Milliseconds 200
+    $t = @(Checks | Where-Object { IsOn $_ }) | Select-Object -First 1
+    if ($null -ne $t) { return $t }
+  }
+  [void]$sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 300
+  return $null
+}
 # Pair summaries and buttons inside each exact staged row, never by parallel window-wide arrays.
 function StagedRowRecords() {
   $hostWindow = CurWin
@@ -315,23 +515,30 @@ function StagedRowRecords() {
   foreach ($row in $rows) {
     $names = @($row.FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'StagedItemName'))))
     $addresses = @($row.FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'StagedItemAddress'))))
-    $edits = @($row.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button))) | Where-Object { $_.Current.Name -like 'Edit added *' })
+    $edits = @($row.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button))) | Where-Object { $_.Current.Name -like 'Toggle added *' })
     $null = Assert 'staged row has one paired summary and Edit button' ($names.Count -eq 1 -and $addresses.Count -eq 1 -and $edits.Count -eq 1) ("names=$($names.Count) addresses=$($addresses.Count) edits=$($edits.Count)")
     if ($names.Count -ne 1 -or $addresses.Count -ne 1 -or $edits.Count -ne 1) { throw 'Ambiguous staged row structure' }
-    [pscustomobject]@{ Row=$row; Name=$names[0].Current.Name; NameElement=$names[0]; Address=$addresses[0].Current.Name; Edit=$edits[0] }
+    [pscustomobject]@{ Row=$row; Host=$names[0]; Name=$names[0].Current.Name; NameElement=$names[0]; Address=$addresses[0].Current.Name; Edit=$edits[0] }
   }
 }
 function StagedNames() { @(StagedRowRecords | ForEach-Object { $_.Name }) }
 function StagedAddrs() { @(StagedRowRecords | ForEach-Object { $_.Address }) }
 function OpenStagedEditor($original) {
-  $matches = @(StagedRowRecords | Where-Object { $_.Edit.Current.Name -eq "Edit added $original" })
+  $matches = @(StagedRowRecords | Where-Object { $_.Edit.Current.Name -eq "Toggle added $original" })
   Assert "explicit Edit has unique row identity for $original" ($matches.Count -eq 1) ("matches=$($matches.Count)")
   if ($matches.Count -ne 1) { throw 'Ambiguous or missing staged Edit target' }
   $record = $matches[0]; $button = $record.Edit; $br = $button.Current.BoundingRectangle
   Assert "exact staged Edit button is visible and enabled for $original" (-not $button.Current.IsOffscreen -and $button.Current.IsEnabled -and $br.Width -gt 0 -and $br.Height -gt 0) ''
   if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled -or $br.Width -le 0 -or $br.Height -le 0) { throw 'Staged Edit button not actionable' }
-  [void](InvokeEl $button "explicit Edit exact row $original"); Start-Sleep -Milliseconds 400
-  $editors = @($record.Row.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, 'Added item name'))))))
+  # The toggle closes an already-open editor: invoke it only when this row is not editing yet.
+  $alreadyEditing = @($record.Row.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, 'Added item name')))))).Count -eq 1
+  if (-not $alreadyEditing) { [void](InvokeEl $button "explicit Edit exact row $original") }
+  # The editor panel renders after the toggle; poll instead of one fixed sleep (loaded-runner CI evidence).
+  $editors = @(); $swE = [Diagnostics.Stopwatch]::StartNew()
+  while ($swE.Elapsed.TotalMilliseconds -lt 5000 -and $editors.Count -ne 1) {
+    Start-Sleep -Milliseconds 300
+    try { $editors = @($record.Row.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, 'Added item name')))))) } catch { $editors = @() }
+  }
   Assert "exact staged row owns one name editor after explicit Edit for $original" ($editors.Count -eq 1 -and (ValOf $editors[0]) -eq $record.Name) ("count=$($editors.Count)")
   foreach ($other in @(StagedRowRecords | Where-Object { -not [System.Windows.Automation.Automation]::Compare($_.Row, $record.Row) })) {
     $otherEdits = @($other.Row.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Edit))))
@@ -378,7 +585,7 @@ function OpenCaptureMenu($item) {
 try {
   $root = Join-Path $env:RUNNER_TEMP 'cap-flow'; New-Item -ItemType Directory -Force $root | Out-Null
   $capdir = Join-Path $root 'capfolder'; New-Item -ItemType Directory -Force $capdir | Out-Null
-  $storeDir = Join-Path $env:LOCALAPPDATA 'StartApp'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
+  $storeDir = Join-Path $env:LOCALAPPDATA 'CTWLauncher'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
   $store = Join-Path $storeDir 'store.json'
   # Real things to detect: a Notepad window, a File Explorer window on a known folder, and (best effort, reported as info only) an Edge window.
   $np = Start-Process notepad.exe -PassThru
@@ -468,13 +675,13 @@ try {
   Start-Sleep -Milliseconds 600
   $wr0 = (CurWin).Current.BoundingRectangle
   Assert 'app window fully inside the virtual screen' ($wr0.Left -ge $vsB.Left -and $wr0.Top -ge $vsB.Top -and $wr0.Right -le $vsB.Right -and $wr0.Bottom -le $vsB.Bottom) ("window=$([int]$wr0.Left),$([int]$wr0.Top)-$([int]$wr0.Right),$([int]$wr0.Bottom) screen=$($vsB.Left),$($vsB.Top)-$($vsB.Right),$($vsB.Bottom)")
-  Assert 'overview shown' (WaitText 'Create workspace' 10) ((Texts) -join ' | ')
+  Assert 'overview shown' ($null -ne (Btn 'New workspace button')) ((Texts) -join ' | ')
   Assert 'capture button is on the overview page' ($null -ne (Btn 'Capture')) ''
-  foreach ($n in 'Cap A', 'Cap B') { SetText (NamedEdit 'Workspace name') $n; $c = ClickBtn 'Create workspace' 900; Assert "create $n" ($c -eq 'ok') $c; $c = ClickBtn 'Back' 900; Assert "back after $n" ($c -eq 'ok') $c }
+  foreach ($n in 'Cap A', 'Cap B') { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $n; $c = ClickBtn 'Create workspace' 900; Assert "create $n" ($c -eq 'ok') $c; $c = ClickBtn 'Back' 900; Assert "back after $n" ($c -eq 'ok') $c }
 
   # 1. dropdown -> new workspace: real scan, all rows ticked, read-only list
   $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> סביבה חדשה' ($c -eq 'ok') $c
-  $shown = WaitText 'Open now' 10; Assert 'capture screen shown' $shown ((Texts) -join ' | ')
+  $shown = CaptureShown 10; Assert 'capture screen shown' $shown ((Texts) -join ' | ')
   if (-not $shown) {
     DumpState 'no-capture-screen'
     'capture screen never appeared; every later capture step depends on it, so the flow stops here (fail fast, no fake cascade)' | Out-File -Append diag/errors.txt
@@ -498,28 +705,37 @@ try {
   Info 'foreground window after the all-tabs scan' $(if ($fgPid -eq $p.Id) { 'app (scan did not raise the browser)' } elseif (@(EdgeFixturePids) -contains $fgPid) { 'edge - the scan raises the scanned browser window' } else { "another window (pid $fgPid)" })
   ShotRaw 'post-scan-before-raise'
   Assert 'folder address shown under its name' (WaitText $capdir 5) ((Texts) -join ' | ')
-  Assert 'new-workspace mode: every row ticked by default' (@(Checks | Where-Object { -not (IsOn $_) }).Count -eq 0 -and (Checks).Count -gt 0) ($names -join ' | ')
-  Assert 'routine capabilities are behind help rather than warning toast' ($null -ne (AnyByName 'מה ניתן ללכוד?')) ((Texts) -join ' | ')
+  Assert 'new-workspace mode: every row ticked by default' ((UntickedScanCount) -eq 0 -and (ScanRowCountDeep) -gt 0) ($names -join ' | ')
+  $notes=@(UiaAll $CT::Text | Where-Object {$_.Current.Name -like 'לא נמצא קובץ?*' -and -not $_.Current.IsOffscreen})
+  Assert 'persistent capture limitation note is visible' ($notes.Count -eq 1) ((Texts) -join ' | ')
+  if($notes.Count -ne 1){throw 'Missing or ambiguous capture limitation note'}
+  $nr=$notes[0].Current.BoundingRectangle
+  [void][W]::SetWindowPos($p.MainWindowHandle,[IntPtr](-1),0,0,0,0,3)
+  [void][W]::SetCursorPos([int]($nr.Left+$nr.Width/2),[int]($nr.Top+$nr.Height/2));Start-Sleep -Milliseconds 1600
+  $tips=@($A::RootElement.FindAll($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ToolTip)),(New-Object $PC($A::ProcessIdProperty,$p.Id))))) | Where-Object {-not $_.Current.IsOffscreen -and $_.Current.Name -like '*הלכידה קוראת חלונות ולשוניות נגישים*'});$tip=if($tips.Count -eq 1){$tips[0]}else{$null}
+  Assert 'capture limitations available by hover without a separate help button' ($null -ne $tip -and -not $tip.Current.IsOffscreen) ''
+  if($tip){$tr=$tip.Current.BoundingRectangle;$wr=(CurWin).Current.BoundingRectangle;Assert 'wrapped limitation tooltip fits inside app window' ($tr.Left -ge $wr.Left -and $tr.Right -le $wr.Right -and $tr.Top -ge $wr.Top -and $tr.Bottom -le $wr.Bottom) ("tooltip=$tr window=$wr")}
+  [void][W]::SetCursorPos(5,5);[void][W]::SetWindowPos($p.MainWindowHandle,[IntPtr](-2),0,0,0,0,3)
 
   Assert 'capture rows have no action menu or edit button (read-only)' ($null -eq (BtnLike 'Item actions')) ''
   Shot 'new-form-with-scan'
   # design-only dirty guard on X: typed design without a name is unsaved; discarding closes the capture screen and
   # resets the shared create form; reopening scans fresh with the form at its defaults
   $oPreDisc = StoreObj; $wsCountPreDisc = if ($null -ne $oPreDisc) { @($oPreDisc.workspaces).Count } else { 0 }
-  SetText (NamedEdit 'Capture card color') '#E9D5FF'
+  SetWorkspaceColor '#E9D5FF'
   Shot 'new-form-design-filled'
   $c = ClickBtn 'Close capture' 900; Assert 'capture X clicked with design-only input' ($c -eq 'ok') $c
-  Assert 'unsaved guard shown for capture-new design-only input' (WaitText 'You have changes that were not saved' 5) ((Texts) -join ' | ')
+  Assert 'unsaved guard shown for capture-new design-only input' (WaitText 'יש שינויים שלא נשמרו' 5) ((Texts) -join ' | ')
   Shot 'capture-new-design-unsaved-guard'
   $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discard the design-only capture-new form' ($c -eq 'ok') $c
-  Assert 'capture screen closed after discard' (-not (WaitText 'Open now' 2)) ''
+  Assert 'capture screen closed after discard' (-not (CaptureShown 2)) ''
   $oDisc = StoreObj
   Assert 'discard saved nothing (workspace count unchanged from before the capture-new form)' ($null -ne $oDisc -and @($oDisc.workspaces).Count -eq $wsCountPreDisc) ("before=$wsCountPreDisc after=$(if ($null -ne $oDisc) { @($oDisc.workspaces).Count } else { 'no-store' })")
-  Assert 'discard reset the shared create form design fields' ((ValOf (NamedEdit 'Create card color')) -eq '' -and (ValOf (NamedEdit 'Create card image path')) -eq '') ''
+  Assert 'discard writes no advanced-color history' (@((StoreObj).advancedColorHistory).Count -eq 0) ''
   $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> new (after the design discard)' ($c -eq 'ok') $c
-  Assert 'capture screen shown after the design discard' (WaitText 'Open now' 10) ((Texts) -join ' | ')
+  Assert 'capture screen shown after the design discard' (CaptureShown 10) ((Texts) -join ' | ')
   Assert 'rescan after discard finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-  Assert 'reopened capture-new form has empty design fields' ((ValOf (NamedEdit 'Capture card color')) -eq '' -and (ValOf (NamedEdit 'Capture card image path')) -eq '') ''
+  Assert 'reopened capture-new form has empty design fields' (-not (TestWorkspaceColorSelected) -and (ValOf (NamedEdit 'Capture card image path')) -eq '') ''
   $names = CheckNames
   $rescanComplete = (($null -ne (CheckByLike '*example.com*')) -and ($null -ne (CheckByLike '*example.org*')) -and ($null -ne (CheckByLike '*example.net*')))
   Assert 'REAL rescan after discard: the three Edge tabs are listed again' $rescanComplete ($names -join ' | ')
@@ -539,7 +755,7 @@ try {
       Info 'failed rescan notification details' ((@($notice.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Edit)))) | ForEach-Object { ValOf $_ }) -join ' | ')
     }
   }
-  Assert 'reopened form: every row ticked by default again' (@(Checks | Where-Object { -not (IsOn $_) }).Count -eq 0 -and (Checks).Count -gt 0) ($names -join ' | ')
+  Assert 'reopened form: every row ticked by default again' ((UntickedScanCount) -eq 0 -and (ScanRowCountDeep) -gt 0) ($names -join ' | ')
   $npRow = CheckByLike '*Notepad*'
   if ($npRow) { [void](ToggleEl $npRow 'notepad row'); Start-Sleep -Milliseconds 400 }
   Assert 'unticking works' ($npRow -and -not (IsOn $npRow)) ''
@@ -548,9 +764,9 @@ try {
   $capCardImg = "$PWD\diag\cap-create-card.png"
   $cb2 = New-Object System.Drawing.Bitmap 40, 40; $cg2 = [System.Drawing.Graphics]::FromImage($cb2); $cg2.Clear([System.Drawing.Color]::FromArgb(30, 140, 70)); $cg2.Dispose(); $cb2.Save($capCardImg, [System.Drawing.Imaging.ImageFormat]::Png); $cb2.Dispose()
   $capPalAnchor = CapPalette; Assert 'capture palette anchor uniquely found for the swatch click' ($null -ne $capPalAnchor) 'missing or ambiguous Capture palette list - window-wide hex lookup refused'
-  $csw = CapSwatch '#BFDBFE'; Assert 'capture palette swatch present with its color as the automation name' ($null -ne $csw) ''
-  [void](InvokeEl $csw 'capture palette #BFDBFE'); Start-Sleep -Milliseconds 400
-  Assert 'capture palette click fills the color' ((ValOf (NamedEdit 'Capture card color')) -eq '#BFDBFE') (ValOf (NamedEdit 'Capture card color'))
+  $csw = CapSwatch '#8BAA9D'; Assert 'capture palette swatch present with its color as the automation name' ($null -ne $csw) ''
+  [void](InvokeEl $csw 'capture palette #8BAA9D'); Start-Sleep -Milliseconds 400
+  Assert 'capture palette click fills the color' ((ReadWorkspaceColor) -eq '#8BAA9D') (ReadWorkspaceColor)
   SetText (NamedEdit 'Capture card image path') $capCardImg
   $crm = Btn 'Remove capture image'; Assert 'remove capture image button present' ($null -ne $crm) ''
   [void](InvokeEl $crm 'remove capture image'); Start-Sleep -Milliseconds 300
@@ -564,7 +780,7 @@ try {
   $openedCap = $false; for ($t = 0; $t -lt 20 -and -not $openedCap; $t++) { Start-Sleep -Milliseconds 200; if (@(FindPickers).Count -ge 1) { $openedCap = $true } }
   Assert 'native picker opened from the capture form' $openedCap (AppWindowDump)
   Close-OwnedPickers 'capture-image picker cancelled from an empty path'
-  Assert 'capture cancel from an empty path sets nothing and keeps the typed values' ((ValOf (NamedEdit 'Capture card image path')) -eq '' -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'From capture' -and (ValOf (NamedEdit 'Capture card color')) -eq '#BFDBFE') ("image='$(ValOf (NamedEdit 'Capture card image path'))' name='$(ValOf (NamedEdit 'Capture workspace name'))' color='$(ValOf (NamedEdit 'Capture card color'))'")
+  Assert 'capture cancel from an empty path sets nothing and keeps the typed values' ((ValOf (NamedEdit 'Capture card image path')) -eq '' -and (ValOf (NamedEdit 'Capture workspace name')) -eq 'From capture' -and (ReadWorkspaceColor) -eq '#8BAA9D') ("image='$(ValOf (NamedEdit 'Capture card image path'))' name='$(ValOf (NamedEdit 'Capture workspace name'))' color='$(ReadWorkspaceColor)'")
   SetText (NamedEdit 'Capture card image path') $capCardImg
   Assert 'capture typed image path shown' ((ValOf (NamedEdit 'Capture card image path')) -eq $capCardImg) ''
   [void](InvokeEl (Btn 'Upload capture image') 'upload capture image (preserve cancel flow)')
@@ -596,8 +812,8 @@ try {
   $dpiX = 0
   if ($hdcCap -ne [IntPtr]::Zero) { try { $dpiX = [CapGuard.Dpi]::GetDeviceCaps($hdcCap, 88) } finally { [void][CapGuard.Dpi]::ReleaseDC($p.MainWindowHandle, $hdcCap) } }
   $dpiOk = ($hdcCap -ne [IntPtr]::Zero -and $dpiX -gt 0)
-  $swExpected = 0; if ($dpiOk) { $swExpected = [int][math]::Round(22.0 * $dpiX / 96.0) }
-  $palHex = @('#FFFFFF', '#FDE68A', '#BFDBFE', '#BBF7D0', '#FECACA', '#E9D5FF', '#E5E7EB')
+  $swExpected = 0; if ($dpiOk) { $swExpected = [int][math]::Round(28.0 * $dpiX / 96.0) }
+  $palHex = @('#7189BB', '#8BAA9D', '#B4A0C5', '#E6CE9A', '#D6AEB5', '#D9DEE6', '#90B5B8', '#D9B390', '#C78F87')
   $wrCap = (CurWin).Current.BoundingRectangle
   $palBox = CapPalette
   $palBad = @()
@@ -612,6 +828,8 @@ try {
     foreach ($hex in $palHex) {
       $sw = $palBox.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $hex)))))
       if ($null -eq $sw) { $palBad += "$hex=missing in the anchored capture palette"; continue }
+      RevealColorSwatch $sw
+      $pr0 = $palBox.Current.BoundingRectangle
       $sr = $sw.Current.BoundingRectangle
       $palInfo += "$hex=$([int]$sr.Width)x$([int]$sr.Height)@$([int]$sr.Left),$([int]$sr.Top)$(if ($sw.Current.IsOffscreen) { ' OFFSCREEN' })"
       if ($sw.Current.IsOffscreen) { $palBad += "$hex=offscreen"; continue }
@@ -621,17 +839,17 @@ try {
       if ($sr.Left -lt $wrCap.Left -or $sr.Right -gt $wrCap.Right -or $sr.Top -lt $wrCap.Top -or $sr.Bottom -gt $wrCap.Bottom) { $palBad += "$hex outside window" }
     }
   }
-  Assert 'all 7 capture palette swatches full-size and fully inside the capture palette container at minimum size' ($palBad.Count -eq 0) ("dpi=$dpiX expectedSwatch=${swExpected}px window=$([int]$wrCap.Left),$([int]$wrCap.Top)-$([int]$wrCap.Right),$([int]$wrCap.Bottom) $palGeom swatches=[$($palInfo -join ' ')] violators=[$($palBad -join '; ')]")
+  Assert 'all 9 capture palette swatches full-size and fully inside the capture palette container at minimum size' ($palBad.Count -eq 0) ("dpi=$dpiX expectedSwatch=${swExpected}px window=$([int]$wrCap.Left),$([int]$wrCap.Top)-$([int]$wrCap.Right),$([int]$wrCap.Bottom) $palGeom swatches=[$($palInfo -join ' ')] violators=[$($palBad -join '; ')]")
   [void][W]::SetWindowPos($p.MainWindowHandle, [IntPtr]::Zero, 0, 0, ($rCapMin.Rt - $rCapMin.L), ($rCapMin.B - $rCapMin.T), 0x0002 -bor 0x0010); Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Create workspace from capture' 1200; Assert 'create from capture clicked' ($c -eq 'ok') $c
-  Assert 'details opened after create (spec: after creation details open)' (WaitText 'Created:' 15) ((Texts) -join ' | ')
-  Assert 'capture screen closed after create' (-not (WaitText 'Open now' 2)) ''
+  Assert 'details opened after create (spec: after creation details open)' (DetailsShown 15) ((Texts) -join ' | ')
+  Assert 'capture screen closed after create' (-not (CaptureShown 2)) ''
   $sj = StoreJson
   Assert 'store holds the captured folder' ($sj.Contains('capfolder')) $sj
   Assert 'store does NOT hold the unticked Notepad program' (-not $sj.ToLower().Contains('notepad.exe')) $sj
   $o = StoreObj
   $wsCap = @($o.workspaces | Where-Object { $_.name -eq 'From capture' })[0]
-  Assert 'create-time design from the capture form persisted (color + image)' ($null -ne $wsCap -and $wsCap.color -eq '#BFDBFE' -and $wsCap.imagePath -eq $capCardImg) ("color=$($wsCap.color) image=$($wsCap.imagePath)")
+  Assert 'create-time design from the capture form persisted (color + image)' ($null -ne $wsCap -and $wsCap.color -eq '#8BAA9D' -and $wsCap.imagePath -eq $capCardImg) ("color=$($wsCap.color) image=$($wsCap.imagePath)")
   # SiteFromAddressText returns the scheme-prefixed host exactly as read (no forced trailing slash): accept the two
   # exact forms, never a wildcard; the membership null-check and the launch check are the assertion.
   $capSiteItemId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -in @('https://example.com', 'https://example.com/') } | Select-Object -First 1).id
@@ -653,19 +871,19 @@ try {
 
   # 2. dropdown -> existing workspace: search, side by side, staged until Save
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> סביבה קיימת' ($c -eq 'ok') $c
-  Assert 'workspace search shown' ((WaitText 'Open now' 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
+  Assert 'workspace search shown' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Info 'scanning state observed (existing)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
   Assert 'existing-mode scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-  Assert 'existing mode: rows start unticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 0 -and (Checks).Count -gt 0) ''
+  Assert 'existing mode: rows start unticked' ((TickedScanCount) -eq 0 -and (ScanRowCountDeep) -gt 0) ''
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   Shot 'pick-workspace-search'
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B' ($c -eq 'ok') $c
   Assert 'side by side: target workspace named' ((CaptureTargetText) -eq 'Cap B') (CaptureTargetText)
-  Assert 'add button reads הוסף הכל while nothing is ticked' ($null -ne (Btn 'הוסף הכל')) ''
+  Assert 'add-all button has current Hebrew label when nothing is ticked' (CaptureAddLabelMatches 0) ''
   $folderRow = CheckByLike '*capfolder*'; [void](ToggleEl $folderRow 'folder row'); Start-Sleep -Milliseconds 500
-  Assert 'add button becomes הוסף נבחרים when a row is ticked' ($null -ne (Btn 'הוסף נבחרים')) ''
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'add selected clicked' ($c -eq 'ok') $c
+  Assert 'add-one button has current Hebrew label' (CaptureAddLabelMatches 1) ''
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'add selected clicked' ($c -eq 'ok') $c
   Assert 'staged row is normal until explicit Edit' ((@(StagedNames) -join '|') -eq 'capfolder' -and $null -eq (NamedEdit 'Added item name')) ''
   Shot 'staged-normal-before-edit'
   OpenStagedEditor 'capfolder'
@@ -675,20 +893,19 @@ try {
   Shot 'side-by-side-staged'
 
   # 2b. settled rule: a staged item offers the FULL item action set, staged until Save, the source list unchanged
-  $rowCount = (Checks).Count
+  $rowCount = ScanRowCountDeep
   $folderRow = CheckByLike '*capfolder*'; [void](ToggleEl $folderRow 'folder row untick'); Start-Sleep -Milliseconds 400
   $npRow = CheckByLike '*Notepad*'; Assert 'Notepad row present for a two-program staging' ($null -ne $npRow) ((CheckNames) -join ' | ')
   [void](ToggleEl $npRow 'notepad row'); Start-Sleep -Milliseconds 400
   $termRow = CheckByLike '*Terminal*'; Assert 'Windows Terminal Host row present' ($null -ne $termRow) ((CheckNames) -join ' | ')
   [void](ToggleEl $termRow 'terminal row'); Start-Sleep -Milliseconds 500
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'two programs staged beside the folder' ($c -eq 'ok' -and @(StagedNames).Count -eq 3) $c
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'two programs staged beside the folder' ($c -eq 'ok' -and @(StagedNames).Count -eq 3) $c
   $c = ClickBtn 'Staged item actions' 900; Assert 'staged item actions menu opened' ($c -eq 'ok') $c
   $sfound = @('מחיקה','העתק כתובת','עריכת כתובת','פתח באמצעות','הזז למעלה','הזז למטה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'staged menu shows the six settled entries' (@($sfound).Count -eq 6) ("found: $($sfound -join ', ')")
   foreach ($h in @('מחיקה','העתק כתובת','עריכת כתובת','פתח באמצעות','הזז למעלה','הזז למטה')) { $e = MenuItemByName $h; Assert "staged menu entry actually visible: $h" ($null -ne $e -and -not $e.Current.IsOffscreen) '' }
   MenuInsideWindow 'staged item menu'
-  $shareMi = MenuItemByName 'שיתוף לסביבה אחרת'
-  Assert 'שיתוף לסביבה אחרת visible but disabled (action undefined) with another workspace present' ($null -ne $shareMi -and -not $shareMi.Current.IsOffscreen -and -not $shareMi.Current.IsEnabled) ("found=$($null -ne $shareMi) enabled=$(if ($shareMi) { $shareMi.Current.IsEnabled } else { 'n/a' })")
+  Assert 'unsaved staged rows offer no sharing or add-to action' ($null -eq (MenuItemByName 'שיתוף לסביבה אחרת') -and $null -eq (MenuItemByName 'הוסף ל...')) ''
   Shot 'side-by-side-staged-menu'
   $mi = MenuItemByName 'הזז למטה'; [void](InvokeEl $mi 'folder at its group edge'); Start-Sleep -Milliseconds 600
   Assert 'הזז למטה at the group edge changes nothing (four-group rule)' (@(StagedNames)[0] -eq 'my capture folder') ((StagedNames) -join ' | ')
@@ -710,8 +927,10 @@ try {
   Assert 'staged row took the new address, store unchanged' (@(StagedAddrs)[2] -eq 'C:\Windows\System32\notepad.exe' -and -not (StoreJson).Contains('System32')) ((StagedAddrs) -join ' | ')
   $btns = @(StagedActionBtns)
   [void](OpenContextEl $btns[2]); Start-Sleep -Milliseconds 800
-  $mi = MenuItemByName 'העתק כתובת'; [void](InvokeEl $mi 'staged copy address'); Start-Sleep -Milliseconds 700
-  Assert 'העתק כתובת on a staged row reports the copy' ([System.Windows.Forms.Clipboard]::GetText().Length -gt 0) ((Texts) -join ' | ')
+  $mi = MenuItemByName 'העתק כתובת'; [void](InvokeEl $mi 'staged copy address')
+  # clipboard read races on a loaded runner: poll up to 5s, and GetText itself can throw while the clipboard is held
+  $clipLen = 0; for ($ci = 0; $ci -lt 10 -and $clipLen -le 0; $ci++) { Start-Sleep -Milliseconds 500; try { $clipLen = [System.Windows.Forms.Clipboard]::GetText().Length } catch { $clipLen = 0 } }
+  Assert 'העתק כתובת on a staged row reports the copy' ($clipLen -gt 0) ((Texts) -join ' | ')
   $btns = @(StagedActionBtns)
   [void](OpenContextEl $btns[2]); Start-Sleep -Milliseconds 800
   $mi = MenuItemByName 'מחיקה'; [void](InvokeEl $mi 'staged delete moved program'); Start-Sleep -Milliseconds 700
@@ -720,48 +939,32 @@ try {
   [void](OpenContextEl $btns[1]); Start-Sleep -Milliseconds 800
   $mi = MenuItemByName 'מחיקה'; [void](InvokeEl $mi 'staged delete other program'); Start-Sleep -Milliseconds 700
   Assert 'second delete leaves the folder row only' (@(StagedNames).Count -eq 1 -and @(StagedNames)[0] -eq 'my capture folder') ((StagedNames) -join ' | ')
-  $c = ClickBtn 'Staged item actions' 900; Assert 'staged menu reopened for open-with' ($c -eq 'ok') $c
-  $mi = MenuItemByName 'פתח באמצעות'; [void](InvokeEl $mi 'staged open-with entry'); Start-Sleep -Milliseconds 800
-  $prog = NamedEdit 'Program path'; Assert 'open-with popup opened on a staged row' ($null -ne $prog) ''
-  SetText $prog 'C:\Windows\notepad.exe'
-  $cb = AnyByName 'Set as default'; [void](ToggleEl $cb 'set-as-default checkbox'); Start-Sleep -Milliseconds 300
-  $npBefore = @(Get-Process notepad -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-  $sourceTicksBeforeOpen = @((Checks) | Where-Object { $_.Current.Name -like 'Select *' } | ForEach-Object { "$($_.Current.Name)=$(IsOn $_)" }) -join '|'
-  $c = ClickBtn 'Open with chosen program' 900; Assert 'staged open-with go clicked' ($c -eq 'ok') $c
-  if (Btn 'Confirm duplicate choices') {
-    # Only opening-decision choices, never source capture checkboxes behind the modal.
-    $duplicateList = AnyByName 'Confirmed duplicate list'
-    Assert 'staged duplicate decision list found' ($null -ne $duplicateList) ''
-    if ($duplicateList) {
-      $reopenChecks = @($duplicateList.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::CheckBox))))
-      Assert 'staged duplicate decision has reopen choices' ($reopenChecks.Count -gt 0) ''
-      foreach ($check in $reopenChecks) { [void](EnsureToggle $check 'explicit staged duplicate reopen choice' $true) }
-    }
-    $c = ClickBtn 'Confirm duplicate choices' 900; Assert 'staged duplicate choices accepted' ($c -eq 'ok') $c
-  }
-  $sourceTicksAfterOpen = @((Checks) | Where-Object { $_.Current.Name -like 'Select *' } | ForEach-Object { "$($_.Current.Name)=$(IsOn $_)" }) -join '|'
-  Assert 'staged reopen choices never change source capture tick state' ($sourceTicksAfterOpen -eq $sourceTicksBeforeOpen) ("before=$sourceTicksBeforeOpen after=$sourceTicksAfterOpen")
-  Assert 'staged open-with sent the request' (WaitText 'בקשות פתיחה' 15) ((Texts) -join ' | ')
+  # The folder row may still own an open editor (rename step). A right-click on its name box would open the native text menu, so close it with its own toggle first.
+  $openRec = @(StagedRowRecords | Where-Object { $_.Edit.Current.Name -eq 'Toggle added capfolder' })
+  if ($openRec.Count -eq 1 -and @($openRec[0].Row.FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Added item name')))).Count -ge 1) { [void](InvokeEl $openRec[0].Edit 'close folder editor before menu'); Start-Sleep -Milliseconds 500 }
+  $c = ClickBtn 'Staged item actions' 900; Assert 'staged folder menu opened' ($c -eq 'ok') $c
+  $mi = MenuItemByName 'פתח באמצעות'
+  Assert 'folder open-with remains visible and disabled' ($null -ne $mi -and -not $mi.Current.IsEnabled) ''
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+  # Folder defaults cannot be edited. Selectable site/file defaults are covered independently.
   OpenStagedEditor 'capfolder'
-  Assert 'the chosen default is staged on the row, NOT in the store' ((ValOf (NamedEdit 'Added item open with')) -like '*notepad.exe' -and -not (StoreJson).Contains('notepad.exe')) ("field=$(ValOf (NamedEdit 'Added item open with'))")
-  $npNew = @(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $npBefore -notcontains $_.Id })
-  Assert 'staged open-with really started a new notepad process' ($npNew.Count -gt 0) ("before=$($npBefore.Count) now=$((@(Get-Process notepad -ErrorAction SilentlyContinue)).Count)")
-  $npNew | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1
-  Assert 'the source capture list is unchanged by all staged actions' ((Checks).Count -eq $rowCount -and $null -ne (CheckByLike '*capfolder*')) ("rows=$((Checks).Count) before=$rowCount")
+  $folderOpener = NamedCombo 'Added item open with'
+  Assert 'folder inline open-with dropdown is disabled' ($null -ne $folderOpener -and -not $folderOpener.Current.IsEnabled) ''
+  Assert 'the source capture list is unchanged by all staged actions' ((ScanRowCountDeep) -eq $rowCount -and $null -ne (CheckByLike '*capfolder*')) ("rows=$(ScanRowCountDeep) before=$rowCount")
   # restore the tick state the duplicate flow below expects: only the saved folder ticked
   $npRow2 = CheckByLike '*Notepad*'; [void](ToggleEl $npRow2 'notepad row untick'); Start-Sleep -Milliseconds 300
   $termRow2 = CheckByLike '*Terminal*'; [void](ToggleEl $termRow2 'terminal row untick'); Start-Sleep -Milliseconds 300
   $folderRow = CheckByLike '*capfolder*'; [void](ToggleEl $folderRow 'folder row retick'); Start-Sleep -Milliseconds 400
-  Assert 'tick state restored for the duplicate flow: only the saved folder ticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 1) ((CheckNames) -join ' | ')
+  Assert 'tick state restored for the duplicate flow: only the saved folder ticked' ((TickedScanCount) -eq 1) ((CheckNames) -join ' | ')
 
   $c = ClickBtn 'Capture save' 1200; Assert 'save clicked' ($c -eq 'ok') $c
   # Require the exact saved instance in Cap B, not unrelated strings anywhere in the store.
   # Assert and detail use the SAME accepted (or last failed) observation, with no second read.
   $savedObservation = Wait-CaptureTextObservation -Read { StoreJson } -Accept {
     param($json)
-    Test-CaptureSavedInstance $json 'Cap B' $capdir 'my capture folder' 'added from capture' 'C:\Windows\notepad.exe'
+    Test-CaptureSavedInstance $json 'Cap B' $capdir 'my capture folder' 'added from capture' ''
   }
-  Assert 'after Save the instance name, description and staged open-with default are persisted' $savedObservation.Matched ("attempts=$($savedObservation.Attempts) elapsedMs=$($savedObservation.ElapsedMilliseconds) readError=$($savedObservation.ReadErrorType) snapshot=$($savedObservation.Value)")
+  Assert 'after Save exact folder name and description persist without an opener' $savedObservation.Matched ("attempts=$($savedObservation.Attempts) elapsedMs=$($savedObservation.ElapsedMilliseconds) readError=$($savedObservation.ReadErrorType) snapshot=$($savedObservation.Value)")
   Assert 'after Save the capture list stays open' ((Checks).Count -gt 0 -and $null -ne (Btn 'Capture save')) ''
   Assert 'staged area is empty again after Save' (@(StagedNames).Count -eq 0) ''
   Shot 'side-by-side-after-save'
@@ -774,37 +977,37 @@ try {
   Assert 'drag stages a normal row without opening editing' ((@(StagedNames) -join '|') -eq 'example.com' -and $null -eq (NamedEdit 'Added item name')) ''
   OpenStagedEditor 'example.com'
   Assert 'explicit editor retains the dragged default name' ((ValOf (NamedEdit 'Added item name')) -eq 'example.com') (ValOf (NamedEdit 'Added item name'))
-  Assert 'staged site prefills the source browser it was captured in (Edge) as its open-with default' ((ValOf (NamedEdit 'Added item open with')) -like '*msedge.exe') (ValOf (NamedEdit 'Added item open with'))
+  Assert 'staged site prefills the source browser it was captured in (Edge) as its open-with default' ((ComboValue (NamedCombo 'Added item open with')) -like '*Edge*') (ValOf (NamedEdit 'Added item open with'))
   Assert 'the prefilled browser is staged on screen only: store unchanged' ((StoreJson) -eq $storeBeforeDrag) ''
   Assert 'drag stages on screen only: store unchanged' ((StoreJson) -eq $storeBeforeDrag) ''
   $exRow = CheckByLike '*example.com*'; Assert 'drag does not tick or remove the source row' ($null -ne $exRow -and -not (IsOn $exRow)) ''
   Shot 'side-by-side-drag-staged'
   $c = ClickBtn 'Remove added example.com' 800; Assert 'staged drag row removed' ($c -eq 'ok' -and @(StagedNames).Count -eq 0) $c
   DragRowToStage '*capfolder*' 'saved folder row'
-  Assert 'dragging an existing item shows the per-drag duplicate warning' (WaitText 'already in this workspace' 5) ((Texts) -join ' | ')
+  Assert 'dragging an existing item shows the per-drag duplicate warning' (WaitText 'כבר קיים בסביבה' 5) ((Texts) -join ' | ')
   Shot 'drag-duplicate-warning'
   $c = ClickBtn 'Capture duplicate cancel' 800; Assert 'cancel keeps the duplicate out' ($c -eq 'ok' -and @(StagedNames).Count -eq 0) $c
   DragRowToStage '*capfolder*' 'saved folder row again'
-  Assert 'the per-drag warning fires for every drag, not once' (WaitText 'already in this workspace' 5) ((Texts) -join ' | ')
+  Assert 'the per-drag warning fires for every drag, not once' (WaitText 'כבר קיים בסביבה' 5) ((Texts) -join ' | ')
   $c = ClickBtn 'Capture duplicate add anyway' 900; Assert 'add anyway stages the duplicate as a normal second instance' ($c -eq 'ok' -and (@(StagedNames) -join '|') -eq 'capfolder' -and $null -eq (NamedEdit 'Added item name')) $c
   Assert 'the drag-confirmed duplicate is still unsaved' (([regex]::Matches((StoreJson), 'my capture folder')).Count -eq 1) (StoreJson)
   $c = ClickBtn 'Remove added capfolder' 800; Assert 'drag cleanup: nothing staged for the grouped flow below' ($c -eq 'ok' -and @(StagedNames).Count -eq 0) $c
 
   # 3. duplicates: add the ticked folder again -> one grouped dialog
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'add selected again' ($c -eq 'ok') $c
-  Assert 'grouped duplicate dialog shown' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-  Assert 'dialog lists the duplicate with its own checkbox' ($null -ne (CheckByLike 'Add again: capfolder*')) ((CheckNames) -join ' | ')
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'add selected again' ($c -eq 'ok') $c
+  Assert 'grouped duplicate dialog shown' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+  Assert 'dialog lists the duplicate with its own checkbox' ($null -ne (CheckByLike 'הוסף שוב: capfolder*')) ((CheckNames) -join ' | ')
   Shot 'duplicate-dialog'
   $c = ClickBtn 'Capture duplicates skip' 900; Assert 'skip duplicates' ($c -eq 'ok') $c
   Assert 'nothing staged after skipping' (@(StagedNames).Count -eq 0) ''
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'add selected a third time' ($c -eq 'ok') $c
-  $dup = CheckByLike 'Add again: capfolder*'; [void](ToggleEl $dup 'dup checkbox'); Start-Sleep -Milliseconds 300
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'add selected a third time' ($c -eq 'ok') $c
+  $dup = CheckByLike 'הוסף שוב: capfolder*'; [void](ToggleEl $dup 'dup checkbox'); Start-Sleep -Milliseconds 300
   $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add ticked duplicate' ($c -eq 'ok') $c
   Assert 'the ticked duplicate is staged as a normal second instance' ((@(StagedNames) -join '|') -eq 'capfolder' -and $null -eq (NamedEdit 'Added item name')) ''
 
   # 4. back with unsaved staging -> guard; exit without saving keeps the snapshot; earlier save stays
   $c = ClickBtn 'Capture back' 1000; Assert 'back clicked' ($c -eq 'ok') $c
-  Assert 'unsaved-changes dialog on back' (WaitText 'Unsaved changes' 5) ((Texts) -join ' | ')
+  Assert 'unsaved-changes dialog on back' (WaitText 'יש שינויים שלא נשמרו' 5) ((Texts) -join ' | ')
   Shot 'back-unsaved-dialog'
   $c = ClickBtn 'צא בלי לשמור' 1000; Assert 'exit without saving' ($c -eq 'ok') $c
   Assert 'back at the workspace search with the capture list still there' ($null -ne (NamedEdit 'Capture workspace search') -and (Checks).Count -gt 0) ''
@@ -814,13 +1017,13 @@ try {
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for save-and-exit' ($c -eq 'ok') $c
-  foreach ($cbx in @(Checks | Where-Object { IsOn $_ })) { [void](ToggleEl $cbx 'untick all before save-and-exit'); Start-Sleep -Milliseconds 200 }
-  Assert 'nothing ticked before save-and-exit (tick state does not leak between sections)' (@(Checks | Where-Object { IsOn $_ }).Count -eq 0) ((CheckNames) -join ' | ')
+  while ($cbx = FirstTickedScanRow) { [void](ToggleEl $cbx 'untick all before save-and-exit'); Start-Sleep -Milliseconds 200 }
+  Assert 'nothing ticked before save-and-exit (tick state does not leak between sections)' ((TickedScanCount) -eq 0) ((CheckNames) -join ' | ')
   $npTick = CheckByLike '*Notepad*'; [void](ToggleEl $npTick 'notepad tick for save-and-exit'); Start-Sleep -Milliseconds 400
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'notepad staged for save-and-exit' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
-  Assert 'no duplicate dialog for the single non-duplicate stage' ($null -eq (CheckByLike 'Add again: *')) ((CheckNames) -join ' | ')
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'notepad staged for save-and-exit' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
+  Assert 'no duplicate dialog for the single non-duplicate stage' ($null -eq (CheckByLike 'הוסף שוב: *')) ((CheckNames) -join ' | ')
   $c = ClickBtn 'Capture back' 1000; Assert 'back with an unsaved staged row' ($c -eq 'ok') $c
-  Assert 'unsaved dialog offers the save-and-exit path' ((WaitText 'Unsaved changes' 5) -and $null -ne (Btn 'שמור וצא')) ((Texts) -join ' | ')
+  Assert 'unsaved dialog offers the save-and-exit path' ((WaitText 'יש שינויים שלא נשמרו' 5) -and $null -ne (Btn 'שמור וצא')) ((Texts) -join ' | ')
   $c = ClickBtn 'שמור וצא' 1500; Assert 'save-and-exit clicked' ($c -eq 'ok') $c
   Assert 'save-and-exit returns to the workspace search' ($null -ne (NamedEdit 'Capture workspace search')) ((Texts) -join ' | ')
   $o = StoreObj
@@ -833,24 +1036,24 @@ try {
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for add-all' ($c -eq 'ok') $c
-  foreach ($cbx in @(Checks | Where-Object { IsOn $_ })) { [void](ToggleEl $cbx 'untick before add-all'); Start-Sleep -Milliseconds 200 }
-  Assert 'nothing ticked before add-all' (@(Checks | Where-Object { IsOn $_ }).Count -eq 0) ((CheckNames) -join ' | ')
+  while ($cbx = FirstTickedScanRow) { [void](ToggleEl $cbx 'untick before add-all'); Start-Sleep -Milliseconds 200 }
+  Assert 'nothing ticked before add-all' ((TickedScanCount) -eq 0) ((CheckNames) -join ' | ')
   $storeBeforeAll = StoreJson
-  $c = ClickBtn 'הוסף הכל' 1500; Assert 'add-all clicked' ($c -eq 'ok') $c
+  $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all clicked' ($c -eq 'ok') $c
   $stagedAll = @(StagedNames)
   Assert 'add-all staged the non-duplicate terminal at once' ($stagedAll -contains 'Windows Terminal Host') ($stagedAll -join ' | ')
   Assert 'duplicates not staged before the dialog choice' (($stagedAll -notcontains 'capfolder') -and ($stagedAll -notcontains 'Notepad')) ($stagedAll -join ' | ')
-  Assert 'ONE grouped dialog for BOTH duplicates' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-  Assert 'dialog lists each duplicate with its own checkbox' (($null -ne (CheckByLike 'Add again: capfolder*')) -and ($null -ne (CheckByLike 'Add again: Notepad*'))) ((CheckNames) -join ' | ')
-  Assert 'dialog does NOT list the non-duplicates' ($null -eq (CheckByLike 'Add again: *Terminal*')) ((CheckNames) -join ' | ')
+  Assert 'ONE grouped dialog for BOTH duplicates' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+  Assert 'dialog lists each duplicate with its own checkbox' (($null -ne (CheckByLike 'הוסף שוב: capfolder*')) -and ($null -ne (CheckByLike 'הוסף שוב: Notepad*'))) ((CheckNames) -join ' | ')
+  Assert 'dialog does NOT list the non-duplicates' ($null -eq (CheckByLike 'הוסף שוב: *Terminal*')) ((CheckNames) -join ' | ')
   Assert 'add-all changed nothing in the store' ((StoreJson) -eq $storeBeforeAll) ''
   Shot 'add-all-grouped-dialog'
   $c = ClickBtn 'Capture duplicates skip' 900; Assert 'skip both duplicates' ($c -eq 'ok') $c
   Assert 'non-duplicates stay staged after skipping' (@(StagedNames) -contains 'Windows Terminal Host') ((StagedNames) -join ' | ')
   foreach ($sn in @(StagedNames)) { $c = ClickBtn "Remove added $sn" 800; Assert "remove staged $sn before the selective pass" ($c -eq 'ok') $c }
-  $c = ClickBtn 'הוסף הכל' 1500; Assert 'add-all again for the selective pass' ($c -eq 'ok') $c
-  Assert 'grouped dialog again for the selective pass' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-  $dupF = CheckByLike 'Add again: capfolder*'; [void](ToggleEl $dupF 'tick only the folder duplicate'); Start-Sleep -Milliseconds 300
+  $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all again for the selective pass' ($c -eq 'ok') $c
+  Assert 'grouped dialog again for the selective pass' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+  $dupF = CheckByLike 'הוסף שוב: capfolder*'; [void](ToggleEl $dupF 'tick only the folder duplicate'); Start-Sleep -Milliseconds 300
   $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add only the ticked duplicate' ($c -eq 'ok') $c
   $stagedNow = @(StagedRowRecords)
   $foldersNow = @($stagedNow | Where-Object { $_.Address -like '*capfolder*' })
@@ -874,9 +1077,9 @@ try {
   SetText (NamedEdit 'Capture workspace search') 'Cap A'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap A' 1000; Assert 'picked Cap A' ($c -eq 'ok') $c
-  $namesBeforeSwitch = @(CheckNames)
+  $namesBeforeSwitch = @(ScanRowsDeep)
   DragRowToStage '*capfolder*' 'folder row into Cap A'
-  Assert 'no false duplicate warning when the address exists only in another workspace' (-not (WaitText 'already in this workspace' 2)) ((Texts) -join ' | ')
+  Assert 'no false duplicate warning when the address exists only in another workspace' (-not (WaitText 'כבר קיים בסביבה' 2)) ((Texts) -join ' | ')
   Shot '4c-after-drag-cap-a'
   Assert 'the dragged folder staged in Cap A with the capture default name' ((@(StagedNames) -join '|') -eq 'capfolder') ((StagedNames) -join ' | ')
   $c = ClickBtn 'Capture save' 1200; Assert 'saved into Cap A' ($c -eq 'ok') $c
@@ -887,7 +1090,7 @@ try {
   Assert 'both workspaces now hold the captured folder as separate instances' ((@($wsA.items | Where-Object { $_.itemId -eq $capItemId })).Count -eq 1 -and (@($wsB.items | Where-Object { $_.itemId -eq $capItemId })).Count -eq 2) (StoreJson)
   $storeBeforeDiscard = StoreJson
   $npTick2 = CheckByLike '*Notepad*'; [void](ToggleEl $npTick2 'notepad tick for the discard test'); Start-Sleep -Milliseconds 400
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 'notepad staged in Cap A for the discard test' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
+  $c = ClickBtn 'Add selected capture items' 900; Assert 'notepad staged in Cap A for the discard test' ($c -eq 'ok' -and (@(StagedNames) -contains 'Notepad')) $c
   $c = ClickBtn 'Capture back' 1000; Assert 'back with the staged notepad' ($c -eq 'ok') $c
   $c = ClickBtn 'צא בלי לשמור' 1000; Assert 'exit without saving from Cap A' ($c -eq 'ok') $c
   Assert 'exit without saving changed nothing: every earlier save in both workspaces intact' ((StoreJson) -eq $storeBeforeDiscard) (StoreJson)
@@ -895,22 +1098,22 @@ try {
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B again' ($c -eq 'ok') $c
-  Assert 'the capture list is identical after switching workspaces' ((@(CheckNames) -join '|') -eq ($namesBeforeSwitch -join '|')) ((CheckNames) -join ' | ')
+  Assert 'the capture list is identical after switching workspaces' ((@(ScanRowsDeep) -join '|') -eq ($namesBeforeSwitch -join '|')) ((CheckNames) -join ' | ')
   $folderTick = CheckByLike '*capfolder*'; [void](ToggleEl $folderTick 'folder tick for re-add'); Start-Sleep -Milliseconds 400
-  $c = ClickBtn 'הוסף נבחרים' 900; Assert 're-add the folder to Cap B' ($c -eq 'ok') $c
-  Assert 'duplicate dialog for the re-add' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-  $dupR = CheckByLike 'Add again: capfolder*'; [void](ToggleEl $dupR 'tick the re-add duplicate'); Start-Sleep -Milliseconds 300
+  $c = ClickBtn 'Add selected capture items' 900; Assert 're-add the folder to Cap B' ($c -eq 'ok') $c
+  Assert 'duplicate dialog for the re-add' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+  $dupR = CheckByLike 'הוסף שוב: capfolder*'; [void](ToggleEl $dupR 'tick the re-add duplicate'); Start-Sleep -Milliseconds 300
   $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add the re-add duplicate' ($c -eq 'ok') $c
   Assert 'the re-added instance gets the capture default name, not a locally renamed one' ((@(StagedNames) -join '|') -eq 'capfolder') ((StagedNames) -join ' | ')
   $c = ClickBtn 'Remove added capfolder' 800; Assert 're-add cleanup' ($c -eq 'ok' -and @(StagedNames).Count -eq 0) $c
   $folderUntick = CheckByLike '*capfolder*'; if ($folderUntick -and (IsOn $folderUntick)) { [void](ToggleEl $folderUntick 'folder untick after re-add'); Start-Sleep -Milliseconds 300 }
   $c = ClickBtn 'Capture back' 1000
-  if (WaitText 'Unsaved changes' 2) { $c2 = ClickBtn 'צא בלי לשמור' 1000; Assert 'discard after the re-add cleanup' ($c2 -eq 'ok') $c2 }
+  if (WaitText 'יש שינויים שלא נשמרו' 2) { $c2 = ClickBtn 'צא בלי לשמור' 1000; Assert 'discard after the re-add cleanup' ($c2 -eq 'ok') $c2 }
   Assert 'back at the search for the reset flow' ($null -ne (NamedEdit 'Capture workspace search')) ((Texts) -join ' | ')
 
   # 5. X resets; a new scan reflects what is open at that moment (Notepad closed first)
   $c = ClickBtn 'Close capture' 900; Assert 'X clicked' ($c -eq 'ok') $c
-  Assert 'capture screen closed' (-not (WaitText 'Open now' 2)) ''
+  Assert 'capture screen closed' (-not (CaptureShown 2)) ''
   Assert 'capture list was cleared on close' ((Checks).Count -eq 0) ''
   Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2
   # back to three tabs so the details rescan re-proves background-tab detection
@@ -920,9 +1123,9 @@ try {
   Assert 'edge relaunched with three tabs for the details rescan' ($null -ne (Get-Process msedge -ErrorAction SilentlyContinue)) ''
   # entry from the workspace details screen
   $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details' ($c -eq 'ok') $c
-  Assert 'details screen shown' (WaitText 'Created:' 10) ''
+  Assert 'details screen shown' (DetailsShown 10) ''
   $c = ClickBtn 'Add from open items' 1500; Assert 'add-from-open clicked' ($c -eq 'ok') $c
-  Assert 'goes straight to side by side for the current workspace' ((WaitText 'Open now' 10) -and $null -ne (Btn 'Capture save')) ((Texts) -join ' | ')
+  Assert 'goes straight to side by side for the current workspace' ((CaptureShown 10) -and $null -ne (Btn 'Capture save')) ((Texts) -join ' | ')
   $script:sawScanning = $false; $swS = [Diagnostics.Stopwatch]::StartNew()
   while ($swS.Elapsed.TotalMilliseconds -lt 2000) { if (@(Texts) | Where-Object { $_ -like '*סורק*' }) { $script:sawScanning = $true; break }; Start-Sleep -Milliseconds 200 }
   Info 'scanning state observed (details entry)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
@@ -941,25 +1144,26 @@ try {
   # Staged set, save and below-viewport removal are verified against the store, not the rendered rows.
   $c = ClickBtn 'Back' 900; Assert 'back to overview for deep staging' ($c -eq 'ok') $c
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> existing (deep staging)' ($c -eq 'ok') $c
-  Assert 'capture screen shown (deep staging)' ((WaitText 'Open now' 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
+  Assert 'capture screen shown (deep staging)' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Assert 'deep staging scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for deep staging' ($c -eq 'ok') $c
   $storeBeforeDeep = StoreJson
-  $c = ClickBtn 'הוסף הכל' 1500; Assert 'add-all clicked (deep staging)' ($c -eq 'ok') $c
-  Assert 'deep staging: duplicate dialog lists only the folder' ((WaitText 'Already in this workspace' 5) -and $null -ne (CheckByLike 'Add again: capfolder*') -and $null -eq (CheckByLike 'Add again: *example*')) ((CheckNames) -join ' | ')
+  $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all clicked (deep staging)' ($c -eq 'ok') $c
+  Assert 'deep staging: duplicate dialog lists only the folder' ((WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) -and $null -ne (CheckByLike 'הוסף שוב: capfolder*') -and $null -eq (CheckByLike 'הוסף שוב: *example*')) ((CheckNames) -join ' | ')
   $c = ClickBtn 'Capture duplicates skip' 900; Assert 'skip the folder duplicate (deep staging)' ($c -eq 'ok') $c
   $deepStaged = @(StagedAddrsDeep)
-  $expectDeep = @('*WindowsTerminal.exe*', '*msedge.exe*', '*example.com*', '*example.org*', '*example.net*')
+  $expectDeep = @('*WindowsTerminal.exe*', '*example.com*', '*example.org*', '*example.net*')   # msedge.exe is excluded from every capture by the seeded global blacklist (approved 22.11)
   $missingDeep = @(); foreach ($e in $expectDeep) { if (@($deepStaged | Where-Object { $_ -like $e }).Count -eq 0) { $missingDeep += $e } }
-  Assert 'deep staging: exactly the 5 non-duplicate rows staged beyond the rendered viewport' (($deepStaged.Count -eq 5) -and $missingDeep.Count -eq 0) (($deepStaged -join ' | ') + ' || missing: ' + ($missingDeep -join ' | '))
+  Assert 'deep staging: exactly the 4 non-duplicate rows staged beyond the rendered viewport' (($deepStaged.Count -eq 4) -and $missingDeep.Count -eq 0) (($deepStaged -join ' | ') + ' || missing: ' + ($missingDeep -join ' | '))
+  Assert 'deep staging: msedge.exe excluded by the seeded global blacklist (approved 22.11)' (@($deepStaged | Where-Object { $_ -like '*msedge.exe*' }).Count -eq 0) ($deepStaged -join ' | ')
   Assert 'deep staging: nothing saved before the choice' ((StoreJson) -eq $storeBeforeDeep) ''
   Shot 'deep-staging-staged'
   $c = ClickBtn 'Capture save' 1500; Assert 'deep staging save clicked' ($c -eq 'ok') $c
-  Assert 'deep staging: app reports saving all 5 rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
+  Assert 'deep staging: app reports saving all 4 rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
   $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
-  Assert 'deep staging: store holds the previous 3 plus exactly the 5 new in Cap B' (@($wsB.items).Count -eq 8) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
+  Assert 'deep staging: store holds the previous 3 plus exactly the 4 new in Cap B' (@($wsB.items).Count -eq 7) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
   foreach ($ds in @($o.items.PSObject.Properties.Value | Where-Object { $_.target -like 'https://example.*' })) {
     $mem = @($wsB.items | Where-Object { $_.itemId -eq $ds.id })[0]
     Assert "deep staging: staged site $($ds.target) kept its source browser (Edge) through the existing-workspace save" ($null -ne $mem -and $mem.launch.browser -like '*msedge.exe') ("browser=$($mem.launch.browser)")
@@ -970,38 +1174,38 @@ try {
 
   # 5c. below-viewport removal: restage five duplicate rows, wheel to a row the panel does not render, remove it, save the rest
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> existing (deep removal)' ($c -eq 'ok') $c
-  Assert 'capture screen shown (deep removal)' ((WaitText 'Open now' 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
+  Assert 'capture screen shown (deep removal)' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Assert 'deep removal scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
   $c = ClickBtn 'Pick workspace Cap B' 1000; Assert 'picked Cap B for deep removal' ($c -eq 'ok') $c
-  $c = ClickBtn 'הוסף הכל' 1500; Assert 'add-all clicked (deep removal)' ($c -eq 'ok') $c
-  Assert 'deep removal: grouped dialog for every row now that all six are duplicates' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-  foreach ($cbx in @(Checks | Where-Object { $_.Current.Name -like 'Add again:*' -and $_.Current.Name -notlike '*capfolder*' })) { if (-not (IsOn $cbx)) { [void](ToggleEl $cbx ('tick ' + $cbx.Current.Name)); Start-Sleep -Milliseconds 200 } }
-  $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add the five ticked duplicates (deep removal)' ($c -eq 'ok') $c
+  $c = ClickBtn 'Add selected capture items' 1500; Assert 'add-all clicked (deep removal)' ($c -eq 'ok') $c
+  Assert 'deep removal: grouped dialog for every row now that all five are duplicates' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+  foreach ($cbx in @(UiaAll $CT::CheckBox | Where-Object { $_.Current.Name -like 'הוסף שוב:*' -and $_.Current.Name -notlike '*capfolder*' })) { if (-not (IsOn $cbx)) { [void](ToggleEl $cbx ('tick ' + $cbx.Current.Name)); Start-Sleep -Milliseconds 200 } }
+  $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add the four ticked duplicates (deep removal)' ($c -eq 'ok') $c
   $deep2 = @(StagedAddrsDeep)
-  Assert 'deep removal: five duplicate rows staged beyond the viewport' (($deep2.Count -eq 5) -and @($deep2 | Where-Object { $_ -like '*example.net*' }).Count -eq 1) ($deep2 -join ' | ')
+  Assert 'deep removal: four duplicate rows staged beyond the viewport' (($deep2.Count -eq 4) -and @($deep2 | Where-Object { $_ -like '*example.net*' }).Count -eq 1) ($deep2 -join ' | ')
   $removedNet = $false
   for ($i = 0; $i -lt 20 -and -not $removedNet; $i++) {
-    $rb = Btn 'Remove added example.net'
-    if ($rb) { try { $rb.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $removedNet = $true } catch { }; Start-Sleep -Milliseconds 600; break }
+    $row = @(StagedRowRecords | Where-Object { $_.Edit.Current.Name -eq 'Toggle added example.net' -and -not $_.Edit.Current.IsOffscreen })
+    if ($row.Count -eq 1) { $removedNet = (RemoveStagedRow 'example.net' 600) -eq 'ok'; break }
     ScrollStaged -360
   }
   Assert 'below-viewport staged row example.net realized and removed' $removedNet ''
   $deep3 = @(StagedAddrsDeep)
-  Assert 'deep removal: staged set is the four kept rows' (($deep3.Count -eq 4) -and @($deep3 | Where-Object { $_ -like '*example.net*' }).Count -eq 0) ($deep3 -join ' | ')
+  Assert 'deep removal: staged set is the three kept rows' (($deep3.Count -eq 3) -and @($deep3 | Where-Object { $_ -like '*example.net*' }).Count -eq 0) ($deep3 -join ' | ')
   $c = ClickBtn 'Capture save' 1500; Assert 'deep removal save clicked' ($c -eq 'ok') $c
-  Assert 'deep removal: app reports saving the 4 kept rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
+  Assert 'deep removal: app reports saving the 3 kept rows' ($null -ne (Btn 'Capture save') -and -not (Btn 'Capture save').Current.IsEnabled) ((Texts) -join ' | ')
   $o = StoreObj; $wsB = @($o.workspaces | Where-Object { $_.name -eq 'Cap B' })[0]
-  Assert 'deep removal: Cap B holds exactly 12 rows after the kept four saved' (@($wsB.items).Count -eq 12) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
+  Assert 'deep removal: Cap B holds exactly 10 rows after the kept three saved' (@($wsB.items).Count -eq 10) ((@($wsB.items | ForEach-Object { $_.name })) -join ' | ')
   Assert 'deep removal: example.net stayed saved exactly once (removal kept it out)' ((WsCountByTarget $wsB $o '*example.net*') -eq 1) "count=$(WsCountByTarget $wsB $o '*example.net*')"
-  foreach ($e in @('*WindowsTerminal.exe*', '*msedge.exe*', '*example.com*', '*example.org*')) { Assert "deep removal: $e now twice in Cap B" ((WsCountByTarget $wsB $o $e) -eq 2) "count=$(WsCountByTarget $wsB $o $e)" }
+  foreach ($e in @('*WindowsTerminal.exe*', '*example.com*', '*example.org*')) { Assert "deep removal: $e now twice in Cap B" ((WsCountByTarget $wsB $o $e) -eq 2) "count=$(WsCountByTarget $wsB $o $e)" }
   Assert 'deep removal: the folder stayed at its two instances' ((WsCountByTarget $wsB $o '*capfolder*') -eq 2) "count=$(WsCountByTarget $wsB $o '*capfolder*')"
   Assert 'deep removal: every instance effective name still non-empty (membership or catalog fallback)' (@(EffectiveNames $wsB $o | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -eq 0) ((EffectiveNames $wsB $o) -join ' | ')
   $c = ClickBtn 'Close capture' 900; Assert 'capture closed after deep removal' ($c -eq 'ok') $c
 
   # 6. instance independence across workspaces: renaming Cap A's instance never touches Cap B's
-  if (-not (WaitText 'Created:' 2)) { $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details (independence)' ($c -eq 'ok') $c; Assert 'Cap A details shown' (WaitText 'Created:' 10) '' }
+  if (-not (DetailsShown 2)) { $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details (independence)' ($c -eq 'ok') $c; Assert 'Cap A details shown' (DetailsShown 10) '' }
   $c = ClickBtn 'Edit item' 900; Assert 'edit Cap A folder instance' ($c -eq 'ok') $c
   SetText (NamedEdit 'Edit item name') 'folder in A'
   $c = ClickBtn 'Save item edit' 900; Assert 'Cap A instance rename saved' ($c -eq 'ok') $c
@@ -1287,9 +1491,9 @@ try {
         Assert 'CROSS-BROWSER: chrome window with all three fixture tabs at their expected hosts within 20s shared deadline (fixture-profile identity)' $true "$curl"
         Assert 'CROSS-BROWSER: original fixture tab restored and verified before product scan' $restoreVerifiedC "hwnd=$originalChromeHwnd"
         $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> new (chrome check)' ($c -eq 'ok') $c
-        Assert 'capture screen shown (chrome check)' (WaitText 'Open now' 10) ((Texts) -join ' | ')
+        Assert 'capture screen shown (chrome check)' (CaptureShown 10) ((Texts) -join ' | ')
         Assert 'chrome-check scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
-        $cnames = CheckNames
+        $cnames = ScanRowsDeep
         Info 'detected rows (chrome check)' ($cnames -join ' | ')
         Assert 'CROSS-BROWSER: Chrome window tab iana.org is listed with its browser label' ($null -ne (CheckByLike '*iana.org*(Chrome)*')) ($cnames -join ' | ')
         Assert 'CROSS-BROWSER: Chrome window tab rfc-editor.org is listed with its browser label' ($null -ne (CheckByLike '*rfc-editor.org*(Chrome)*')) ($cnames -join ' | ')
@@ -1300,13 +1504,13 @@ try {
         Assert 'TWO-CHOICE: example.com appears exactly twice, one row per browser' ($exChoices.Count -eq 2) ($cnames -join ' | ')
         Assert 'TWO-CHOICE: the two rows are labeled (Edge) and (Chrome)' (($exChoices -contains 'Select example.com (Edge)') -and ($exChoices -contains 'Select example.com (Chrome)')) ($exChoices -join ' | ')
         Shot 'chrome-check-scan'
-        foreach ($cbx in @(Checks | Where-Object { IsOn $_ })) { [void](ToggleEl $cbx 'untick all before the chrome retention create'); Start-Sleep -Milliseconds 150 }
+        for ($ut = 0; $ut -lt 20; $ut++) { $tr = FirstTickedScanRow; if ($null -eq $tr) { break }; [void](ToggleEl $tr 'untick all before the chrome retention create'); Start-Sleep -Milliseconds 200 }
         $chromeChoice = CheckByLike 'Select example.com (Chrome)'; Assert 'TWO-CHOICE: the (Chrome) example.com row is uniquely addressable' ($null -ne $chromeChoice) ($cnames -join ' | ')
         [void](ToggleEl $chromeChoice 'the user picks the Chrome choice'); Start-Sleep -Milliseconds 300
-        Assert 'chrome retention: exactly the (Chrome) example.com row ticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 1) ((CheckNames) -join ' | ')
+        Assert 'chrome retention: exactly the (Chrome) example.com row ticked' ((TickedScanCount) -eq 1) ((ScanRowsDeep) -join ' | ')
         SetText (NamedEdit 'Capture workspace name') 'chrome ws'
         $c = ClickBtn 'Create workspace from capture' 1200; Assert 'chrome retention create clicked' ($c -eq 'ok') $c
-        Assert 'chrome retention workspace opened in details' (WaitText 'Created:' 15) ((Texts) -join ' | ')
+        Assert 'chrome retention workspace opened in details' (DetailsShown 15) ((Texts) -join ' | ')
         $o = StoreObj; $wsChrome = @($o.workspaces | Where-Object { $_.name -eq 'chrome ws' })[0]
         $ianaId = ($o.items.PSObject.Properties.Value | Where-Object { $_.target -in @('https://example.com', 'https://example.com/') } | Select-Object -First 1).id
         $chromeMems = @($wsChrome.items | Where-Object { $_.itemId -eq $ianaId })
@@ -1324,17 +1528,17 @@ try {
         SetText (NamedEdit 'Capture workspace search') 'chrome ws'
         Start-Sleep -Milliseconds 600
         $c = ClickBtn 'Pick workspace chrome ws' 1000; Assert 'picked chrome ws for the dup two-browser pass' ($c -eq 'ok') $c
-        Assert 'dup pass: rows start unticked' (@(Checks | Where-Object { IsOn $_ }).Count -eq 0) ((CheckNames) -join ' | ')
+        Assert 'dup pass: rows start unticked' ((TickedScanCount) -eq 0) ((ScanRowsDeep) -join ' | ')
         $edgeRow = CheckByLike 'Select example.com (Edge)'; Assert 'DUP-2BROWSER: the (Edge) example.com row is listed' ($null -ne $edgeRow) ((CheckNames) -join ' | ')
         $chromeRow2 = CheckByLike 'Select example.com (Chrome)'; Assert 'DUP-2BROWSER: the (Chrome) example.com row is listed' ($null -ne $chromeRow2) ((CheckNames) -join ' | ')
         [void](ToggleEl $edgeRow 'tick the (Edge) row for the selective add'); Start-Sleep -Milliseconds 200
         [void](ToggleEl $chromeRow2 'tick the (Chrome) row for the selective add'); Start-Sleep -Milliseconds 300
-        $c = ClickBtn 'הוסף נבחרים' 1500; Assert 'selective add clicked (dup two-browser)' ($c -eq 'ok') $c
-        Assert 'ONE grouped dialog for the same-site two-browser duplicates' (WaitText 'Already in this workspace' 5) ((Texts) -join ' | ')
-        Assert 'DUP-2BROWSER: both duplicate choices carry their browser name' (($null -ne (CheckByLike 'Add again: example.com*(Edge)')) -and ($null -ne (CheckByLike 'Add again: example.com*(Chrome)'))) ((CheckNames) -join ' | ')
-        Assert 'DUP-2BROWSER: exactly two same-name duplicate choices, no third' (@(Checks | Where-Object { $_.Current.Name -like 'Add again: example.com*' }).Count -eq 2) ((CheckNames) -join ' | ')
+        $c = ClickBtn 'Add selected capture items' 1500; Assert 'selective add clicked (dup two-browser)' ($c -eq 'ok') $c
+        Assert 'ONE grouped dialog for the same-site two-browser duplicates' (WaitText 'הפריטים האלה כבר קיימים בסביבה' 5) ((Texts) -join ' | ')
+        Assert 'DUP-2BROWSER: both duplicate choices carry their browser name' (($null -ne (CheckByLike 'הוסף שוב: example.com*(Edge)')) -and ($null -ne (CheckByLike 'הוסף שוב: example.com*(Chrome)'))) ((CheckNames) -join ' | ')
+        Assert 'DUP-2BROWSER: exactly two same-name duplicate choices, no third' (@(UiaAll $CT::CheckBox | Where-Object { $_.Current.Name -like 'הוסף שוב: example.com*' }).Count -eq 2) ((CheckNames) -join ' | ')
         Shot 'dup-two-browser-choices'
-        $chromeDup = CheckByLike 'Add again: example.com*(Chrome)'; [void](ToggleEl $chromeDup 'the user picks the Chrome duplicate'); Start-Sleep -Milliseconds 300
+        $chromeDup = CheckByLike 'הוסף שוב: example.com*(Chrome)'; [void](ToggleEl $chromeDup 'the user picks the Chrome duplicate'); Start-Sleep -Milliseconds 300
         $c = ClickBtn 'Capture duplicates add ticked' 900; Assert 'add only the ticked Chrome duplicate' ($c -eq 'ok') $c
         Assert 'DUP-2BROWSER: exactly the Chrome duplicate staged' ((@(StagedNames) -join '|') -eq 'example.com') ((StagedNames) -join ' | ')
         $c = ClickBtn 'Capture save' 1500; Assert 'save the Chrome duplicate (dup two-browser)' ($c -eq 'ok') $c
@@ -1347,7 +1551,7 @@ try {
         Assert 'DUP-2BROWSER: no non-example rows saved by the dup pass' (@($wsChrome.items).Count -eq 2) ((@($wsChrome.items | ForEach-Object { $_.name })) -join ' | ')
         $c = ClickBtn 'Capture back' 1000; Assert 'back to search after the dup save' ($c -eq 'ok') $c
         $c = ClickBtn 'Close capture' 900; Assert 'capture closed after the dup two-browser pass' ($c -eq 'ok') $c
-        if (WaitText 'Unsaved changes' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (dup two-browser)' ($c -eq 'ok') $c }
+        if (WaitText 'יש שינויים שלא נשמרו' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (dup two-browser)' ($c -eq 'ok') $c }
       }
       foreach ($pidF in @(ChromeFixturePids)) { Stop-Process -Id $pidF -Force -ErrorAction SilentlyContinue }
       Remove-Item $chromeProfile -Recurse -Force -ErrorAction SilentlyContinue
@@ -1363,13 +1567,13 @@ try {
       if ($heWin) { $heEdits = @($heWin.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Edit))) | ForEach-Object { $_.Current.Name + ' [' + $_.Current.ClassName + ']' }); Info 'edge-he edit controls (proves whether the UI localized)' ($heEdits -join ' | ') }
     } catch { Info 'edge-he UIA read' "$_" }
     $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> new (locale check)' ($c -eq 'ok') $c
-    Assert 'capture screen shown (locale check)' (WaitText 'Open now' 10) ((Texts) -join ' | ')
+    Assert 'capture screen shown (locale check)' (CaptureShown 10) ((Texts) -join ' | ')
     Assert 'locale-check scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
     $lnames = CheckNames
     Info 'detected rows (locale check)' ($lnames -join ' | ')
     Assert 'LOCALE: Hebrew-UI Edge tab example.com is listed' ($null -ne (CheckByLike '*example.com*')) ($lnames -join ' | ')
     $c = ClickBtn 'Close capture' 900; Assert 'capture closed after locale check' ($c -eq 'ok') $c
-    if (WaitText 'Unsaved changes' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (locale check)' ($c -eq 'ok') $c }
+    if (WaitText 'יש שינויים שלא נשמרו' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (locale check)' ($c -eq 'ok') $c }
     Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   } else {
     Info 'LOCALE: edge-he could not start' 'skipped'
@@ -1397,7 +1601,7 @@ try {
     Assert 'MULTI-WINDOW: distinct window runtime handles' ($hA -ne 0 -and $hB -ne 0 -and $hA -ne $hB) ("hA=$hA hB=$hB")
     Info 'MULTI-WINDOW: per-window fixture URLs' ("hA=$hA url='$urlA' | hB=$hB url='$urlB'")
     $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> new (multi-window)' ($c -eq 'ok') $c
-    Assert 'capture screen shown (multi-window)' (WaitText 'Open now' 10) ((Texts) -join ' | ')
+    Assert 'capture screen shown (multi-window)' (CaptureShown 10) ((Texts) -join ' | ')
     Assert 'multi-window scan finished' (WaitGone 'סורק' 40) ((Texts) -join ' | ')
     $mnames = CheckNames
     Info 'detected rows (multi-window)' ($mnames -join ' | ')
@@ -1405,7 +1609,7 @@ try {
     Assert 'MULTI-WINDOW: window-B tab iana.org is listed' ($null -ne (CheckByLike '*iana.org*')) ($mnames -join ' | ')
     Shot 'multi-window-scan'
     $c = ClickBtn 'Close capture' 900; Assert 'capture closed after multi-window' ($c -eq 'ok') $c
-    if (WaitText 'Unsaved changes' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (multi-window)' ($c -eq 'ok') $c }
+    if (WaitText 'יש שינויים שלא נשמרו' 2) { $c = ClickBtn 'צא בלי לשמור' 900; Assert 'discarded unsaved capture selections (multi-window)' ($c -eq 'ok') $c }
   }
   Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA

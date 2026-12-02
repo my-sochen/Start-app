@@ -1,0 +1,101 @@
+name: iterate-e2e
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+jobs:
+  evidence:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Read iteration settings (last line of ci-iterate.txt)
+      shell: pwsh
+      run: |
+        $line = (Get-Content ci-iterate.txt | Where-Object { $_.Trim() } | Select-Object -Last 1)
+        "settings: $line"
+        $stop = 'none'; $cap = 'no'
+        if ($line -match 'stop-before=(\S+)') { $stop = $Matches[1] }
+        if ($line -match 'capture=(\S+)') { $cap = $Matches[1] }
+        "E2E_STOP_BEFORE=$(if ($stop -eq 'none') { '' } else { $stop })" | Out-File -Append $env:GITHUB_ENV
+        "RUN_CAPTURE=$cap" | Out-File -Append $env:GITHUB_ENV
+        "ITERATION RUN (not a full pass): stop-before=$stop capture=$cap. Unit tests and the build are always full." | Out-File -Append $env:GITHUB_STEP_SUMMARY
+    - name: Parse-check E2E scripts (real PowerShell parser, before any UI run)
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force diag, out-images | Out-Null
+        $bad = $false
+        foreach ($f in '.github/e2e/cycle1-flow.ps1', '.github/e2e/capture-flow.ps1') {
+          $tokens = $null; $errs = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tokens, [ref]$errs)
+          if ($errs -and $errs.Count -gt 0) {
+            $bad = $true
+            "PARSE ERRORS in ${f}:" | Tee-Object -Append diag/errors.txt
+            $errs | ForEach-Object { "  line $($_.Extent.StartLineNumber): $($_.Message)" | Tee-Object -Append diag/errors.txt }
+          } else { "parse OK: $f" }
+        }
+        if ($bad) { exit 1 }
+    - name: Build normal App
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force diag, out-images | Out-Null
+        dotnet build src/StartApp.App/StartApp.App.csproj --configuration Release -p:DefineConstants=STARTAPP_CAPTURE_TRACE 2>&1 | Tee-Object diag/build-app.txt | Select-Object -Last 3
+    - name: All unit tests (Windows, whole solution)
+      shell: pwsh
+      run: |
+        dotnet test StartApp.slnx --configuration Release 2>&1 | Tee-Object diag/test-all.txt | Select-String 'Passed!|Failed!|error|Failed |Error Message|Stack Trace' | ForEach-Object { $_.Line }
+        if ($LASTEXITCODE -ne 0) { 'SOLUTION TESTS FAILED' | Out-File -Append diag/errors.txt }
+    - name: Cycle-1 flow UI run (create, details, add, duplicates, edit guard, empty dialog, open)
+      shell: pwsh
+      run: pwsh -NoProfile -File .github/e2e/cycle1-flow.ps1
+      continue-on-error: true
+    - name: Capture flow UI run (only when capture=yes)
+      if: env.RUN_CAPTURE == 'yes'
+      # (real scan of Notepad/Explorer windows, new + existing workspace, staging, duplicates, guards, rescan)
+      shell: pwsh
+      run: pwsh -NoProfile -File .github/e2e/capture-flow.ps1
+      continue-on-error: true
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: diagnostics-iterate-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+        path: diag/
+        if-no-files-found: warn
+    - name: Fail the job if anything failed
+      if: always()
+      shell: pwsh
+      run: |
+        if (-not (Test-Path diag/assertions.json)) { 'E2E step never produced assertions.json - it failed before completing; its step log has the cause' | Out-File -Append diag/errors.txt }
+        else {
+          $a = Get-Content diag/assertions.json | ConvertFrom-Json
+          if (-not $a) { 'assertions.json is empty - E2E ran no checks' | Out-File -Append diag/errors.txt }
+          else {
+            if (@($a | Where-Object { $_.PSObject.Properties['ok'] -and -not $_.ok }).Count -gt 0) { 'assertions.json contains FAIL asserts' | Out-File -Append diag/errors.txt }
+            $last = @($a)[-1]
+            if ($last.name -ne 'FLOW-COMPLETE' -or -not $last.ok) { 'E2E flow stopped before its end-of-flow completion marker - partial run treated as failure' | Out-File -Append diag/errors.txt }
+            elseif ($last.detail -ne '${{ github.sha }}') { "completion marker commit $($last.detail) does not match run commit ${{ github.sha }}" | Out-File -Append diag/errors.txt }
+          }
+        }
+        if ($env:RUN_CAPTURE -eq 'yes') {
+          if (-not (Test-Path diag/capture-assertions.json)) { 'Capture step never produced capture-assertions.json - it failed before completing; its step log has the cause' | Out-File -Append diag/errors.txt }
+          else {
+            $ca = Get-Content diag/capture-assertions.json | ConvertFrom-Json
+            if (-not $ca) { 'capture-assertions.json is empty - capture flow ran no checks' | Out-File -Append diag/errors.txt }
+            else {
+              if (@($ca | Where-Object { $_.PSObject.Properties['ok'] -and -not $_.ok }).Count -gt 0) { 'capture-assertions.json contains FAIL asserts' | Out-File -Append diag/errors.txt }
+              $clast = @($ca)[-1]
+              if ($clast.name -ne 'FLOW-COMPLETE' -or -not $clast.ok) { 'capture flow stopped before its completion marker - partial run treated as failure' | Out-File -Append diag/errors.txt }
+              elseif ($clast.detail -ne '${{ github.sha }}') { "capture completion marker commit $($clast.detail) does not match run commit ${{ github.sha }}" | Out-File -Append diag/errors.txt }
+            }
+          }
+        }
+        if (Test-Path diag/errors.txt) { Get-Content diag/errors.txt; exit 1 }
+'on':
+  push:
+    branches: [dev, test]
+    paths:
+    - ci-iterate.txt

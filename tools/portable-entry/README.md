@@ -5,7 +5,7 @@ Status: preparation only, not a released layout. No signing or security-policy c
 Extracted candidate:
 
 ```
-Start-app.exe
+CTW-Launcher.exe
 App/                 # whole original self-contained payload, unchanged
   StartApp.App.exe
   ... runtime, app DLLs, notices ...

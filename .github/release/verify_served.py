@@ -287,6 +287,49 @@ def identity_error(doc, what):
     return None
 
 
+BETA_TAG_RE = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$")
+INSTALLER_RE = re.compile(r"CTW-Launcher-Setup-([0-9]+\.[0-9]+\.[0-9]+.*)\.exe")
+
+
+def installer_pointer_error(doc):
+    """Typed check of an installer-v1 pointer document. Separate from the portable-v1
+    rules above; the two layouts are never interchangeable."""
+    if not isinstance(doc, dict) or doc.get("layout") != "installer-v1":
+        return "not an installer-v1 document"
+    if not (_is_int(doc.get("schema")) and doc["schema"] == 1) or doc.get("channel") != "beta":
+        return "installer-v1 schema/channel wrong"
+    tag = doc.get("tag")
+    m = BETA_TAG_RE.fullmatch(tag) if isinstance(tag, str) else None
+    if not m or doc.get("version") != m.group(1):
+        return "installer-v1 tag/version wrong"
+    if not (isinstance(doc.get("commit"), str) and SHA_RE.fullmatch(doc["commit"])):
+        return "installer-v1 commit wrong"
+    name = doc.get("asset")
+    im = INSTALLER_RE.fullmatch(name) if isinstance(name, str) else None
+    if not im or im.group(1) != doc["version"]:
+        return "installer-v1 asset is not the installer for this version"
+    if doc.get("url") != "https://github.com/" + REPO + "/releases/download/" + tag + "/" + name:
+        return "installer-v1 url is not the release asset URL"
+    if not (isinstance(doc.get("sha256"), str) and DIGEST_RE.fullmatch(doc["sha256"])):
+        return "installer-v1 sha256 wrong"
+    if not (_is_int(doc.get("size")) and 0 < doc["size"] <= SAFE_INT):
+        return "installer-v1 size wrong"
+    return None
+
+
+def installer_matches_served(doc, served_bytes):
+    """Offline half of the served check: the downloaded installer bytes must match the
+    pointer's sha256 and size. The caller supplies the bytes (fetched from doc['url'])."""
+    err = installer_pointer_error(doc)
+    if err:
+        return err
+    if len(served_bytes) != doc["size"]:
+        return "served installer size != pointer size"
+    if _sha256(served_bytes) != doc["sha256"]:
+        return "served installer sha256 != pointer sha256"
+    return None
+
+
 def pointer_schema_error(doc):
     if not isinstance(doc, dict):
         return "pointer is not a JSON object"

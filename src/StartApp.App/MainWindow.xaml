@@ -2,281 +2,355 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:StartApp.App"
-        Title="Start-app" Icon="Assets/start-app-ufo.ico" Height="560" Width="900" MinWidth="720" MinHeight="400">
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="CTW Launcher" WindowStyle="None" Icon="Assets/start-app-ufo.ico" FontFamily="./Assets/Fonts/#Noto Sans Hebrew, Arial" FontSize="15" Background="#F7F8FB" Height="560" Width="900" MinWidth="720" MinHeight="400">
+    <!-- Tabs and explicit caption controls share the title row. WindowChrome keeps dragging/resizing;
+         explicit SystemCommands-backed controls remain visible when desktop composition is unavailable. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="36" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="B2V"/>
         <local:ColorBrushConverter x:Key="ColorBrush"/>
         <local:CardBrushConverter x:Key="CardBrush"/>
         <local:FrameThicknessConverter x:Key="FrameThickness"/>
+        <local:NullToVisibilityConverter x:Key="NullToVisibility"/>
+        <local:CardSizeFontConverter x:Key="CardSizeFont"/>
+        <local:CardSizePaddingConverter x:Key="CardSizePadding"/>
+        <ContextMenu x:Key="WorkspaceActionsMenu" x:Shared="false">
+            <MenuItem Header="הצג" Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <MenuItem Header="שגר" Command="{Binding PlacementTarget.Tag.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <MenuItem Header="הוסף אייטם" Command="{Binding PlacementTarget.Tag.AddItemToCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <Separator/><MenuItem Header="עצב כרטיס" Command="{Binding PlacementTarget.Tag.DesignCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <MenuItem Header="ערוך קטגוריה" Command="{Binding PlacementTarget.Tag.EditCategoryPopupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <Separator/>
+            <MenuItem Command="{Binding PlacementTarget.Tag.ToggleDefaultForCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="Toggle default workspace" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus">
+                <MenuItem.Header>
+                    <MultiBinding Converter="{StaticResource DefaultMenuHeader}">
+                        <Binding Path="."/>
+                        <Binding Path="PlacementTarget.Tag" RelativeSource="{RelativeSource AncestorType=ContextMenu}"/>
+                    </MultiBinding>
+                </MenuItem.Header>
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="מחק סביבה" Command="{Binding PlacementTarget.Tag.DeleteWorkspaceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+        </ContextMenu>
+        <!-- תצוגה templates (approved 22.11): כרטיסים ברירת מחדל, רשימה, אייקונים (שם וצבע בלבד) -->
+        <DataTemplate x:Key="WorkspaceCardTemplate">
+                            <!-- White card, 5px workspace-color top bar and neutral hairline outline.
+                                 A chosen image remains the card surface, without the obsolete wrapping color frame. -->
+                            <Border MouseLeftButtonUp="Card_MouseLeftButtonUp" Cursor="Hand" ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions" FlowDirection="LeftToRight" Margin="8,0,8,16" CornerRadius="4" BorderBrush="#D6DCE5" BorderThickness="1" MinHeight="173">
+                                <Border.Background>
+                                    <MultiBinding Converter="{StaticResource CardSurface}">
+                                        <Binding Path="Color"/>
+                                        <Binding Path="ImagePath"/>
+                                    </MultiBinding>
+                                </Border.Background>
+
+                            <Border.ContextMenu><StaticResource ResourceKey="WorkspaceActionsMenu"/></Border.ContextMenu>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="5"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Border Grid.Row="0" Height="5" CornerRadius="3,3,0,0"
+                                        Background="{Binding Color, Converter={StaticResource TopBarBrush}}"/>
+                                <Button Grid.Row="1" Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="WorkspaceTitle"
+                                        Background="Transparent" BorderThickness="0"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Padding="16,15,16,0" AutomationProperties.Name="{Binding Name}">
+                                    <!-- סביבת ברירת מחדל badge (approved 22.11 handoff): 11px green dot #3F9D63 directly left of the
+                                         name (RTL: second child in the horizontal stack), only on the one default workspace's card. -->
+                                    <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#222833" TextAlignment="Right"
+                                                   FontSize="{Binding DataContext.CurrentCardSize, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource CardSizeFont}}"/>
+                                        <Ellipse Width="11" Height="11" Fill="#3F9D63" Margin="7,0,0,0" VerticalAlignment="Center"
+                                                 AutomationProperties.Name="Default workspace badge"
+                                                 ToolTip="סביבת ברירת מחדל · נפתחת אוטומטית עם הפעלת המחשב">
+                                            <Ellipse.Visibility>
+                                                <MultiBinding Converter="{StaticResource DefaultBadgeVisibility}">
+                                                    <Binding Path="."/>
+                                                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                                </MultiBinding>
+                                            </Ellipse.Visibility>
+                                        </Ellipse>
+                                    </StackPanel>
+                                </Button>
+                                <Border Grid.Row="2" Background="#F4F6F9" BorderBrush="#DBE0E8" BorderThickness="1" CornerRadius="3" Padding="8,3" Margin="16,7,16,0" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding EffectiveCategory}" Foreground="#4B5563" FontSize="11"/>
+                                </Border>
+                                <TextBlock Grid.Row="3" TextAlignment="Left" Foreground="#586473" FontSize="13" Margin="16,12,16,11" FlowDirection="RightToLeft" HorizontalAlignment="Right">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource StatsText}">
+                                            <Binding Path="."/>
+                                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <Border Grid.Row="4" BorderBrush="#EDF0F5" BorderThickness="0,1,0,0" Padding="16,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="שגר" Style="{StaticResource PrimaryActionButton}" Padding="20,5" MinHeight="32" VerticalAlignment="Center"
+                                            IsEnabled="{Binding Converter={StaticResource HasItemsToBool}}"
+                                            Command="{Binding DataContext.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Stretch">
+                                        <TextBlock Foreground="#626B79" FontSize="12" TextAlignment="Right" TextWrapping="Wrap">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource FooterLine1}">
+                                                    <Binding Path="."/>
+                                                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                        <Button Content="הצגת פרטים ←" Style="{StaticResource QuietTextButton}" HorizontalAlignment="Right" Margin="0,2,0,0"
+                                                Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="Show details"/>
+                                    </StackPanel>
+                                </Grid>
+                                </Border>
+                            </Grid>
+                            </Border>
+                        </DataTemplate>
+        <DataTemplate x:Key="WorkspaceListTemplate">
+            <!-- approved 22.11 list mock (pixel-exact): white row, 1px #D6DCE5 border, radius 5, 5px color stripe at
+                 the RIGHT edge (RTL start; the mock's explicit correction over the feat-33 left stripe), padding
+                 12,9,14,9, 10px row gap; the whole row (minus שגר) opens details, no visible details link. -->
+            <Border ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions"
+                    Margin="0,0,0,10" Background="White" BorderBrush="#D6DCE5" BorderThickness="1" CornerRadius="5">
+                <Border.ContextMenu><StaticResource ResourceKey="WorkspaceActionsMenu"/></Border.ContextMenu>
+                <Grid>
+                    <DockPanel Margin="12,9,14,9" LastChildFill="True">
+                        <Button DockPanel.Dock="Left" Content="שגר" Style="{StaticResource PrimaryActionButton}" MinHeight="32" Padding="20,5" VerticalAlignment="Center"
+                                IsEnabled="{Binding Converter={StaticResource HasItemsToBool}}"
+                                Command="{Binding DataContext.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="#626B79" FontSize="12" Margin="14,0,0,0">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource FooterLine1List}">
+                                    <Binding Path="."/>
+                                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                        <Button Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="WorkspaceTitle"
+                                Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Right" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" FlowDirection="RightToLeft">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Foreground="#222833" MinWidth="150" TextAlignment="Right"/>
+                                <Ellipse Width="11" Height="11" Fill="#3F9D63" Margin="0,0,8,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="Default workspace badge"
+                                         ToolTip="סביבת ברירת מחדל · נפתחת אוטומטית עם הפעלת המחשב">
+                                    <Ellipse.Visibility>
+                                        <MultiBinding Converter="{StaticResource DefaultBadgeVisibility}">
+                                            <Binding Path="."/>
+                                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                        </MultiBinding>
+                                    </Ellipse.Visibility>
+                                </Ellipse>
+                                <Border Background="#F3F4F6" CornerRadius="9" Padding="8,2" Margin="4,0,12,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding EffectiveCategory}" Foreground="#4B5563" FontSize="11"/>
+                                </Border>
+                                <TextBlock VerticalAlignment="Center" Foreground="#586473" FontSize="13" MinWidth="210" TextAlignment="Left" FlowDirection="RightToLeft" HorizontalAlignment="Right">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource StatsText}">
+                                            <Binding Path="."/>
+                                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
+                    <Border HorizontalAlignment="Right" Width="5" CornerRadius="0,4,4,0" IsHitTestVisible="False"
+                            Background="{Binding Color, Converter={StaticResource TopBarBrush}}"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="WorkspaceIconsTemplate">
+            <Border ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions" Margin="2" Padding="6,3" CornerRadius="3"
+                    BorderBrush="{Binding Color, Converter={StaticResource ColorBrush}}" BorderThickness="1" Background="{Binding Color, Converter={StaticResource ColorBrush}}">
+                <Border.ContextMenu><StaticResource ResourceKey="WorkspaceActionsMenu"/></Border.ContextMenu>
+                <Button Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="WorkspaceTitle"
+                        Background="Transparent" BorderThickness="0" Padding="2" AutomationProperties.Name="{Binding Name}">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                </Button>
+            </Border>
+        </DataTemplate>
+
         <local:ItemEditorVisibilityConverter x:Key="ItemEditorVisibility"/>
+        <!-- view-template panels (approved 22.11 mock set): cards = 3-column grid, list = vertical rows, icons = wrapping tiles -->
+        <ItemsPanelTemplate x:Key="CardGridPanel"><UniformGrid Columns="3" FlowDirection="RightToLeft" VerticalAlignment="Top"/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="ListRowsPanel"><StackPanel Orientation="Vertical"/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="IconTilesPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        <local:DetailsGroupConverter x:Key="DetailsGroup"/>
         <CollectionViewSource x:Key="ItemsView" Source="{Binding Items}">
             <CollectionViewSource.GroupDescriptions>
-                <PropertyGroupDescription PropertyName="Group"/>
+                <PropertyGroupDescription PropertyName="Group"><PropertyGroupDescription.CustomSort><local:DetailsGroupComparer/></PropertyGroupDescription.CustomSort></PropertyGroupDescription>
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
     </Window.Resources>
+    <Border BorderBrush="#BDC3CF" BorderThickness="1">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" Padding="8,4" BorderBrush="#DDDDDD" BorderThickness="0,0,0,1"
-                DataContext="{Binding Updates, RelativeSource={RelativeSource AncestorType=Window}}">
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" Content="הגדרות" Click="Settings_Click" Padding="8,2" Margin="8,0,0,0"
+        <!-- App identity and tabs at left; caption controls at right. -->
+        <Border Grid.Row="0" Background="#E9ECF2" BorderBrush="#E2E6EC" BorderThickness="0,0,0,1">
+            <Grid>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,14,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Content="−" FontFamily="Arial" FontSize="16" Foreground="#646E7D" Width="52" Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" Click="MinimizeWindow_Click" AutomationProperties.Name="Minimize window"/>
+                <Button x:Name="MaximizeWindowButton" Content="□" FontFamily="Arial" FontSize="16" Foreground="#646E7D" Width="52" Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" Click="ToggleMaximizeWindow_Click" AutomationProperties.Name="Maximize window"/>
+                <Button Content="×" FontFamily="Arial" FontSize="16" Foreground="#646E7D" Width="52" Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" Click="CloseWindow_Click" AutomationProperties.Name="Close window"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,0,170,0">
+                <Image Source="Assets/start-app-ufo.png" Width="25" Height="25" Margin="14,0,9,0" VerticalAlignment="Center"/>
+                <!-- Drawn logo A2 (outlined shapes, not a font): C, T, W, the dot and the small gradient L. Plain text name stays in the window title and the automation name. -->
+                <Viewbox Height="16" Stretch="Uniform" VerticalAlignment="Center" AutomationProperties.Name="CTW Launcher">
+                    <Canvas Width="304" Height="80">
+                        <Canvas.RenderTransform><TranslateTransform X="2" Y="0"/></Canvas.RenderTransform>
+                        <Path Fill="#142843" Data="F0 M128.56 16.72L129.40 16.58L129.94 16.41L130.46 16.20L131.19 15.78L131.65 15.44L132.07 15.07L132.62 14.43L132.93 13.96L133.20 13.46L133.41 12.94L133.58 12.40L133.69 11.84L133.74 11.28L133.74 10.72L133.69 10.16L133.58 9.60L133.41 9.06L133.07 8.29L132.78 7.81L132.44 7.35L132.07 6.93L131.65 6.56L130.96 6.07L130.46 5.80L129.94 5.59L129.40 5.42L128.84 5.31L128.00 5.25L79.72 5.26L78.88 5.36L78.06 5.59L77.29 5.93L76.81 6.22L76.35 6.56L75.74 7.14L75.22 7.81L74.80 8.54L74.59 9.06L74.42 9.60L74.31 10.16L74.25 11.00L74.28 11.56L74.36 12.12L74.50 12.67L74.69 13.20L74.93 13.71L75.22 14.19L75.56 14.65L75.93 15.07L76.35 15.44L76.81 15.78L77.29 16.07L78.06 16.41L78.88 16.64L79.44 16.72L80.00 16.75L98.25 16.75L98.26 69.28L98.36 70.12L98.59 70.94L98.80 71.46L99.22 72.19L99.74 72.86L100.35 73.44L100.81 73.78L101.54 74.20L102.06 74.41L102.60 74.58L103.16 74.69L104.00 74.75L104.84 74.69L105.40 74.58L106.20 74.31L106.71 74.07L107.19 73.78L107.86 73.26L108.26 72.86L108.78 72.19L109.07 71.71L109.31 71.20L109.58 70.40L109.69 69.84L109.75 69.00L109.75 16.75L128.00 16.75ZM159.67 71.15L160.03 71.90L160.51 72.59L160.88 73.01L161.50 73.57L162.21 74.03L162.71 74.27L163.50 74.55L164.32 74.71L165.16 74.75L165.99 74.66L166.54 74.54L167.33 74.26L168.07 73.86L168.52 73.54L168.95 73.18L169.51 72.56L169.84 72.11L170.24 71.37L184.00 40.95L197.76 71.37L198.02 71.87L198.32 72.34L198.85 72.98L199.26 73.37L199.70 73.71L200.17 74.01L200.67 74.26L201.46 74.54L202.01 74.66L202.56 74.73L203.12 74.75L203.68 74.71L204.23 74.62L205.03 74.38L205.55 74.16L206.27 73.73L206.71 73.39L207.12 73.01L207.49 72.59L207.97 71.90L208.33 71.15L208.52 70.62L225.59 12.34L225.73 11.51L225.74 10.66L225.68 10.10L225.49 9.28L225.17 8.49L224.90 8.00L224.59 7.53L224.03 6.90L223.61 6.52L222.91 6.04L222.15 5.67L221.62 5.48L220.79 5.30L220.23 5.25L219.66 5.26L218.83 5.37L218.28 5.51L217.49 5.83L217.00 6.10L216.31 6.59L215.90 6.97L215.52 7.39L215.19 7.85L214.78 8.59L214.48 9.38L201.85 52.50L189.24 24.63L188.98 24.13L188.51 23.44L188.14 23.01L187.74 22.63L187.06 22.13L186.32 21.74L185.52 21.46L184.70 21.29L184.14 21.25L183.30 21.29L182.48 21.46L181.94 21.63L181.18 21.99L180.71 22.29L180.06 22.82L179.49 23.44L179.02 24.13L178.76 24.63L166.15 52.50L153.52 9.38L153.22 8.59L152.81 7.85L152.48 7.39L152.10 6.97L151.69 6.59L151.24 6.25L150.51 5.83L149.72 5.51L149.17 5.37L148.34 5.26L147.77 5.25L147.21 5.30L146.38 5.48L145.85 5.67L145.09 6.04L144.39 6.52L143.97 6.90L143.41 7.53L143.10 8.00L142.83 8.49L142.51 9.28L142.32 10.10L142.26 10.66L142.27 11.51L142.41 12.34L159.48 70.62ZM63.77 13.80L62.46 12.57L61.12 11.43L59.61 10.28L58.16 9.27L56.64 8.33L55.10 7.47L53.52 6.69L51.78 5.93L50.13 5.31L48.43 4.76L46.59 4.27L44.87 3.90L43.13 3.61L41.35 3.40L39.59 3.28L37.69 3.25L35.93 3.31L34.15 3.45L32.26 3.70L30.53 4.02L28.81 4.42L27.09 4.91L25.29 5.52L23.65 6.17L22.05 6.89L20.45 7.71L18.81 8.66L17.33 9.62L15.87 10.66L14.49 11.75L13.16 12.91L11.80 14.23L10.57 15.54L9.43 16.88L8.28 18.39L7.27 19.84L6.33 21.36L5.47 22.90L4.63 24.60L3.93 26.22L3.31 27.87L2.76 29.57L2.27 31.41L1.90 33.13L1.61 34.87L1.40 36.65L1.28 38.41L1.25 40.31L1.31 42.10L1.45 43.85L1.70 45.74L2.02 47.47L2.42 49.19L2.91 50.91L3.52 52.71L4.17 54.35L4.89 55.95L5.71 57.55L6.59 59.08L7.62 60.67L8.66 62.13L9.75 63.51L11.01 64.94L12.23 66.20L13.54 67.43L14.88 68.57L16.28 69.64L17.73 70.65L19.22 71.59L20.88 72.52L22.46 73.30L24.10 74.02L25.87 74.69L27.55 75.23L29.28 75.70L31.00 76.08L32.74 76.37L34.62 76.59L36.38 76.71L38.15 76.75L39.91 76.70L41.69 76.56L43.44 76.34L45.31 76.01L47.03 75.62L48.73 75.15L50.41 74.59L52.08 73.95L53.69 73.23L55.38 72.38L56.94 71.49L58.43 70.55L59.87 69.53L61.26 68.45L62.70 67.21L63.98 66.00L64.53 65.36L64.99 64.64L65.33 63.87L65.56 63.05L65.66 62.21L65.64 61.37L65.56 60.81L65.34 60.00L65.12 59.47L64.71 58.74L64.19 58.07L63.58 57.48L62.89 56.99L62.13 56.61L61.33 56.35L60.50 56.20L59.65 56.18L58.81 56.28L58.26 56.41L57.73 56.60L56.97 56.98L56.28 57.47L54.40 59.20L53.63 59.83L52.75 60.49L51.84 61.12L50.91 61.70L49.95 62.24L48.97 62.74L47.46 63.41L45.91 63.98L44.32 64.45L42.60 64.83L41.51 65.00L40.53 65.12L39.54 65.20L38.44 65.25L36.46 65.20L35.36 65.11L34.38 64.99L32.43 64.63L31.36 64.36L30.41 64.08L29.36 63.73L28.44 63.37L26.64 62.55L25.09 61.70L23.61 60.75L22.28 59.76L20.94 58.62L19.68 57.38L18.59 56.15L17.51 54.75L16.53 53.29L15.65 51.76L14.89 50.17L14.24 48.53L13.73 46.96L13.32 45.36L13.01 43.62L12.82 41.87L12.75 40.11L12.80 38.35L12.98 36.60L13.28 34.86L13.67 33.25L14.20 31.57L14.84 29.93L15.55 28.44L16.41 26.90L17.32 25.52L18.38 24.11L19.53 22.78L20.78 21.53L22.02 20.45L23.43 19.38L24.90 18.41L26.44 17.55L27.33 17.12L28.34 16.67L29.26 16.31L30.30 15.95L31.36 15.64L32.32 15.40L33.40 15.17L34.38 15.01L35.47 14.88L36.46 14.80L38.44 14.75L39.54 14.80L40.53 14.88L41.62 15.01L42.60 15.17L44.32 15.55L45.91 16.02L47.46 16.59L48.97 17.26L49.95 17.76L50.91 18.30L51.84 18.88L52.75 19.51L53.55 20.10L54.40 20.80L56.28 22.53L56.97 23.02L57.73 23.40L58.54 23.66L59.09 23.77L59.65 23.82L60.50 23.80L61.33 23.65L62.13 23.39L62.89 23.01L63.58 22.52L64.19 21.93L64.71 21.26L65.12 20.53L65.43 19.74L65.61 18.91L65.67 18.07L65.61 17.22L65.42 16.40L65.23 15.87L64.85 15.11L64.36 14.42Z"/>
+                        <Path Fill="#1B3A9A" Data="M246.00 40.00L245.97 39.41L245.88 38.83L245.74 38.26L245.54 37.70L245.29 37.17L244.99 36.67L244.64 36.19L244.24 35.76L243.81 35.36L243.33 35.01L242.83 34.71L242.30 34.46L241.74 34.26L241.17 34.12L240.59 34.03L240.00 34.00L239.41 34.03L238.83 34.12L238.26 34.26L237.70 34.46L237.17 34.71L236.67 35.01L236.19 35.36L235.76 35.76L235.36 36.19L235.01 36.67L234.71 37.17L234.46 37.70L234.26 38.26L234.12 38.83L234.03 39.41L234.00 40.00L234.03 40.59L234.12 41.17L234.26 41.74L234.46 42.30L234.71 42.83L235.01 43.33L235.36 43.81L235.76 44.24L236.19 44.64L236.67 44.99L237.17 45.29L237.70 45.54L238.26 45.74L238.83 45.88L239.41 45.97L240.00 46.00L240.59 45.97L241.17 45.88L241.74 45.74L242.30 45.54L242.83 45.29L243.33 44.99L243.81 44.64L244.24 44.24L244.64 43.81L244.99 43.33L245.29 42.83L245.54 42.30L245.74 41.74L245.88 41.17L245.97 40.59Z"/>
+                        <Path Data="M254.00 68.00L254.08 68.78L254.30 69.53L254.67 70.22L255.17 70.83L255.78 71.33L256.47 71.70L257.22 71.92L258.00 72.00L282.39 71.98L282.97 71.88L283.71 71.62L284.22 71.33L284.83 70.83L285.21 70.38L285.62 69.71L285.83 69.16L285.96 68.59L286.00 67.80L285.88 67.03L285.62 66.29L285.21 65.62L284.83 65.17L284.22 64.67L283.53 64.30L282.78 64.08L282.00 64.00L262.00 64.00L261.98 37.61L261.88 37.03L261.62 36.29L261.21 35.62L260.83 35.17L260.22 34.67L259.71 34.38L259.16 34.17L258.59 34.04L257.80 34.00L257.03 34.12L256.29 34.38L255.62 34.79L255.04 35.31L254.57 35.94L254.23 36.65L254.04 37.41L254.00 38.00Z">
+                            <Path.Fill><LinearGradientBrush MappingMode="Absolute" StartPoint="249.55,41.17" EndPoint="275.29,73.76"><GradientStop Color="#163394" Offset="0"/><GradientStop Color="#6FB1FF" Offset="1"/></LinearGradientBrush></Path.Fill>
+                        </Path>
+                    </Canvas>
+                </Viewbox>
+                <Border Width="1" Height="18" Background="#C6CCD8" Margin="20,0,12,0" VerticalAlignment="Center"/>
+                <Button Content="בית" Command="{Binding GoHomeCommand}" Padding="12,0"
+                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="Home"/>
+                <Button x:Name="OptionsCaptionButton" Content="אופציות" Click="OptionsMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
+                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="Options menu"/>
+                <Button Content="תצוגה" Click="ViewMenu_Click" IsEnabled="{Binding ViewMenuAvailable}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
+                         PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="View menu">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource TitleBarTab}"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#9AA3B2"/></Trigger></Style.Triggers></Style></Button.Style>
+                </Button>
+                <Button Content="עזרה" Click="HelpMenu_Click" Padding="12,0"
+                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
+                        AutomationProperties.Name="Help menu">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="מדריך מקוון" Click="OnlineGuideMenuItem_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button Content="הגדרות" Command="{Binding OpenSettingsCommand}" Padding="12,0"
+                        Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Settings"/>
-                <Button DockPanel.Dock="Right" Content="פתח הורדה רשמית" Command="{Binding DownloadCommand}" Padding="8,2" Margin="8,0,0,0"
-                        Visibility="{Binding UpdateAvailable, Converter={StaticResource B2V}}" AutomationProperties.Name="Open official download"/>
-                <local:VersionDisplayText DisplayText="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" FlowDirection="RightToLeft"
-                           AutomationProperties.Name="Update status"/>
+            </StackPanel>
+            </Grid>
+        </Border>
+        <Border Grid.Row="3" Height="37" Padding="18,8" Background="#EEF1F6" BorderBrush="#DCE0E7" BorderThickness="0,1,0,0"
+                Visibility="{Binding InCreate, Converter={StaticResource NotB2V}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="11" Foreground="#566173" VerticalAlignment="Center" FlowDirection="RightToLeft">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="לחיצה ימנית לפעולות נוספות · Shift+F10 מקלדת"/><Style.Triggers>
+                        <DataTrigger Binding="{Binding InDetails}" Value="True"><Setter Property="Text" Value="המסך מציג טיוטת שינוי בשם הסביבה · שמור פרטים שומר את השינוי"/></DataTrigger>
+                        <DataTrigger Binding="{Binding InAllItems}" Value="True"><Setter Property="Text" Value="רשימת אייטמים כללית · לחיצה על שם משגרת · לחיצה ימנית לפעולות"/></DataTrigger>
+<DataTrigger Binding="{Binding CaptureOpen}" Value="True"><Setter Property="Text" Value="סגירת הלכידה מאפסת את רשימת הסריקה בלבד. שינויים שלא נשמרו דורשים החלטה."/></DataTrigger>
+                    </Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
+                <Button DockPanel.Dock="Left" Content="פתח הורדה רשמית" Command="{Binding Updates.DownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}" Padding="8,2"
+                        Visibility="{Binding Updates.UpdateAvailable, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource B2V}}" AutomationProperties.Name="Open official download"/>
+
             </DockPanel>
         </Border>
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- ============ OVERVIEW: workspace cards + create form ============ -->
-            <DockPanel Margin="8" Visibility="{Binding InOverview, Converter={StaticResource B2V}}">
-                <Button DockPanel.Dock="Top" Content="לכידה ▾" HorizontalAlignment="Left" Padding="12,3" Margin="0,0,0,6" AutomationProperties.Name="Capture"
-                        Click="CaptureMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <Button.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="סביבה חדשה" Command="{Binding PlacementTarget.Tag.CaptureNewCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                            <MenuItem Header="סביבה קיימת" Command="{Binding PlacementTarget.Tag.CaptureExistingCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                    <TextBlock Text="Create workspace" FontWeight="SemiBold"/>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Name" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Workspace name"/>
-                    </DockPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Description (optional)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox Text="{Binding NewWorkspaceDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Workspace description"/>
-                    </DockPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Category" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding NewWorkspaceCategory}" MinWidth="120" HorizontalAlignment="Left" AutomationProperties.Name="Workspace category"/>
-                        <TextBlock Text="(כללי is the default)" VerticalAlignment="Center" Foreground="Gray" FontSize="11" Margin="6,0,0,0"/>
-                    </DockPanel>
-                    <!-- optional card design at creation (spec Nov 12 morning: תיאור, תמונה וצבע יהיו לבחירה); same color rule as עצב כרטיס -->
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="Color (optional)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox Text="{Binding NewWorkspaceColor, UpdateSourceTrigger=PropertyChanged}" Width="90" ToolTip="#RRGGBB" AutomationProperties.Name="Create card color"/>
-                        <ItemsControl ItemsSource="{Binding DesignPalette}" Margin="8,0,0,0">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <DockPanel Margin="28,39,28,16" Visibility="{Binding InOverview, Converter={StaticResource B2V}}">
+                <!-- approved 22.11 home toolbar: capture + new-workspace buttons at the left, workspace search at the right -->
+                <Grid DockPanel.Dock="Top" Margin="4,0,4,16" Height="44">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button Width="44" Height="44" ClipToBounds="True" VerticalAlignment="Center" Padding="0" Style="{StaticResource CaptureToolbarButton}" Margin="0,0,10,0" AutomationProperties.Name="Capture"
+                                Click="CaptureMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <Viewbox Width="34" Height="34" IsHitTestVisible="False" FlowDirection="LeftToRight"><local:CaptureHoverIcon/></Viewbox>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="סביבה חדשה" Command="{Binding PlacementTarget.Tag.CaptureNewCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <MenuItem Header="סביבה קיימת" Command="{Binding PlacementTarget.Tag.CaptureExistingCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button Content="+" Width="40" Height="42" Style="{StaticResource HomeToolbarButton}" FontWeight="SemiBold" AutomationProperties.Name="New workspace button"
+                                ToolTip="סביבה חדשה" Click="NewWorkspaceFocus_Click"/>
+                    </StackPanel>
+                    <Border HorizontalAlignment="Right" Width="340" Background="White" BorderBrush="#C5CDDB" BorderThickness="1" CornerRadius="4" Padding="14,10">
+                        <Grid>
+                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#626B79" HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            <TextBlock Text="חיפוש סביבות עבודה" Foreground="#626B79" FontSize="13" IsHitTestVisible="False" Margin="0,0,20,0"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Visibility="{Binding Text, ElementName=WorkspaceSearchBox, Converter={StaticResource StringEmptyToVisibility}}"/>
+                            <TextBox x:Name="WorkspaceSearchBox" Text="{Binding FilterContainsText, UpdateSourceTrigger=PropertyChanged}"
+                                     BorderThickness="0" Background="Transparent" FontSize="13" FlowDirection="RightToLeft" Margin="0,0,20,0"
+                                     AutomationProperties.Name="Workspace search"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Border DockPanel.Dock="Top" Background="#EFF8F3" BorderBrush="#CADFD5" BorderThickness="1" CornerRadius="4" Padding="6,3" Margin="0,0,0,6"
+                        Visibility="{Binding HasActiveFilters, Converter={StaticResource B2V}}" AutomationProperties.Name="Filter bar">
+                    <Grid>
+                    <DockPanel Visibility="{Binding IsSingleContentFilter, Converter={StaticResource NotB2V}}">
+                        <TextBlock DockPanel.Dock="Right" Text="מסונן:" VerticalAlignment="Center" Foreground="#2B6250" Margin="4,0,6,0"/>
+                        <Button DockPanel.Dock="Left" Content="✕ ניקוי הכל" Background="Transparent" BorderThickness="0" Foreground="#2B6250" Padding="4,0"
+                                Command="{Binding ClearFiltersCommand}" AutomationProperties.Name="Clear all filters"/>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding FilteredCountText}" VerticalAlignment="Center" Foreground="#2B6250" Margin="8,0,0,0" AutomationProperties.Name="Filter count"/>
+                        <ItemsControl ItemsSource="{Binding FilterChips}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Button Width="22" Height="22" Margin="0,0,4,0" BorderBrush="Gray" BorderThickness="1"
-                                        Background="{Binding ., Converter={StaticResource ColorBrush}}"
-                                        Command="{Binding DataContext.ApplyCreatePaletteColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                        ToolTip="{Binding}" AutomationProperties.Name="{Binding}"/>
+                                <Border Background="White" BorderBrush="#B9D4C6" BorderThickness="1" CornerRadius="12" Padding="8,1" Margin="0,0,4,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="13" Height="13" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                 Fill="{Binding ColorHex, Converter={StaticResource ColorBrush}}"
+                                                 Visibility="{Binding ColorHex, Converter={StaticResource NullToVisibility}}"/>
+                                        <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center"/>
+                                        <Button Content="✕" FontSize="10" Background="Transparent" BorderThickness="0" Padding="4,0" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.RemoveFilterChipCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Key}"
+                                                AutomationProperties.Name="Remove filter"/>
+                                    </StackPanel>
+                                </Border>
                             </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Image (optional)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <Button DockPanel.Dock="Right" Content="הסר תמונה" Command="{Binding RemoveCreateImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Remove create image"/>
-                        <Button DockPanel.Dock="Right" Content="העלה תמונה" Command="{Binding PickCreateImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Upload create image"/>
-                        <TextBox Text="{Binding NewWorkspaceImagePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Create card image path" ToolTip="Full path of the uploaded image"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding CreateError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><Button Content="Create workspace" Command="{Binding CreateWorkspaceCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,2"/>
-                </StackPanel>
-                <ListBox ItemsSource="{Binding Workspaces}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <!-- card design: without an image the color is the background; with one it is the frame (thick top,
-                                 thin other sides, settled Nov 11; exact frame measurements are provisional). The readability
-                                 layer behind the text was explicitly left undecided, so there is none. -->
-                            <Border ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Workspace actions" Margin="0,2" Padding="4" CornerRadius="4"
-                                    BorderBrush="{Binding Color, Converter={StaticResource ColorBrush}}">
-                                <Border.BorderThickness>
-                                    <Binding Path="ImagePath" Converter="{StaticResource FrameThickness}"/>
-                                </Border.BorderThickness>
-                                <Border.Background>
-                                    <MultiBinding Converter="{StaticResource CardBrush}">
-                                        <Binding Path="Color"/>
-                                        <Binding Path="ImagePath"/>
-                                    </MultiBinding>
-                                </Border.Background>
-                            <Border.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="הצג" Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                            <MenuItem Header="שגר" Command="{Binding PlacementTarget.Tag.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                            <MenuItem Header="הוסף אייטם" Command="{Binding PlacementTarget.Tag.AddItemToCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                            <Separator/><MenuItem Header="עצב כרטיס" Command="{Binding PlacementTarget.Tag.DesignCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                            <MenuItem Header="ערוך קטגוריה" Command="{Binding PlacementTarget.Tag.EditCategoryPopupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                        </ContextMenu>
-                                    </Border.ContextMenu>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="שגר" Padding="8,2" Margin="4,0,0,0" Background="Transparent"
-                                        Command="{Binding DataContext.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                <Button Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="WorkspaceTitle"
-                                        Background="Transparent" BorderThickness="0"
-                                        HorizontalContentAlignment="Left" Padding="6,2" AutomationProperties.Name="{Binding Name}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding EffectiveCategory}" Foreground="Gray" FontSize="11"/>
-                                        <TextBlock Foreground="Gray" FontSize="11"><Run Text="Last opened: "/><Run Text="{Binding LastOpenedAt, ConverterCulture=en-US, StringFormat='{}{0:yyyy-MM-dd HH:mm}', TargetNullValue=never, FallbackValue=never}"/></TextBlock>
-                                    </StackPanel>
-                                </Button>
-                            </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
+                    <!-- single content filter (approved mock home-filter-program): "מסונן: סביבות שמכילות X · N מתוך M" + ✕ ניקוי סינון -->
+                    <DockPanel Visibility="{Binding IsSingleContentFilter, Converter={StaticResource B2V}}">
+                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#2B6250" Margin="4,0,6,0">
+                            <Run Text="מסונן: סביבות שמכילות "/><Run Text="{Binding SingleContentFilterName, Mode=OneWay}" FontWeight="Bold"/><Run Text=" · "/><Run Text="{Binding SingleFilterCountText, Mode=OneWay}"/>
+                        </TextBlock>
+                        <Button DockPanel.Dock="Left" Content="✕ ניקוי סינון" Background="Transparent" BorderThickness="0" Foreground="#2B6250" Padding="4,0"
+                                Command="{Binding ClearFiltersCommand}" AutomationProperties.Name="Clear all filters"/>
+                    </DockPanel>
+                    </Grid>
+                </Border>
+                <TextBlock DockPanel.Dock="Bottom" FlowDirection="RightToLeft" Text="{Binding Workspaces.Count, StringFormat={}{0} סביבות עבודה · תוצאות הפתיחה האחרונות זמינות בתפריט אופציות}" FontSize="12" Foreground="#626B79" HorizontalAlignment="Right" Margin="0,12,0,0"/>
+                <ListBox x:Name="WorkspaceList" ItemsSource="{Binding DisplayWorkspaces}" ItemTemplate="{StaticResource WorkspaceCardTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" AutomationProperties.Name="Workspace list">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/></ControlTemplate></Setter.Value></Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <!-- approved 22.11 mock: the card view is a 3-column grid (ViewMenu swaps this panel per template) -->
+                    <ListBox.ItemsPanel>
+                        <StaticResource ResourceKey="CardGridPanel"/>
+                    </ListBox.ItemsPanel>
                 </ListBox>
             </DockPanel>
 
-            <!-- ============ DETAILS: פרטי סביבה ============ -->
-            <DockPanel Margin="8" Visibility="{Binding InDetails, Converter={StaticResource B2V}}">
-                <DockPanel DockPanel.Dock="Top">
-                    <Button DockPanel.Dock="Left" Content="Back" Command="{Binding BackCommand}" Padding="8,2"/>
-                    <Button DockPanel.Dock="Right" Content="שגר" Command="{Binding OpenWorkspaceCommand}" Padding="8,2"/>
-                    <TextBlock Text="{Binding CreatedAtText, StringFormat='Created: {0}'}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="Gray" Margin="0,0,10,0"/>
-                </DockPanel>
-                <!-- A single details viewport keeps the form, list and expanded row actions reachable at 400px height. -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" AutomationProperties.Name="Workspace details viewport">
-                <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="Name" Width="80" VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Workspace name"/>
-                    </DockPanel>
-                    <TextBlock Text="{Binding DetailsError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Category" Width="80" VerticalAlignment="Center"/>
-                        <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding EditCategory}" MinWidth="140" HorizontalAlignment="Left" AutomationProperties.Name="Workspace category"/>
-                    </DockPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Description" Width="80" VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Workspace description"/>
-                    </DockPanel>
-                    <Button Content="Save" AutomationProperties.Name="Save workspace details" Command="{Binding SaveDetailsCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Padding="12,2"
-                            Visibility="{Binding DetailsDirty, Converter={StaticResource B2V}}"/>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0" Visibility="{Binding ShowEmptyItemsMessage, Converter={StaticResource B2V}}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="עדיין אין אייטמים בסביבה" VerticalAlignment="Center" FontStyle="Italic"/>
-                        <Button Content="הוסף אייטם" Command="{Binding FocusAddCommand}" Padding="10,2" Margin="8,0,0,0"/>
-                    </DockPanel>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                    <DockPanel>
-                        <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding ItemTypes}" SelectedItem="{Binding NewItemType}" Width="90" AutomationProperties.Name="Item type"/>
-                        <Button DockPanel.Dock="Right" Content="Add" Command="{Binding AddItemCommand}" Margin="4,0,0,0" Padding="12,2"/>
-                        <TextBox x:Name="TargetBox" Text="{Binding NewTarget, UpdateSourceTrigger=PropertyChanged}" MinWidth="120" Margin="4,0,0,0" AutomationProperties.Name="Item target"/>
-                    </DockPanel>
-                    <TextBlock Text="{Binding AddItemError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Name (optional)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox Text="{Binding NewItemName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Item name"/>
-                    </DockPanel>
-                    <DockPanel Margin="0,4,0,0">
-                        <TextBlock DockPanel.Dock="Left" Text="Description (optional)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Item description"/>
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding DuplicatePending, Converter={StaticResource B2V}}">
-                        <TextBlock Text="{Binding DuplicateMessage}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"/>
-                        <Button Content="Add anyway" Command="{Binding ConfirmDuplicateCommand}" Padding="8,2" Margin="8,0,0,0"/>
-                        <Button Content="Cancel" Command="{Binding CancelDuplicateCommand}" Padding="8,2" Margin="4,0,0,0"/>
-                    </StackPanel>
-                    <Button Content="בחר מסביבות קיימות" Command="{Binding OpenPickerCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Padding="10,2" AutomationProperties.Name="Pick from existing resources"/>
-                    <Button Content="הוסף ממה שפתוח" Command="{Binding AddFromOpenCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Padding="10,2" AutomationProperties.Name="Add from open items"/>
-                </StackPanel>
-                <ListView ItemsSource="{Binding Source={StaticResource ItemsView}}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" Margin="0,8,0,0">
-                    <ListView.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,6,0,2"/>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ListView.GroupStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Grid ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Item row">
-                                <Grid.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="מחיקה" Command="{Binding PlacementTarget.Tag.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                <MenuItem Header="העתק כתובת" Command="{Binding PlacementTarget.Tag.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                <MenuItem Header="עריכת כתובת" Command="{Binding PlacementTarget.Tag.EditAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                <MenuItem Header="פתח באמצעות" Command="{Binding PlacementTarget.Tag.OpenWithCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
-                                                    <MenuItem.Style><Style TargetType="MenuItem"><Style.Triggers>
-                                                        <!-- a program item IS the program; open-with does not apply to it -->
-                                                        <DataTrigger Binding="{Binding IsProgram}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                                    </Style.Triggers></Style></MenuItem.Style>
-                                                </MenuItem>
-                                                <Separator/><MenuItem Header="הזז למעלה" Command="{Binding PlacementTarget.Tag.MoveItemUpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                <MenuItem Header="הזז למטה" Command="{Binding PlacementTarget.Tag.MoveItemDownCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                <!-- settled display condition: shown only when another workspace exists; the share popup itself is still undefined (הפרטים טרם הוגדרו), so the entry stays disabled -->
-                                                <MenuItem Header="שיתוף לסביבה אחרת" IsEnabled="False" Visibility="Collapsed"/>
-                                                <!-- הוסף סקריפט למפתחים: shown only "אם רלוונטי" and that relevance is still undefined (הפרטים טרם הוגדרו), so it is deliberately not in the menu -->
-                                            </ContextMenu>
-                                        </Grid.ContextMenu>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="140"/>
-                                    <ColumnDefinition Width="60"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left" HorizontalAlignment="Left" Cursor="Hand"
-                                        ToolTip="Open this item" Padding="0" AutomationProperties.Name="{Binding Name}">
-                                    <StackPanel Orientation="Horizontal"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="112" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/></StackPanel>
-                                </Button>
-                                <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Target}" ToolTip="{Binding Target}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal">
-                                    <Button Content="ערוך" Click="EditItem_Click" AutomationProperties.Name="Edit item" Padding="8,2" Margin="12,0,0,0" ToolTip="עריכת האייטם, ללא פתיחה"
-                                            Command="{Binding DataContext.EditItemCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal">
-                                    <local:ProgramIconView Program="{Binding Program}"/>
-                                    <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" Foreground="Gray" FontStyle="Italic" TextTrimming="CharacterEllipsis" Margin="0,0,8,2">
-                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible"/><Style.Triggers>
-                                            <DataTrigger Binding="{Binding Description}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                            <DataTrigger Binding="{Binding Description}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                        </Style.Triggers></Style></TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                <Border Grid.Row="2" Grid.ColumnSpan="4" Margin="0,8,0,0" BorderBrush="Gray" BorderThickness="1" Padding="6"
-                        >
-                    <Border.Visibility><MultiBinding Converter="{StaticResource ItemEditorVisibility}"><Binding Path="InstanceId"/><Binding Path="DataContext.EditingItemInstanceId" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></Border.Visibility>
-                    <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" FlowDirection="RightToLeft">
-                        <TextBlock Text="עריכת אייטם" FontWeight="SemiBold"/>
-                        <DockPanel Margin="0,4,0,0">
-                            <TextBlock DockPanel.Dock="Left" Text="שם" Width="80" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding EditItemName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Edit item name"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,4,0,0">
-                            <TextBlock DockPanel.Dock="Left" Text="תיאור" Width="80" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding EditItemDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Edit item description"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,4,0,0">
-                            <TextBlock DockPanel.Dock="Left" Text="כתובת" Width="80" VerticalAlignment="Center"/>
-                            <TextBox FlowDirection="LeftToRight" Text="{Binding EditItemTarget, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Edit item target"/>
-                        </DockPanel>
-                    <TextBlock Text="{Binding ItemEditError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="שמור" AutomationProperties.Name="Save item edit" Command="{Binding SaveItemEditCommand}" Padding="12,2" Margin="0,0,6,0"
-                                    Visibility="{Binding ItemEditDirty, Converter={StaticResource B2V}}"/>
-                            <Button Content="ביטול" AutomationProperties.Name="Cancel item edit" Command="{Binding CancelItemEditCommand}" Padding="12,2"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-                </DockPanel>
-                </ScrollViewer>
-            </DockPanel>
+            <local:CreateWorkspaceView x:Name="CreateView" Visibility="{Binding InCreate, Converter={StaticResource B2V}}"/>
 
+            <!-- ============ DETAILS: פרטי סביבה ============ -->
+            <local:WorkspaceDetailsView x:Name="DetailsView" Visibility="{Binding InDetails, Converter={StaticResource B2V}}"/>
             <!-- Progress is nonmodal; completed results are opened only by explicit user choice. -->
             <StackPanel Grid.Row="1" Margin="8,0,8,8">
                 <StackPanel Visibility="{Binding ShowOpenPanel, Converter={StaticResource B2V}}" Orientation="Horizontal">
@@ -287,432 +361,186 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="0" Panel.ZIndex="100" Background="#FFF2D5" BorderBrush="#B48629" BorderThickness="1" Padding="10" Visibility="{Binding SaveBlocked, Converter={StaticResource B2V}}" FlowDirection="RightToLeft">
+        <Border Grid.Row="1" Panel.ZIndex="100" Background="#FFF2D5" BorderBrush="#B48629" BorderThickness="1" Padding="10" Visibility="{Binding SaveBlocked, Converter={StaticResource B2V}}" FlowDirection="RightToLeft">
             <TextBlock Text="{Binding SaveBlockedMessage}" TextWrapping="Wrap"/>
         </Border>
 
-        <!-- ============ capture screen (מסך לכידה): open-now list on one side; new-workspace form, workspace search or the chosen workspace on the other ============ -->
-        <Grid Grid.Row="1" Visibility="{Binding CaptureOpen, Converter={StaticResource B2V}}" Background="White">
-            <DockPanel Margin="8">
-                <DockPanel DockPanel.Dock="Top">
-                    <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CaptureCloseCommand}" Padding="8,2" AutomationProperties.Name="Close capture" ToolTip="Close capture"/>
-                    <TextBlock Text="לכידה" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
-                </DockPanel>
-                <Expander DockPanel.Dock="Top" Header="מה ניתן ללכוד?" FlowDirection="RightToLeft" Margin="0,3,0,6"><TextBlock Text="הלכידה קוראת חלונות ולשוניות נגישים בלבד ואינה רשימה מלאה של כל מה שפתוח. בדיקת לשוניות עשויה להחליף ביניהן לרגע. מסמכים פתוחים בתוך תוכנות אינם מזוהים באופן כללי. דפדפנים וגרסאות שונים, חלונות מוגנים ולשוניות לא פעילות עשויים לא להיקרא. אותו אתר בכמה דפדפנים מופיע בנפרד לכל דפדפן. הדפדפן נשמר כשזוהה; הפרופיל אינו נשמר. אפשר להוסיף פריטים ידנית." TextWrapping="Wrap"/></Expander>
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-
-                    <!-- left: depends on the stage -->
-                    <Grid Grid.Column="0">
-                        <StackPanel Visibility="{Binding IsCaptureNew, Converter={StaticResource B2V}}">
-                            <TextBlock Text="סביבה חדשה" FontWeight="SemiBold"/>
-                            <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Text="Name" Width="80" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capture workspace name"/></DockPanel>
-                            <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Text="Description" Width="80" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding NewWorkspaceDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Capture workspace description"/></DockPanel>
-                            <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Text="Category" Width="80" VerticalAlignment="Center"/>
-                                <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding NewWorkspaceCategory}" MinWidth="120" HorizontalAlignment="Left" AutomationProperties.Name="Capture workspace category"/></DockPanel>
-                            <!-- optional card design at creation, same fields as the ordinary create form -->
-                            <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Text="Color" Width="80" VerticalAlignment="Center"/>
-                                <TextBox DockPanel.Dock="Left" Text="{Binding NewWorkspaceColor, UpdateSourceTrigger=PropertyChanged}" Width="90" ToolTip="#RRGGBB" AutomationProperties.Name="Capture card color"/>
-                                <ItemsControl ItemsSource="{Binding DesignPalette}" Margin="8,0,0,0" AutomationProperties.Name="Capture palette">
-                                    <!-- finite remaining width (DockPanel, not a horizontal StackPanel which measures children with
-                                         infinite width) + WrapPanel: at the window minimum the narrow capture column clipped the last
-                                         swatch; wrapping inside the bounded space keeps all seven on screen, same order/semantics.
-                                         The unique automation name anchors e2e lookups: the overview stays Visible behind this
-                                         overlay, so the two palettes' hex-named swatches are ambiguous in the window-wide UIA tree -->
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate><DataTemplate>
-                                        <Button Width="22" Height="22" Margin="0,0,4,0" BorderBrush="Gray" BorderThickness="1"
-                                                Background="{Binding ., Converter={StaticResource ColorBrush}}"
-                                                Command="{Binding DataContext.ApplyCreatePaletteColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                ToolTip="{Binding}" AutomationProperties.Name="{Binding}"/>
-                                    </DataTemplate></ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </DockPanel>
-                            <DockPanel Margin="0,4,0,0"><TextBlock DockPanel.Dock="Left" Text="Image" Width="80" VerticalAlignment="Center"/>
-                                <Button DockPanel.Dock="Right" Content="הסר תמונה" Command="{Binding RemoveCreateImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Remove capture image"/>
-                                <Button DockPanel.Dock="Right" Content="העלה תמונה" Command="{Binding PickCreateImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Upload capture image"/>
-                                <TextBox Text="{Binding NewWorkspaceImagePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capture card image path" ToolTip="Full path of the uploaded image"/></DockPanel>
-                            <TextBlock Text="Only the ticked items on the right are added." Foreground="Gray" FontSize="11" Margin="0,6,0,0"/>
-                            <TextBlock Text="{Binding CreateError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><Button Content="Create workspace from capture" Command="{Binding CaptureCreateCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,2" AutomationProperties.Name="Create workspace from capture"/>
-                        </StackPanel>
-
-                        <DockPanel Visibility="{Binding IsCapturePick, Converter={StaticResource B2V}}">
-                            <TextBlock DockPanel.Dock="Top" Text="סביבה קיימת" FontWeight="SemiBold"/>
-                            <TextBox DockPanel.Dock="Top" Margin="0,4,0,4" Text="{Binding CaptureSearch, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capture workspace search"/>
-                            <ListBox ItemsSource="{Binding CaptureWorkspaceResults}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Command="{Binding DataContext.CapturePickWorkspaceCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                                HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" Padding="6,2"
-                                                AutomationProperties.Name="{Binding Name, StringFormat='Pick workspace {0}'}">
-                                            <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding EffectiveCategory}" Foreground="Gray" FontSize="11"/></StackPanel>
-                                        </Button>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </DockPanel>
-
-                        <DockPanel x:Name="CaptureDropZone" Visibility="{Binding IsCaptureSide, Converter={StaticResource B2V}}" AllowDrop="True" Background="Transparent" Drop="CaptureDropZone_Drop" DragOver="CaptureDropZone_DragOver">
-                            <DockPanel DockPanel.Dock="Top">
-                                <Button DockPanel.Dock="Left" Content="חזור" Command="{Binding CaptureBackCommand}" Padding="8,1" Margin="0,0,6,0" FontSize="11" AutomationProperties.Name="Capture back"/>
-                                <Button DockPanel.Dock="Right" Content="שמור" Command="{Binding CaptureSaveCommand}" Padding="12,2" AutomationProperties.Name="Capture save"/>
-                                <TextBlock Text="{Binding CaptureWorkspaceName}" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.AutomationId="CaptureTargetWorkspace" AutomationProperties.Name="{Binding CaptureWorkspaceName}"/>
-                            </DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Drag items here or use the add button. Nothing is saved until שמור." Foreground="Gray" FontSize="11" Margin="0,2,0,4"/>
-                            <ListBox DockPanel.Dock="Top" MaxHeight="130" ItemsSource="{Binding CaptureWorkspaceItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Saved items in the workspace">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate><StackPanel><DockPanel><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Group, Mode=OneWay}" Foreground="Gray"/></TextBlock></DockPanel><TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11"/></StackPanel></DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <TextBlock DockPanel.Dock="Top" Text="Added, not saved yet" FontWeight="SemiBold" Margin="0,6,0,2"/>
-                            <ListBox ItemsSource="{Binding StagedRows}" HorizontalContentAlignment="Stretch" ScrollViewer.CanContentScroll="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Added items not saved yet">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,2" Focusable="True" KeyboardNavigation.IsTabStop="True" ToolTip="פעולות האייטם: קליק ימני, Menu או Shift+F10" ContextMenuOpening="RowContextMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Staged item row">
-                                            <StackPanel.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="מחיקה" Command="{Binding PlacementTarget.Tag.RemoveStagedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                            <MenuItem Header="העתק כתובת" Command="{Binding PlacementTarget.Tag.StagedCopyAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                            <MenuItem Header="עריכת כתובת" Command="{Binding PlacementTarget.Tag.StagedEditAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                            <MenuItem Header="פתח באמצעות" Command="{Binding PlacementTarget.Tag.StagedOpenWithCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}">
-                                                                <MenuItem.Style><Style TargetType="MenuItem"><Style.Triggers><DataTrigger Binding="{Binding IsProgram}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></MenuItem.Style>
-                                                            </MenuItem>
-                                                            <Separator/><MenuItem Header="הזז למעלה" Command="{Binding PlacementTarget.Tag.StagedMoveUpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                            <MenuItem Header="הזז למטה" Command="{Binding PlacementTarget.Tag.StagedMoveDownCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-                                                            <MenuItem Header="שיתוף לסביבה אחרת" IsEnabled="False" Visibility="Collapsed"/>
-                                                        </ContextMenu>
-                                                    </StackPanel.ContextMenu>
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Content="✕" Padding="6,0" AutomationProperties.Name="{Binding OriginalName, StringFormat='Remove added {0}'}"
-                                                        Command="{Binding DataContext.RemoveStagedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                <Button DockPanel.Dock="Right" Content="עריכה" Click="EditStaged_Click" Padding="6,0" Margin="0,0,4,0" AutomationProperties.Name="{Binding OriginalName, StringFormat='Edit added {0}'}"
-                                                        Command="{Binding DataContext.EditStagedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                <StackPanel>
-                                                    <DockPanel><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="StagedItemName"/><TextBlock Text="{Binding Group}" Foreground="Gray" Margin="6,0,0,0"/></DockPanel>
-                                                    <TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="StagedItemAddress"/>
-                                                </StackPanel>
-                                            </DockPanel>
-                                            <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource B2V}}" Margin="0,4,0,0" AutomationProperties.Name="Staged item editor">
-                                                <Button Content="סיום עריכה" Click="DoneStaged_Click" HorizontalAlignment="Right" Padding="6,0" AutomationProperties.Name="Done editing added item"
-                                                        Command="{Binding DataContext.CloseStagedEditCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                <TextBlock Text="Name"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Added item name"/>
-                                                <TextBlock Text="Description" Margin="0,2,0,0"/><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Added item description"/>
-                                                <TextBlock Text="Address" Margin="0,2,0,0"/><TextBox Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Added item address"/>
-                                                <TextBlock Text="Open with" Margin="0,2,0,0"/><TextBox Text="{Binding OpenWith, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Added item open with" ToolTip="Optional: full path to the program/browser to open this item with"/>
-                                                <TextBlock Text="Changes stay here until workspace Save." Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </DockPanel>
-                    </Grid>
-
-                    <!-- right: the capture list (default details only; no actions, no editing) -->
-                    <DockPanel Grid.Column="2">
-                        <TextBlock DockPanel.Dock="Top" Text="Open now" FontWeight="SemiBold"/>
-                        <TextBlock DockPanel.Dock="Top" Text="סורק מה פתוח עכשיו..." Foreground="Gray" Margin="0,2,0,2" Visibility="{Binding IsScanning, Converter={StaticResource B2V}}"/>
-                        <Button DockPanel.Dock="Top" Content="{Binding CaptureAddLabel}" Command="{Binding CaptureAddCommand}" HorizontalAlignment="Left" Margin="0,4,0,4" Padding="10,2" AutomationProperties.Name="{Binding CaptureAddLabel}"
-                                Visibility="{Binding IsCaptureSide, Converter={StaticResource B2V}}"/>
-                        <TextBlock DockPanel.Dock="Top" Text="Nothing open was detected" Foreground="Gray" Visibility="{Binding CaptureEmpty, Converter={StaticResource B2V}}"/>
-                        <ListBox x:Name="CaptureList" ItemsSource="{Binding CaptureRows}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 PreviewMouseLeftButtonDown="CaptureList_PreviewMouseLeftButtonDown" PreviewMouseMove="CaptureList_PreviewMouseMove" AutomationProperties.Name="Open now list">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
-                                        <StackPanel><DockPanel><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Group, Mode=OneWay}" Foreground="Gray"/><Run Text="{Binding BrowserSuffix, Mode=OneWay}" Foreground="Gray"/></TextBlock></DockPanel>
-                                            <TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis"/></StackPanel>
-                                    </CheckBox>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </DockPanel>
-                </Grid>
-            </DockPanel>
-        </Grid>
+        <local:CaptureView Grid.Row="2"/>
 
         <!-- duplicate warning for ONE dragged item -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding CaptureDupSinglePending, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" MaxWidth="480">
-                <StackPanel>
+        <Grid Grid.RowSpan="3" Visibility="{Binding CaptureDupSinglePending, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:DialogFrame MinWidth="320" MaxWidth="480">
+                <StackPanel FlowDirection="RightToLeft">
                     <TextBlock Text="{Binding CaptureDupSingleMessage}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="Add anyway" Command="{Binding ConfirmCaptureDupSingleCommand}" Padding="12,2" AutomationProperties.Name="Capture duplicate add anyway"/>
-                        <Button Content="Cancel" Command="{Binding CancelCaptureDupSingleCommand}" Padding="12,2" Margin="8,0,0,0" AutomationProperties.Name="Capture duplicate cancel"/>
+                        <Button Content="הוסף בכל זאת" Command="{Binding ConfirmCaptureDupSingleCommand}" Style="{StaticResource CompactActionButton}" AutomationProperties.Name="Capture duplicate add anyway"/>
+                        <Button Content="ביטול" Command="{Binding CancelCaptureDupSingleCommand}" Style="{StaticResource CompactActionButton}" Margin="8,0,0,0" AutomationProperties.Name="Capture duplicate cancel"/>
                     </StackPanel>
                 </StackPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
 
         <!-- ONE grouped dialog for the duplicates of an add-all / add-selected -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding CaptureDupGroupPending, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="340" MaxWidth="520">
-                <StackPanel>
-                    <TextBlock Text="Already in this workspace" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6"/>
-                    <TextBlock Text="Tick the ones you want to add again as separate instances." TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <Grid Grid.RowSpan="3" Visibility="{Binding CaptureDupGroupPending, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:DialogFrame MinWidth="340" MaxWidth="520">
+                <StackPanel FlowDirection="RightToLeft">
+                    <TextBlock Text="הפריטים האלה כבר קיימים בסביבה" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6"/>
+                    <TextBlock Text="סמן את הפריטים שברצונך להוסיף שוב. כל פריט יתווסף כעותק נפרד." TextWrapping="Wrap" Margin="0,0,0,6"/>
                     <ItemsControl ItemsSource="{Binding CaptureDupChoices}">
                         <ItemsControl.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="Add ticked" Command="{Binding ConfirmCaptureDupGroupCommand}" Padding="12,2" AutomationProperties.Name="Capture duplicates add ticked"/>
-                        <Button Content="Skip duplicates" Command="{Binding CancelCaptureDupGroupCommand}" Padding="12,2" Margin="8,0,0,0" AutomationProperties.Name="Capture duplicates skip"/>
+                        <Button Content="הוסף מסומנים" Command="{Binding ConfirmCaptureDupGroupCommand}" Style="{StaticResource CompactActionButton}" AutomationProperties.Name="Capture duplicates add ticked"/>
+                        <Button Content="דלג על הכפילויות" Command="{Binding CancelCaptureDupGroupCommand}" Style="{StaticResource CompactActionButton}" Margin="8,0,0,0" AutomationProperties.Name="Capture duplicates skip"/>
                     </StackPanel>
                 </StackPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
 
-        <!-- ============ empty-workspace dialog (דיאלוג סביבת עבודה ריקה) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding EmptyWorkspaceOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="300">
+        <!-- ============ default-env replace confirm (דיאלוג אישור החלפת ברירת מחדל, approved mock home-default-confirm 22.11):
+             overlay #17243C44, white card radius 7, shadow 0 18px 80px #18243D30, width 560. Cancel/✕/outside change nothing. ============ -->
+        <Border x:Name="DefaultPickerShade" Grid.RowSpan="3" Panel.ZIndex="39" Background="#4417243C" Visibility="Collapsed"/>
+        <Grid x:Name="DefaultConfirmOverlay" Panel.ZIndex="40" Grid.RowSpan="3" Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabNavigation="Cycle" KeyDown="DefaultConfirm_KeyDown" Visibility="{Binding DefaultConfirmOpen, Converter={StaticResource B2V}}" Background="#4417243C">
+            <local:DialogFrame CornerRadius="7" Width="560" Padding="28,24">
+                <local:DialogFrame.Effect>
+                    <DropShadowEffect BlurRadius="80" ShadowDepth="18" Direction="270" Color="#18243D" Opacity="0.19"/>
+                </local:DialogFrame.Effect>
                 <StackPanel>
-                    <TextBlock Text="סביבת עבודה ריקה" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6"/>
-                    <TextBlock Text="This workspace has no items yet." TextWrapping="Wrap" Margin="0,0,0,10"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="עבור לפרטי הסביבה" Command="{Binding GoToDetailsCommand}" Padding="12,2"/>
-                        <Button Content="Close" Command="{Binding CloseEmptyWorkspaceCommand}" Padding="12,2" Margin="8,0,0,0"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelDefaultReplaceCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Cancel default-env replace"/>
+                        <TextBlock DockPanel.Dock="Right" Text="הגדרת סביבת ברירת מחדל" FontSize="11" Foreground="#626B79" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding DefaultConfirmTitle}" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" Margin="0,14,0,0"/>
+                    <TextBlock Text="{Binding DefaultConfirmBody}" FlowDirection="RightToLeft" TextAlignment="Left" FontSize="13" Foreground="#5B6576" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <Border Background="#EEF3FB" BorderBrush="#CED8E9" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding DefaultConfirmNotice}" FlowDirection="RightToLeft" TextAlignment="Left" FontSize="12" Foreground="#3F526D" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Height="1" Background="#E4E8EF" Margin="0,16"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" FlowDirection="RightToLeft">
+                        <Button x:Name="DefaultConfirmPrimaryButton" FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="{Binding DefaultConfirmAcceptLabel}" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDefaultReplaceCommand}" AutomationProperties.Name="Confirm default-env replace"/>
+                        <Button Content="ביטול" Command="{Binding CancelDefaultReplaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
+                                Background="White" BorderBrush="#C5CAD4" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Cancel default-env replace button"/>
                     </StackPanel>
                 </StackPanel>
-            </Border>
+            </local:DialogFrame>
+        </Grid>
+
+        <!-- ============ delete-workspace confirm (מחק סביבה, approved future design 29.11): names the workspace; cancel changes nothing ============ -->
+        <Grid x:Name="DeleteWorkspaceOverlay" Panel.ZIndex="41" Grid.RowSpan="3" Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabNavigation="Cycle" KeyDown="DeleteWorkspace_KeyDown" Visibility="{Binding DeleteWorkspaceConfirmOpen, Converter={StaticResource B2V}}" Background="#4417243C">
+            <local:DialogFrame CornerRadius="7" Width="560" Padding="28,24">
+                <local:DialogFrame.Effect>
+                    <DropShadowEffect BlurRadius="80" ShadowDepth="18" Direction="270" Color="#18243D" Opacity="0.19"/>
+                </local:DialogFrame.Effect>
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelDeleteWorkspaceCommand}" Style="{StaticResource QuietTextButton}" FontSize="13" AutomationProperties.Name="Cancel delete workspace"/>
+                        <TextBlock DockPanel.Dock="Right" Text="מחיקת סביבה" FontSize="11" Foreground="#626B79" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding DeleteWorkspaceTitle}" FontSize="24" FlowDirection="RightToLeft" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                    <Border Background="#EEF3FB" BorderBrush="#CED8E9" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding DeleteWorkspaceNotice}" FlowDirection="RightToLeft" TextAlignment="Left" FontSize="12" Foreground="#3F526D" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Height="1" Background="#E4E8EF" Margin="0,16"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" FlowDirection="RightToLeft">
+                        <Button FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="כן, מחק סביבה" Style="{StaticResource PrimaryActionButton}" Command="{Binding ConfirmDeleteWorkspaceCommand}" AutomationProperties.Name="Confirm delete workspace"/>
+                        <Button x:Name="DeleteWorkspaceCancelButton" FocusVisualStyle="{StaticResource SolidDialogFocus}" Content="ביטול" Command="{Binding CancelDeleteWorkspaceCommand}" Margin="10,0,0,0" Padding="16,7" FontSize="13"
+                                Background="White" BorderBrush="#C5CAD4" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Cancel delete workspace button"/>
+                    </StackPanel>
+                </StackPanel>
+            </local:DialogFrame>
         </Grid>
 
         <!-- ============ address popup (פופאפ עריכת כתובת) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding AddressEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseAddressEditCommand}" Padding="6,0" AutomationProperties.Name="Close address edit" ToolTip="Close"/>
-                        <TextBlock Text="עריכת כתובת" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <TextBox Text="{Binding EditAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Full address"/>
-                    <TextBlock Text="{Binding AddressError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="העתק" Command="{Binding CopyFullAddressCommand}" Padding="12,2" AutomationProperties.Name="Copy full address"/>
-                        <Button Content="שמור" Command="{Binding SaveAddressCommand}" Padding="12,2" Margin="8,0,0,0"
-                                Visibility="{Binding AddressEditDirty, Converter={StaticResource B2V}}"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+        <Grid Grid.RowSpan="3" Visibility="{Binding AddressEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:AddressEditorView/>
         </Grid>
 
         <!-- ============ open-with popup (פופאפ פתח באמצעות) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding OpenWithOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseOpenWithCommand}" Padding="6,0" AutomationProperties.Name="Close open with" ToolTip="Close"/>
-                        <TextBlock Text="פתח באמצעות" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <TextBlock Text="{Binding OpenWithLabel}" Foreground="Gray" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                    <TextBox Text="{Binding OpenWithProgram, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Program path"/>
-                    <CheckBox Content="הגדר כברירת מחדל" IsChecked="{Binding OpenWithSetDefault}" Margin="0,6,0,0" AutomationProperties.Name="Set as default"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="פתח" Command="{Binding OpenWithGoCommand}" Padding="12,2" AutomationProperties.Name="Open with chosen program"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+        <Grid Grid.RowSpan="3" Visibility="{Binding OpenWithOpen, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:OpenWithEditorView/>
         </Grid>
 
         <!-- ============ existing-resource picker (בחר מסביבות קיימות): items only, four type buttons,
              original resource names (site address under the name), search, usage-count sort ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding PickerOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="460">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding ClosePickerCommand}" Padding="6,0" AutomationProperties.Name="Close resource picker" ToolTip="Close"/>
-                        <TextBlock Text="בחר מסביבות קיימות" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding PickerTypes}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate><DataTemplate>
-                            <Button Padding="10,2" Margin="0,0,4,0" Command="{Binding DataContext.PickTypeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                    Content="{Binding}" AutomationProperties.Name="Picker type"/>
-                        </DataTemplate></ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBox Text="{Binding PickerSearch, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0" AutomationProperties.Name="Search resources" ToolTip="Search"/>
-                    <ListBox ItemsSource="{Binding PickerRows}" MaxHeight="200" Margin="0,6,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Resource list">
-                        <ListBox.ItemTemplate><DataTemplate>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="בחר" Padding="8,0" Margin="4,0,0,0" AutomationProperties.Name="Pick resource"
-                                        Command="{Binding DataContext.PickResourceCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel>
-                                    <!-- sites also show the address under the name (settled); other types show the name only -->
-                                    <TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis">
-                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                                            <DataTrigger Binding="{Binding Type}" Value="Link"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                                        </Style.Triggers></Style></TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </DockPanel>
-                        </DataTemplate></ListBox.ItemTemplate>
-                    </ListBox>
-                </StackPanel>
-            </Border>
+        <Grid Grid.RowSpan="3" Visibility="{Binding PickerOpen, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:ResourcePickerView/>
         </Grid>
 
         <!-- ============ card design popup (פופאפ עיצוב כרטיס) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding DesignEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="440">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseDesignCommand}" Padding="6,0" AutomationProperties.Name="Close card design" ToolTip="Close"/>
-                        <TextBlock Text="עיצוב כרטיס" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <!-- preview: same color/frame rule as the card, bound to the unsaved values -->
-                    <TextBlock Text="{Binding DesignError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><local:PreviewBorder Height="90" CornerRadius="4" Margin="0,0,0,8" BorderBrush="{Binding DesignColor, Converter={StaticResource ColorBrush}}"
-                            AutomationProperties.Name="Card design preview">
-                        <local:PreviewBorder.BorderThickness>
-                            <Binding Path="DesignImagePath" Converter="{StaticResource FrameThickness}"/>
-                        </local:PreviewBorder.BorderThickness>
-                        <local:PreviewBorder.Background>
-                            <MultiBinding Converter="{StaticResource CardBrush}">
-                                <Binding Path="DesignColor"/>
-                                <Binding Path="DesignImagePath"/>
-                            </MultiBinding>
-                        </local:PreviewBorder.Background>
-                    </local:PreviewBorder>
-                    <TextBlock Text="צבע" FontWeight="SemiBold"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBox Text="{Binding DesignColor, UpdateSourceTrigger=PropertyChanged}" Width="90" AutomationProperties.Name="Card color" ToolTip="#RRGGBB"/>
-                        <ItemsControl ItemsSource="{Binding DesignPalette}" Margin="8,0,0,0">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate><DataTemplate>
-                                <Button Width="22" Height="22" Margin="0,0,4,0" BorderBrush="Gray" BorderThickness="1"
-                                        Background="{Binding ., Converter={StaticResource ColorBrush}}"
-                                        Command="{Binding DataContext.ApplyPaletteColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                        ToolTip="{Binding}"/>
-                            </DataTemplate></ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <TextBlock Text="תמונת רקע" FontWeight="SemiBold" Margin="0,8,0,0"/>
-                    <DockPanel Margin="0,4,0,0">
-                        <Button DockPanel.Dock="Right" Content="הסר תמונה" Command="{Binding RemoveImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Remove card image"/>
-                        <Button DockPanel.Dock="Right" Content="העלה תמונה" Command="{Binding PickImageCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Upload card image"/>
-                        <TextBox Text="{Binding DesignImagePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Card image path" ToolTip="Full path of the uploaded image"/>
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button Content="שמור" Command="{Binding SaveDesignCommand}" Padding="12,2"
-                                Visibility="{Binding DesignDirty, Converter={StaticResource B2V}}" AutomationProperties.Name="Save card design"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+        <Grid Grid.RowSpan="3" Visibility="{Binding DesignEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:CardDesignEditorView/>
         </Grid>
 
         <!-- ============ category popup (פופאפ עריכת קטגוריה) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding CategoryEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="440">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseCategoryPopupCommand}" Padding="6,0" AutomationProperties.Name="Close category popup" ToolTip="Close"/>
-                        <TextBlock Text="ערוך קטגוריה" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <TextBlock Text="{Binding CategoryError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><TextBlock Text="{Binding CurrentCategoryName, StringFormat='Current: {0}'}" Foreground="Gray" Margin="0,0,0,4"/>
-                    <ListBox ItemsSource="{Binding CategoryRows}" MaxHeight="180" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Category list">
-                        <ListBox.ItemTemplate><DataTemplate>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="מחק" Padding="6,0" Margin="4,0,0,0" AutomationProperties.Name="Delete category"
-                                        Command="{Binding DataContext.DeleteCategoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
-                                    <Button.Style><Style TargetType="Button"><Style.Triggers>
-                                        <!-- base categories can never be edited or deleted (settled Nov 11) -->
-                                        <DataTrigger Binding="{Binding IsBuiltIn}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    </Style.Triggers></Style></Button.Style>
-                                </Button>
-                                <Button DockPanel.Dock="Right" Content="ערוך" Padding="6,0" Margin="4,0,0,0" AutomationProperties.Name="Rename category"
-                                        Command="{Binding DataContext.BeginRenameCategoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
-                                    <Button.Style><Style TargetType="Button"><Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsBuiltIn}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    </Style.Triggers></Style></Button.Style>
-                                </Button>
-                                <Button DockPanel.Dock="Right" Content="בחר" Padding="6,0" Margin="4,0,0,0" AutomationProperties.Name="Pick category"
-                                        Command="{Binding DataContext.PickCategoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
-                                <StackPanel Orientation="Horizontal"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel>
-                            </DockPanel>
-                        </DataTemplate></ListBox.ItemTemplate>
-                    </ListBox>
-                    <DockPanel Margin="0,8,0,0">
-                        <Button DockPanel.Dock="Right" Content="הוסף קטגוריה" Command="{Binding AddCategoryCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Add category"/>
-                        <TextBox Text="{Binding NewCategoryName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New category name" ToolTip="Name of a new custom category"/>
-                    </DockPanel>
-                    <!-- rename a custom category -->
-                    <StackPanel Margin="0,8,0,0" Visibility="{Binding RenameCategoryOpen, Converter={StaticResource B2V}}">
-                        <TextBlock Text="Rename category" FontWeight="SemiBold"/>
-                        <DockPanel Margin="0,4,0,0">
-                            <Button DockPanel.Dock="Right" Content="בטל" Command="{Binding CancelRenameCategoryCommand}" Padding="8,2" Margin="4,0,0,0"/>
-                            <Button DockPanel.Dock="Right" Content="שמור" Command="{Binding SaveRenameCategoryCommand}" Padding="8,2" Margin="4,0,0,0" AutomationProperties.Name="Save category rename"/>
-                            <TextBox Text="{Binding RenameCategoryText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rename category text"/>
-                        </DockPanel>
-                    </StackPanel>
-                    <!-- deletion warning: one workspace shown directly; several behind a list button (settled Nov 11) -->
-                    <Border Margin="0,8,0,0" BorderBrush="DarkOrange" BorderThickness="1" Padding="8"
-                            Visibility="{Binding CategoryDeletePending, Converter={StaticResource B2V}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding CategoryDeleteMessage}" TextWrapping="Wrap"/>
-                            <!-- shown only for several assigned workspaces: with one, the warning shows it directly (the list is already visible) -->
-                            <Button Content="הצג רשימה" Command="{Binding ShowCategoryDeleteListCommand}" Padding="8,2" Margin="0,6,0,0" HorizontalAlignment="Left"
-                                    AutomationProperties.Name="Show assigned workspaces">
-                                <Button.Style><Style TargetType="Button"><Style.Triggers>
-                                    <DataTrigger Binding="{Binding CategoryDeleteListShown}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                </Style.Triggers></Style></Button.Style>
-                            </Button>
-                            <ListBox ItemsSource="{Binding CategoryDeleteWorkspaces}" MaxHeight="90" Margin="0,4,0,0" AutomationProperties.Name="Assigned workspaces"
-                                     Visibility="{Binding CategoryDeleteListShown, Converter={StaticResource B2V}}"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                                <Button Content="מחק והעבר" Command="{Binding ConfirmCategoryDeleteCommand}" Padding="12,2" AutomationProperties.Name="Confirm category delete"/>
-                                <Button Content="בטל" Command="{Binding CancelCategoryDeleteCommand}" Padding="12,2" Margin="8,0,0,0"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
+        <Grid Grid.RowSpan="3" Visibility="{Binding CategoryEditOpen, Converter={StaticResource B2V}}" Background="#66000000">
+            <local:CategoryEditorView/>
         </Grid>
 
         <!-- ============ unsaved-changes exit dialog (דיאלוג יציאה עם שינויים שלא נשמרו) ============ -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding UnsavedOpen, Converter={StaticResource B2V}}" Background="#66000000">
-            <Border Background="White" Padding="16" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320">
+        <Grid Grid.RowSpan="4" Panel.ZIndex="100" Visibility="{Binding UnsavedOpen, Converter={StaticResource B2V}}" Background="#4417243C">
+            <Grid.InputBindings><KeyBinding Key="Escape" Command="{Binding CloseUnsavedCommand}"/></Grid.InputBindings>
+            <local:DialogFrame Padding="28" CornerRadius="7" Width="560" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}}" FlowDirection="RightToLeft" KeyboardNavigation.TabNavigation="Cycle">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseUnsavedCommand}" Padding="6,0" AutomationProperties.Name="Back to editing" ToolTip="Back to editing"/>
-                        <TextBlock Text="Unsaved changes" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                    <DockPanel FlowDirection="LeftToRight" Height="16" Margin="0,0,0,18">
+                        <Button x:Name="UnsavedCancelButton" DockPanel.Dock="Left" Content="×" Command="{Binding CloseUnsavedCommand}" Style="{StaticResource QuietTextButton}" FontSize="14" Width="12" AutomationProperties.Name="Back to editing" ToolTip="חזרה לעריכה"/>
+                        <TextBlock Text="{Binding UnsavedContextLabel}" FontSize="12" Foreground="#667388" TextAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock Text="You have changes that were not saved." TextWrapping="Wrap" Margin="0,0,0,10"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="שמור וצא" Command="{Binding SaveAndExitCommand}" Padding="12,2"/>
-                        <Button Content="צא בלי לשמור" Command="{Binding ExitWithoutSavingCommand}" Padding="12,2" Margin="8,0,0,0"/>
-                    </StackPanel>
+                    <TextBlock Text="יש שינויים שלא נשמרו" FontWeight="SemiBold" FontSize="23" Margin="0,0,0,12"/>
+                    <TextBlock Text="{Binding UnsavedContextMessage}" TextWrapping="Wrap" FontSize="13" Foreground="#5B6576" LineHeight="25" LineStackingStrategy="BlockLineHeight"/>
+                    <TextBlock Text="אם תצא בלי לשמור, השינויים יאבדו." FontSize="13" Foreground="#5B6576" LineHeight="25" LineStackingStrategy="BlockLineHeight"/>
+                    <Border BorderBrush="#E4E8EF" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,20,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="שמור וצא" Command="{Binding SaveAndExitCommand}" Style="{StaticResource DialogPrimaryButton}" Padding="16,8" MinHeight="38"/>
+                            <Button Content="צא בלי לשמור" Command="{Binding ExitWithoutSavingCommand}" Style="{StaticResource HomeToolbarButton}" MinWidth="122" MinHeight="38" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding SelectionPending, Converter={StaticResource B2V}}">
-            <Border Background="White" BorderBrush="#CCCCCC" BorderThickness="1" Padding="16" Margin="20" MaxWidth="620" MaxHeight="340" VerticalAlignment="Center" FlowDirection="RightToLeft">
+        <Grid Grid.RowSpan="3" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding SelectionPending, Converter={StaticResource B2V}}">
+            <local:DialogFrame BorderBrush="#CCCCCC" BorderThickness="1" Margin="20" MaxWidth="620" MaxHeight="340" FlowDirection="RightToLeft" CornerRadius="0" HorizontalAlignment="Stretch">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelOpenCommand}" Margin="0,0,12,0" AutomationProperties.Name="Close opening selection"/><TextBlock Text="מה לפתוח בסביבה?" FontSize="18" FontWeight="SemiBold"/></DockPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0"><Button Content="שגר" Command="{Binding ConfirmSelectionCommand}" Padding="16,4" AutomationProperties.Name="Confirm opening selection"/><Button Content="ביטול" Command="{Binding CancelOpenCommand}" Padding="12,4" Margin="8,0"/></StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal"><Button Content="שגר" Command="{Binding ConfirmSelectionCommand}" Padding="16,4" AutomationProperties.Name="Confirm opening selection"/><Button Content="ביטול" Command="{Binding CancelOpenCommand}" Padding="12,4" Margin="8,0"/></StackPanel>
+                    </StackPanel>
                     <ListBox ItemsSource="{Binding OpeningChoices}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Opening selection">
-                        <ListBox.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><DockPanel Margin="0,3"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" FlowDirection="LeftToRight"/></StackPanel></DockPanel></CheckBox></DataTemplate></ListBox.ItemTemplate>
+                        <ListBox.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><DockPanel Margin="0,3"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" FlowDirection="LeftToRight" TextAlignment="Left"/></StackPanel></DockPanel></CheckBox></DataTemplate></ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding OpenDecisionPending, Converter={StaticResource B2V}}">
-            <Border Background="White" BorderBrush="#CCCCCC" BorderThickness="1" Padding="16" Margin="20" MaxWidth="620" MaxHeight="340" VerticalAlignment="Center" FlowDirection="RightToLeft">
+        <Grid Grid.RowSpan="3" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding OpenDecisionPending, Converter={StaticResource B2V}}">
+            <local:DialogFrame BorderBrush="#CCCCCC" BorderThickness="1" Margin="20" MaxWidth="620" MaxHeight="340" FlowDirection="RightToLeft" CornerRadius="0" HorizontalAlignment="Stretch">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"><DockPanel><Button DockPanel.Dock="Left" Content="✕" Command="{Binding CancelOpenCommand}" Margin="0,0,12,0" AutomationProperties.Name="Close confirmed duplicates"/><TextBlock Text="פריטים שזוהו כפתוחים" FontSize="18" FontWeight="SemiBold"/></DockPanel><TextBlock Text="סמנו רק את מה שתרצו לפתוח שוב. עדיין לא נשלחה בקשת פתיחה." TextWrapping="Wrap" Margin="0,6,0,0"/><TextBlock Text="אתרים מזוהים לפי שורת הכתובת, גם אם הוקלדה כתובת שטרם נפתחה." TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12" Foreground="#585254" AutomationProperties.Name="Browser observation limitation"/></StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0"><Button Content="המשך לפתיחה" Command="{Binding ConfirmOpenAnywayCommand}" Padding="12,4" AutomationProperties.Name="Confirm duplicate choices"/><Button Content="חזרה לבחירה" Command="{Binding BackToOpeningSelectionCommand}" Padding="12,4" Margin="8,0" Visibility="{Binding CanBackToOpeningSelection, Converter={StaticResource B2V}}"/><Button Content="ביטול" Command="{Binding CancelOpenCommand}" Padding="12,4"/></StackPanel>
-                    <ListBox ItemsSource="{Binding ReopenChoices}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Confirmed duplicate list"><ListBox.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><DockPanel Margin="0,3"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" FlowDirection="LeftToRight"/></StackPanel></DockPanel></CheckBox></DataTemplate></ListBox.ItemTemplate></ListBox>
+                    <ListBox ItemsSource="{Binding ReopenChoices}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Confirmed duplicate list"><ListBox.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}"><DockPanel Margin="0,3"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Target}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" FlowDirection="LeftToRight" TextAlignment="Left"/></StackPanel></DockPanel></CheckBox></DataTemplate></ListBox.ItemTemplate></ListBox>
                 </DockPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding LastResultsOpen, Converter={StaticResource B2V}}">
-            <Border Background="White" BorderBrush="#CCCCCC" BorderThickness="1" Padding="16" Margin="20" MaxWidth="660" MaxHeight="340" VerticalAlignment="Center" FlowDirection="RightToLeft">
+        <Grid Grid.RowSpan="3" Panel.ZIndex="30" Background="#66000000" Visibility="{Binding LastResultsOpen, Converter={StaticResource B2V}}">
+            <local:DialogFrame BorderBrush="#CCCCCC" BorderThickness="1" Margin="20" MaxWidth="660" MaxHeight="340" FlowDirection="RightToLeft" CornerRadius="0" HorizontalAlignment="Stretch">
                 <DockPanel><DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><Button DockPanel.Dock="Left" Content="✕" Command="{Binding CloseLastOpeningResultsCommand}" Margin="0,0,12,0" AutomationProperties.Name="Close last opening results"/><TextBlock Text="תוצאות הפתיחה האחרונות" FontSize="18" FontWeight="SemiBold"/></DockPanel>
                     <ListBox ItemsSource="{Binding LastOpeningResults}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Opening results"><ListBox.ItemTemplate><DataTemplate><DockPanel Margin="0,4"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,8,0" VerticalAlignment="Top"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Message}" TextWrapping="Wrap"/><Expander Header="פרטים טכניים" Margin="0,3,0,0"><StackPanel><TextBlock Text="{Binding TechnicalDetails}" TextWrapping="Wrap" FlowDirection="LeftToRight"/><Button Content="העתק פרטים" Command="{Binding DataContext.CopyTechnicalDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding TechnicalDetails}" HorizontalAlignment="Right"/></StackPanel></Expander></StackPanel></DockPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
                 </DockPanel>
-            </Border>
+            </local:DialogFrame>
         </Grid>
-        <Border Grid.RowSpan="2" Panel.ZIndex="20" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="16" Padding="12" Width="480" MaxHeight="250" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding ToastVisible, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Notification">
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Grid.RowSpan="3" Panel.ZIndex="25" Margin="16" Padding="12" Width="480" MaxHeight="250" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding ToastVisible, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Notification">
             <StackPanel><DockPanel><Button DockPanel.Dock="Left" Content="✕" Command="{Binding DismissToastCommand}" AutomationProperties.Name="Dismiss notification"/><TextBlock Text="{Binding ToastMessage}" TextWrapping="Wrap" Margin="0,0,8,0"/></DockPanel><Button Content="תוצאות הפתיחה" Command="{Binding ToastDetailsCommand}" HorizontalAlignment="Right" Margin="0,5,0,0" Visibility="{Binding ToastHasOpeningResults, Converter={StaticResource B2V}}"/><Expander Header="פרטים טכניים"><StackPanel><TextBox Text="{Binding ToastTechnicalDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="110" VerticalScrollBarVisibility="Auto" FlowDirection="LeftToRight"/><Button Content="העתק פרטים" Command="{Binding CopyTechnicalDetailsCommand}" CommandParameter="{Binding ToastTechnicalDetails}" HorizontalAlignment="Right"/></StackPanel></Expander></StackPanel>
         </Border>
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Grid.RowSpan="3" Panel.ZIndex="26" Margin="16" Padding="12" Width="480" Background="#FFF9EB" BorderBrush="#B48629" BorderThickness="1" Visibility="{Binding BrowserPromptOpen, Converter={StaticResource B2V}}" FlowDirection="RightToLeft" AutomationProperties.Name="Open browser question">
+            <StackPanel><TextBlock Text="{Binding BrowserPromptMessage}" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" Margin="0,8,0,0"><Button Content="פתח את הדפדפן" Command="{Binding AcceptBrowserPromptCommand}" Padding="12,4" AutomationProperties.Name="Open browser yes"/><Button Content="לא עכשיו" Command="{Binding DeclineBrowserPromptCommand}" Padding="12,4" Margin="8,0,0,0" AutomationProperties.Name="Open browser no"/></StackPanel></StackPanel>
+        </Border>
+            <Grid Grid.Row="2" Panel.ZIndex="20" Visibility="{Binding InAllItems, Converter={StaticResource B2V}}"><local:AllItemsView/></Grid>
+            <Grid Grid.Row="2" Panel.ZIndex="20"
+                  Visibility="{Binding InSettings, Converter={StaticResource B2V}}">
+                <local:SettingsView DataContext="{Binding Updates, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            </Grid>
+            <Grid Grid.Row="2" Panel.ZIndex="20"
+                  Visibility="{Binding InGlobalEnv, Converter={StaticResource B2V}}">
+                <local:GlobalEnvView DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            </Grid>
     </Grid>
+    </Border>
 </Window>

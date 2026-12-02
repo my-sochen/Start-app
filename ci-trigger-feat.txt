@@ -1,1 +1,21 @@
-v47 locale-resilience+chrome-check 2026-11-13 14:52 IST
+2026-11-22T14:18 popup-anchor + oracle-convergence run
+ci: remove-dedicated-browser-windows run 2026-11-29T06:17:56Z
+ci: dev-e2e-fix run 2026-11-29T07:45:07Z
+ci: dev-e2e-fix run 2026-11-29T08:01:57Z
+ci: dev-e2e-fix run 2026-11-29T08:26:32Z
+ci: dev-e2e-fix run 2026-11-29T08:44:43Z
+ci: run5 2026-11-29T09:00:55Z
+ci: run6 2026-11-29T09:16:38Z
+ci: run7 2026-11-29T09:32:07Z
+ci: run8 2026-11-29T09:47:37Z
+ci: run9 2026-11-29T10:10:21Z
+ci: run10 2026-11-29T10:31:43Z
+ci: home tab 2026-11-29T11:31:06Z
+ci: home tab 2 2026-11-29T11:46:44Z
+ci: home tab 3 2026-11-29T12:02:09Z
+run2
+run3
+run4
+rename-shots-1
+rename-shots-2
+rename-shots-3

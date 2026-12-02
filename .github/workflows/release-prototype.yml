@@ -60,7 +60,7 @@ jobs:
           [ "$IS_PRIVATE" = "false" ] || { echo "repository is not public (or visibility unknown): failing loudly"; exit 1; }
           [[ "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "workflow sha must be 40 lowercase hex"; exit 1; }
           [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "candidate sha must be 40 lowercase hex"; exit 1; }
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-proto\.[0-9]+$ ]] || { echo "version must look like 0.1.0-proto.1 (prototype channel)"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(proto|beta)\.[0-9]+$ ]] || { echo "version must look like 0.1.0-proto.1 (prototype) or 0.2.0-beta.1 (beta)"; exit 1; }
           git cat-file -e "$WORKFLOW_SHA^{commit}" || { echo "workflow sha not found in repo"; exit 1; }
           git cat-file -e "$CANDIDATE_SHA^{commit}" || { echo "candidate sha not found in repo"; exit 1; }
           if git merge-base --is-ancestor "$CANDIDATE_SHA" origin/main; then
@@ -70,7 +70,7 @@ jobs:
             echo "candidate sha is not on main: packaging may run for inspection, the release stage may not"
           fi
           # Trusted scripts must exist in the WORKFLOW revision (this checkout).
-          for f in .github/release/verify_candidate.py .github/release/make_manifest.py .github/release/ui_gate_check.py .github/release/KNOWN-LIMITS.txt tools/portable-entry/package.ps1 tools/portable-entry/smoke-candidate.ps1 tests/portable-entry/OwnedTree.cs tests/release/test_portable_candidate.py; do
+          for f in .github/release/verify_candidate.py .github/release/make_manifest.py .github/release/ui_gate_check.py .github/release/KNOWN-LIMITS.txt tools/portable-entry/package.ps1 tools/portable-entry/smoke-candidate.ps1 tests/portable-entry/OwnedTree.cs tests/release/test_portable_candidate.py installer/StartApp.iss; do
             [ -f "$f" ] || { echo "workflow revision lacks $f"; exit 1; }
           done
           # Candidate revision must carry the UI gate scripts.
@@ -178,7 +178,7 @@ jobs:
         shell: pwsh
         run: |
           python --version; if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1','trusted/tests/portable-entry/OwnedTree.cs','trusted/tests/release/test_portable_candidate.py') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
+          foreach ($f in 'trusted/.github/release/verify_candidate.py','trusted/.github/release/make_manifest.py','trusted/.github/release/KNOWN-LIMITS.txt','trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1','trusted/tests/portable-entry/OwnedTree.cs','trusted/tests/release/test_portable_candidate.py','trusted/installer/StartApp.iss') { if (-not (Test-Path $f)) { "missing trusted file $f"; exit 1 } }
           if ((git -C trusted rev-parse HEAD) -ne $env:WORKFLOW_SHA) { 'trusted checkout differs from workflow revision'; exit 1 }
           if ((git -C src rev-parse HEAD) -ne $env:CANDIDATE_SHA) { 'candidate checkout differs from requested sha'; exit 1 }
           foreach($f in 'trusted/tools/portable-entry/package.ps1','trusted/tools/portable-entry/smoke-candidate.ps1') {
@@ -218,7 +218,7 @@ jobs:
         shell: pwsh
         run: |
           foreach($suffix in 'a','b') {
-            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/Start-app.exe' -Destination "src/portable-$suffix"
+            & ./trusted/tools/portable-entry/package.ps1 -Payload "src/pkg-$suffix" -Launcher 'src/portable-build/CTW-Launcher.exe' -Destination "src/portable-$suffix"
           }
       - name: Compare payloads (REPORT ONLY, never fails the job)
         shell: pwsh
@@ -228,6 +228,19 @@ jobs:
           $diff = Compare-Object (PayloadHashes 'portable-a') (PayloadHashes 'portable-b')
           if ($diff) { 'REPRODUCIBLE=no (same-runner, same-path comparison; report only)' | Tee-Object diag/reproducibility.txt; $diff | Format-Table | Out-String | Tee-Object diag/reproducibility-diff.txt }
           else { 'REPRODUCIBLE=yes (scoped: same runner image, same paths; not a cross-run guarantee)' | Tee-Object diag/reproducibility.txt }
+      - name: Build installer from the same payload (CTW-Launcher-Setup, checksum)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force cand | Out-Null
+          choco install innosetup --version 6.7.1 --no-progress -y
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\src\pkg-a" "/O$PWD\cand" "trusted\installer\StartApp.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $exe = @(Get-ChildItem cand/CTW-Launcher-Setup-*.exe)
+          if ($exe.Count -ne 1) { 'expected exactly one installer'; exit 1 }
+          $bytes = [System.IO.File]::ReadAllBytes($exe[0].FullName)
+          if ($bytes.Length -eq 0 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { 'installer is not a Windows executable'; exit 1 }
+          $hash = (Get-FileHash $exe[0].FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe[0].Name)" | Out-File -Encoding ascii "$($exe[0].FullName).sha256"
       - name: Build normalized ZIP, hash, BUILDINFO, manifest
         shell: pwsh
         run: |
@@ -319,7 +332,7 @@ jobs:
             --target "$CANDIDATE_SHA" \
             --title "v$VERSION (prototype draft)" \
             --notes "Prototype evaluation build. commit $CANDIDATE_SHA. Not a stable release. See KNOWN-LIMITS.txt." \
-            cand/StartApp-win-x64.zip cand/StartApp-win-x64.zip.sha256 cand/BUILDINFO.txt cand/manifest.json cand/reproducibility.txt
+            "cand/CTW-Launcher-Setup-$VERSION.exe" "cand/CTW-Launcher-Setup-$VERSION.exe.sha256" cand/BUILDINFO.txt cand/manifest.json cand/reproducibility.txt
           echo "draft prerelease created (not published)"
 
 # Distribution, publishing, pointer writes and main promotion remain separate

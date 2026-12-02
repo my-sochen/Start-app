@@ -1,0 +1,109 @@
+name: inapp-installer-update
+# Real Windows test of the beta in-app installer update. Branch-only, no publishing.
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+on:
+  push:
+    branches:
+    - feat/inapp-installer-update
+    paths:
+    - .github/inapp-update-trigger.txt
+    - .github/workflows/inapp-installer-update.yml
+    - tests/StartApp.InstallerUpdate/**
+    - tests/StartApp.InstallerUpdateUi/**
+    - .github/release/build_beta_descriptor.py
+    - .github/release/tests/**
+jobs:
+  update:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with: { persist-credentials: false }
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: '10.0.404'
+    - name: Python tests for the descriptor tool (fast)
+      shell: pwsh
+      run: |
+        python .github/release/tests/test_build_beta_descriptor.py
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Presentation unit tests for the update (fast)
+      shell: pwsh
+      run: |
+        dotnet test tests/StartApp.Presentation.Tests -c Release --filter "FullyQualifiedName~InstallerUpdate|FullyQualifiedName~BetaNotice|FullyQualifiedName~ApprovedCatalog|FullyQualifiedName~UpdatePackageApply|FullyQualifiedName~BetaDescriptorGolden"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - name: Publish older (beta.1) and newer (beta.2) app
+      shell: pwsh
+      run: |
+        foreach ($v in '0.2.0-beta.1','0.2.0-beta.2') {
+          dotnet publish src/StartApp.App/StartApp.App.csproj -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:StartAppReleaseVersion=$v -p:StartAppSourceCommit=$env:GITHUB_SHA -nr:false -o "payload-$v"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
+    - name: Install Inno Setup 6 and compile both installers
+      shell: pwsh
+      run: |
+        choco install innosetup --version 6.7.1 --no-progress -y
+        foreach ($v in '0.2.0-beta.1','0.2.0-beta.2') {
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$v" "/DSourceDir=$PWD\payload-$v" "/O$PWD\out" "installer\StartApp.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
+    - name: Real in-app update, old installed app to new, through the product code
+      shell: pwsh
+      run: |
+        dotnet run --project tests/StartApp.InstallerUpdate -c Release -- "$PWD/out" "$PWD/update-evidence"
+        if ($LASTEXITCODE -ne 0) { if (Test-Path update-evidence/error.txt) { Get-Content update-evidence/error.txt }; exit 1 }
+    - name: Installer fails after the app was closed (a file it must replace is held open)
+      shell: pwsh
+      run: |
+        $unins = Join-Path $env:LOCALAPPDATA 'Programs\StartApp\unins000.exe'
+        if (Test-Path $unins) { Start-Process $unins -ArgumentList '/VERYSILENT','/NORESTART' -Wait }
+        Remove-Item (Join-Path $env:LOCALAPPDATA 'CTWLauncher') -Recurse -Force -ErrorAction SilentlyContinue
+        dotnet run --project tests/StartApp.InstallerUpdate -c Release -- "$PWD/out" "$PWD/update-evidence" failure "$PWD/payload-0.2.0-beta.1" "$PWD/payload-0.2.0-beta.2"
+        if ($LASTEXITCODE -ne 0) { Write-Host "exit code $LASTEXITCODE"; if (Test-Path update-evidence/failure-progress.txt) { Get-Content update-evidence/failure-progress.txt }; if (Test-Path update-evidence/failure-error.txt) { Get-Content update-evidence/failure-error.txt }; if (Test-Path update-evidence/failure-observations.json) { Get-Content update-evidence/failure-observations.json }; exit 1 }
+        Get-Content update-evidence/failure-observations.json
+    - name: Update screen from the real app code, Hebrew status texts, screenshots
+      if: always()
+      shell: pwsh
+      run: |
+        dotnet build tests/StartApp.InstallerUpdateUi -c Release
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        $exe = Get-ChildItem tests/StartApp.InstallerUpdateUi/bin/Release -Recurse -Filter StartApp.InstallerUpdateUi.exe | Select-Object -First 1
+        $p = Start-Process $exe.FullName -ArgumentList "`"$PWD/update-ui`"" -PassThru
+        if (-not $p.WaitForExit(150000)) { $p.Kill(); "UI process did not exit in 150 s" }
+        if (Test-Path update-ui/ui-progress.txt) { Get-Content update-ui/ui-progress.txt }
+        if (Test-Path update-ui/ui-error.txt) { Get-Content update-ui/ui-error.txt }
+        if (-not $p.HasExited -or $p.ExitCode -ne 0) { exit 1 }
+        Get-ChildItem update-ui -Filter *.png | ForEach-Object { "$($_.Name) $($_.Length)" }
+    - name: Signature and antivirus facts for the installer (what can be checked remotely)
+      if: always()
+      shell: pwsh
+      run: |
+        $f = (Get-ChildItem out -Filter 'CTW-Launcher-Setup-0.2.0-beta.2.exe').FullName
+        $lines = @()
+        $sig = Get-AuthenticodeSignature $f
+        $lines += "Authenticode status: $($sig.Status) ($($sig.StatusMessage))"
+        $lines += "Signer: $($sig.SignerCertificate.Subject)"
+        $lines += "Zone.Identifier on this build output: $([bool](Get-Item $f -Stream Zone.Identifier -ErrorAction SilentlyContinue))"
+        try { $mp = Get-MpComputerStatus; $lines += "Defender enabled: $($mp.AntivirusEnabled); realtime: $($mp.RealTimeProtectionEnabled); signatures: $($mp.AntivirusSignatureVersion)" } catch { $lines += "Defender status unavailable: $($_.Exception.Message)" }
+        $mpcmd = Get-ChildItem "$env:ProgramFiles\Windows Defender\MpCmdRun.exe", "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+        if ($mpcmd) { $o = & $mpcmd.FullName -Scan -ScanType 3 -File $f -DisableRemediation 2>&1; $lines += "Defender scan exit code: $LASTEXITCODE"; $lines += ($o | Out-String) } else { $lines += "MpCmdRun not found" }
+        New-Item -ItemType Directory -Force update-evidence | Out-Null
+        $lines | Tee-Object -FilePath update-evidence/signature-av.txt
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: inapp-installer-update-evidence
+        path: |
+          update-evidence/checks.json
+          update-evidence/error.txt
+          update-evidence/setup.log
+          update-evidence/failure-*
+          update-evidence/signature-av.txt
+          update-ui/*.png
+          update-ui/ui-*
+        retention-days: 7

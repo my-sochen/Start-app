@@ -1,0 +1,39 @@
+name: installer-edge-host
+permissions:
+  contents: read
+on:
+  push:
+    branches:
+    - feat/installer-edge-host
+    - fix/edge-host-review-1
+    - dev
+    - test
+    paths:
+    - installer/**
+    - tools/bridge-host/**
+    - .github/installer/verify-edge-host.ps1
+    - .github/workflows/installer-edge-host.yml
+jobs:
+  edge-host:
+    if: github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with: { persist-credentials: false }
+    - name: Install Inno Setup 6
+      shell: pwsh
+      run: choco install innosetup --version 6.7.1 --no-progress -y
+    - name: Edge helper registration checks
+      shell: pwsh
+      run: ./.github/installer/verify-edge-host.ps1
+    - name: Extension first, app installed later (Edge keeps running)
+      shell: pwsh
+      run: ./.github/e2e/ext-first-then-app.ps1
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: edge-host-evidence
+        path: |
+          installer-evidence/
+          ext-first-out/

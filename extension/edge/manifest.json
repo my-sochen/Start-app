@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "CTW Launcher Site Bridge",
+  "version": "0.1.0",
+  "description": "Lets the CTW Launcher desktop app read open sites and look up site names and icons. Local only, nothing leaves this computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsCWPxN0bLbRy5jxb6TS3105cmiuILlDYVHep+HZE+Td8ZH9OJ4foLuXuKQTHGTNjz3RdOOWciUHDce4XoPw+qZrA8KQTASReP0lRt6vbtVgRcEO0NVEDlF3f90zyzqt9+hkd3F7fDrtQ2w6sU1oTd+vHif8rHopiQw6AdvAyl1BuUHnpNrqpkGQRrNjC2QuM9V5J9GZPcFsUJ0TyNOq3mN1PHYT3tbHX6hPzP6gGZz8wxsEhvJGH/hYqFndNFm7T+2s99NUwhntxIwcfOvFyYl6s+Tu/jJ1lTqtOVJTPROVvL0r4sqpjDPfVhR8oXy4nmPt2AkoJYGvgkI8zhQl5iwIDAQAB",
+  "permissions": ["nativeMessaging", "favicon", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" }
+}

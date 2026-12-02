@@ -1,4 +1,4 @@
-# Search visibility preparation (Google) - Start-app site
+# Search visibility preparation (Google) - CTW Launcher site
 
 Owner request (2026-11-15, WhatsApp): the site should appear in Google search
 results. Scope here is PREPARATION only: what the site itself can carry, plus
@@ -53,7 +53,7 @@ ranking are Google's decisions and are not guaranteed or timed by us.
 
 ## Honest limits
 
-- "Appears in Google" for the brand term (Start-app / Startapp) is a
+- "Appears in Google" for the brand term (CTW Launcher / Startapp) is a
   hypothesis, not settled: a github.io project page with little external
   linkage may rank weakly regardless of this preparation. No ranking
   promise is made or implied.

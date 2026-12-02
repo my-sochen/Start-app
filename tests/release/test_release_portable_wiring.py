@@ -17,7 +17,14 @@ DRAFT_GATE = "    if: ${{ needs.resolve.outputs.on_main == 'true' && needs.tests
 
 def assert_draft_policy(case, text, baseline):
     draft = text.split('  draft-prerelease:', 1)[1]
-    case.assertEqual(draft, baseline.split('  draft-prerelease:', 1)[1])
+    # The ONLY allowed difference from the reviewed baseline: the uploaded asset list
+    # (installer-only beta: installer + its sha256 instead of the zip + its sha256).
+    # Needs owner/release-owner review; every gate, environment and permission stays identical.
+    expected = baseline.split('  draft-prerelease:', 1)[1].replace(
+        'cand/StartApp-win-x64.zip cand/StartApp-win-x64.zip.sha256 cand/BUILDINFO.txt',
+        '"cand/CTW-Launcher-Setup-$VERSION.exe" "cand/CTW-Launcher-Setup-$VERSION.exe.sha256" cand/BUILDINFO.txt', 1)
+    case.assertNotEqual(expected, baseline.split('  draft-prerelease:', 1)[1])
+    case.assertEqual(draft, expected)
     case.assertIn(DRAFT_GATE, draft)
     case.assertIn('    environment: prototype-release\n', draft)
     case.assertIn('      contents: write\n', draft)

@@ -19,7 +19,8 @@ public sealed class TargetIcon : Image
     public string Target { get => (string)GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
     public string ItemType { get => (string)GetValue(ItemTypeProperty); set => SetValue(ItemTypeProperty, value); }
     private int _request;
-    public TargetIcon() { Width = Height = 18; Stretch = Stretch.Uniform; Loaded += (_, _) => Refresh(); Unloaded += (_, _) => _request++; IsHitTestVisible = false; }
+    public TargetIcon() { Width = Height = 18; Stretch = Stretch.Uniform; Loaded += (_, _) => { SiteIconRegistry.Changed += OnSyncedIcons; Refresh(); }; Unloaded += (_, _) => { _request++; SiteIconRegistry.Changed -= OnSyncedIcons; }; IsHitTestVisible = false; }
+    private void OnSyncedIcons() => Dispatcher.BeginInvoke(new Action(Refresh));
     private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((TargetIcon)d).Refresh();
     private async void Refresh()
     {
@@ -45,6 +46,7 @@ internal static class TargetIconLoader
         if (type == "Folder") return null;
         var safeTarget = type == "Link" ? ItemIconPolicy.WebIconAddress(target) : target;
         if (safeTarget is null) return null;
+        if (type == "Link" && SiteIconRegistry.Load(safeTarget) is { } synced) return synced;
         var key = type + "\n" + safeTarget;
         Task<ImageSource?> task;
         lock (Gate)
@@ -113,7 +115,8 @@ internal static class TargetIconLoader
             "Program" => "M2,2 L18,2 18,18 2,18 Z M2,6 L18,6 M5,4 L6,4 M8,4 L9,4",
             _ => "M4,1 L12,1 17,6 17,19 4,19 Z M12,1 L12,6 17,6 M7,10 L14,10 M7,14 L14,14"
         };
-        var drawing = new GeometryDrawing(Brushes.Transparent, new Pen(Brushes.SlateGray, 1.25), Geometry.Parse(geometry));
+        var fallbackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#4766A5")); fallbackBrush.Freeze();
+        var drawing = new GeometryDrawing(Brushes.Transparent, new Pen(fallbackBrush, 1.25), Geometry.Parse(geometry));
         var image = new DrawingImage(drawing); image.Freeze(); return image;
     }
 }
