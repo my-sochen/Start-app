@@ -41,4 +41,18 @@ public class AliasTests
         var c1 = c.AddToWorkspace(b.Id, it.Id, null, m.Name); var c2 = c.AddToWorkspace(b.Id, it.Id, null, n.Name ?? it.Name);
         Assert.Equal("mine", c1.Name); Assert.Null(c2.Name);
     }
+    [Fact] public void An_alias_equal_to_the_new_automatic_name_after_an_address_change_is_dropped()
+    {
+        var c = new Catalog(new Store()); var w = c.CreateWorkspace("w");
+        var it = c.GetOrAddItem(ItemType.Link, "old.example", "https://old.example/"); var m = c.AddToWorkspace(w.Id, it.Id, null, "new.example");
+        c.ReplaceTargetLocal(w.Id, m.Id!, "https://new.example/");
+        Assert.Null(c.Store.Workspaces.Single().Items.Single().Name);
+    }
+    [Fact] public void Alias_only_update_keeps_the_local_description_when_the_caller_passes_it()
+    {
+        var c = new Catalog(new Store()); var w = c.CreateWorkspace("w");
+        var it = c.GetOrAddItem(ItemType.Link, "example.com", "https://example.com/"); var m = c.AddToWorkspace(w.Id, it.Id, null, null, "my note");
+        c.UpdateInstance(w.Id, m.Id!, "alias", c.Store.Workspaces.Single().Items.Single().Description);
+        var saved = c.Store.Workspaces.Single().Items.Single(); Assert.Equal("alias", saved.Name); Assert.Equal("my note", saved.Description);
+    }
 }
