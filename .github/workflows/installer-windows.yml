@@ -18,6 +18,7 @@ on:
     - feat/installer-edge-host
     - fix/edge-host-review-1
     - dev
+    - test
     paths:
     - installer/**
     - tools/bridge-host/**
