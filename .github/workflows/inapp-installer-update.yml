@@ -9,6 +9,7 @@ on:
   push:
     branches:
     - feat/inapp-installer-update
+    - test
     paths:
     - .github/inapp-update-trigger.txt
     - .github/workflows/inapp-installer-update.yml
