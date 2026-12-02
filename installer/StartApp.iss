@@ -365,7 +365,7 @@ begin
       '  "type": "stdio",' + #13#10 +
       '  "allowed_origins": ["chrome-extension://{#ExtensionId}/"]' + #13#10 + '}';
     { UTF-8: Edge requires UTF-8 manifests, and the install path can hold non-ASCII characters (user name). }
-    if not SaveStringToUTF8File(ExpandConstant('{app}\bridge\{#HostName}.json'), HostJson, False) then
+    if not SaveStringsToUTF8FileWithoutBOM(ExpandConstant('{app}\bridge\{#HostName}.json'), [HostJson], False) then
       Log('Setup: failed to write the Edge helper registration file');
   end;
 #endif
