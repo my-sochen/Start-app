@@ -2,3 +2,4 @@ upgrade-real-4
 n1
 own data folder 2026-12-01
 test stage run 2026-12-02
+pre-rename fixture pin 2026-12-02
