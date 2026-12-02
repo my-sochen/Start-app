@@ -7,8 +7,8 @@ const url=(l,p)=>origin+(l==='he'&&p==='index'?'/':'/'+(l==='he'?'':l+'/')+p+'.h
 let count=0;const ok=(yes,msg)=>{assert.ok(yes,msg);count++};
 const sitemap=readFileSync(new URL('sitemap.xml',site),'utf8');
 const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-ok(locs.length===16&&new Set(locs).size===16,'16 unique sitemap entries');
-for(const l of langs)for(const p of ['index','docs']){
+ok(locs.length===24&&new Set(locs).size===24,'24 unique sitemap entries');
+for(const l of langs)for(const p of ['index','docs','privacy']){
  const html=readFileSync(new URL((l==='he'?'':l+'/')+p+'.html',site),'utf8');
  const canonical=html.match(/<link\b(?=[^>]*rel="canonical")(?=[^>]*href="([^"]+)")[^>]*>/);
  ok(canonical&&canonical[1]===url(l,p),l+' '+p+' self canonical');
