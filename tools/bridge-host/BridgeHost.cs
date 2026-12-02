@@ -83,6 +83,8 @@ static class BridgeHost
                 server = new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, security);
             }
             catch (IOException e) { Log("pipe name busy, retrying (" + e.Message + ")"); Thread.Sleep(1000); continue; }
+            // Windows reports a busy single-instance pipe name as access denied on the second server.
+            catch (UnauthorizedAccessException e) { Log("pipe name busy, retrying (" + e.Message + ")"); Thread.Sleep(1000); continue; }
             using (server)
             {
                 Log("pipe waiting"); server.WaitForConnection(); Log("pipe client connected");
