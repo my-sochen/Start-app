@@ -617,7 +617,7 @@ for (const path of ["/", "/docs.html"]) {
   } else {
     const cs=await ctaState(page); ok(cs.disabled&&cs.label==="הורדה לא זמינה"&&cs.detailHidden,"no-JS home: disabled truthful CTA and hidden verification panel");
   }
-  ok(hrefs.every(h=>/^(index|docs)\.html/.test(h)), `no-JS ${path}: nav links are real hrefs`);
+  ok(hrefs.every(h=>/^(index|docs|privacy)\.html/.test(h)), `no-JS ${path}: nav links are real hrefs`);
   await page.close();
 }
 
