@@ -174,14 +174,21 @@ public sealed class GitHubReleasePackageTransport : IUpdatePackageTransport, IDi
         if (response.StatusCode != HttpStatusCode.OK) throw Bad("Asset metadata unavailable");
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         if (bytes.Length > 1048576) throw Bad("Asset metadata size");
-        using var doc = JsonDocument.Parse(bytes);
-        var root = doc.RootElement;
-        if (root.GetProperty("id").GetInt64() != assetId) throw Bad("Asset identity");
-        if (root.GetProperty("size").GetInt64() != expectedSize) throw Bad("Asset size changed");
-        if (root.GetProperty("state").GetString() != "uploaded") throw Bad("Asset state");
-        var url = root.GetProperty("browser_download_url").GetString() ?? throw Bad("Asset url");
-        if (!url.StartsWith(DownloadPrefix, StringComparison.Ordinal)) throw Bad("Asset url identity");
-        return url;
+        try
+        {
+            using var doc = JsonDocument.Parse(bytes);
+            var root = doc.RootElement;
+            if (root.GetProperty("id").GetInt64() != assetId) throw Bad("Asset identity");
+            if (root.GetProperty("size").GetInt64() != expectedSize) throw Bad("Asset size changed");
+            if (root.GetProperty("state").GetString() != "uploaded") throw Bad("Asset state");
+            var url = root.GetProperty("browser_download_url").GetString() ?? throw Bad("Asset url");
+            // The URL must still be under the fixed release path after the URL parser normalizes it (no dot segments, no other host).
+            if (!url.StartsWith(DownloadPrefix, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out var parsed) || !parsed.AbsoluteUri.StartsWith(DownloadPrefix, StringComparison.Ordinal)) throw Bad("Asset url identity");
+            return url;
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        { throw Bad("Asset metadata malformed"); } // one error type, so the update screen never stays on "downloading"
+
     }
 
     private async Task<HttpResponseMessage> GetWithOneRedirect(string url, CancellationToken cancellationToken)
