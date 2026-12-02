@@ -13,12 +13,12 @@ Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; pu
 $A = [System.Windows.Automation.AutomationElement]; $CT = [System.Windows.Automation.ControlType]; $PC = [System.Windows.Automation.PropertyCondition]; $TS = [System.Windows.Automation.TreeScope]
 
 # ---- the helper and the Edge registration come from the INSTALLER (installed earlier by the workflow); only the extension is loaded unpacked ----
+$extId = 'pmpfghghjgkepmphkkaddfhbifapgpgd'
 $regKey = 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.startapp.sitebridge'
 Check 'installer registered the helper for Edge' (Test-Path $regKey) ''
 $hostJson = (Get-ItemProperty $regKey).'(default)'
 Check 'registered helper file exists' ($hostJson -and (Test-Path $hostJson)) $hostJson
 Check 'registered helper allows the extension id' ((Get-Content $hostJson -Raw) -like "*chrome-extension://$extId/*") ''
-$extId = 'pmpfghghjgkepmphkkaddfhbifapgpgd'
 $work = Join-Path $PWD 'site-sync-work'; Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $work | Out-Null
 Copy-Item -Recurse extension/edge "$work/ext"
 $prof = Join-Path $env:TEMP 'site-sync-edge-profile'
