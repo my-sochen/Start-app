@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="canonical" href="https://my-sochen.github.io/Start-app/en/docs.html" />
-    <meta name="description" content="Start-app: User guide for evaluation prototype, not stable version." />
+    <meta name="description" content="CTW Launcher: User guide for evaluation prototype, not stable version." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" />
-    <title>start app</title>
+    <title>CTW Launcher</title>
     <link rel="icon" href="../icons/favicon.svg?v=blue-trace" type="image/svg+xml" sizes="any" />
     <link rel="stylesheet" href="../styles.css" />
 <link rel="alternate" hreflang="he" href="https://my-sochen.github.io/Start-app/docs.html" />
@@ -23,7 +23,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <div class="pinned-top">
     <header>
-      <a class="brand" href="index.html" aria-label="Start-app, home page"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><span class="wordmark"><span class="s-long">S</span>tart-app</span></a>
+      <a class="brand" href="index.html" aria-label="CTW Launcher, home page"><i aria-hidden="true"><img src="../icons/header-ufo.svg" width="29" height="29" alt="" /></i><img class="brand-logo" src="../icons/ctw-launcher-logo-header.svg" alt="CTW Launcher" height="22"/></a>
       <nav aria-label="main navigation">
         <a href="docs.html" aria-current="page">User guide</a><a href="index.html">Download</a>
       </nav>
@@ -36,7 +36,7 @@
     <main id="main" class="wrap">
       <div class="docs-intro">
         <p class="eyebrow">User guide</p>
-        <h1 tabindex="-1">guide Start-app</h1>
+        <h1 tabindex="-1">guide CTW Launcher</h1>
         <p class="lead">Step by step in version 0.1.0-proto.2: creating a workspace, adding items, capture, launch and save - with real app screenshots and the limitations worth knowing.</p>
         <p class="pill">Evaluation prototype, not a stable release</p>
         <details class="version-switch"><summary>Guide version: <bdi>0.1.0-proto.2</bdi></summary><nav aria-label="Choose guide version"><a dir="ltr" aria-current="true" href="docs.html">0.1.0-proto.2</a><a dir="ltr" href="../proto1/en/docs.html">0.1.0-proto.1</a></nav></details>
@@ -46,7 +46,7 @@
           <label for="doc-search">Search the chapters of the guide</label><input id="doc-search" type="search" placeholder="For example: saving or capturing" autocomplete="off" />
           <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
           <nav aria-label="The chapters of the guide">
-            <a href="#about">what is it Start-app</a><a href="#install">System and installation requirements</a><a href="#main-screen">The main screen: the environment view</a><a href="#create">Creating a new work environment</a><a href="#items">Adding items manually</a><a href="#capture">Capture: scanning, selection and duplication</a><a href="#edit">Editing environment and items</a><a href="#launch">Launch environment and tests before opening</a><a href="#limits">Known limitations</a><a href="#storage">Save and local storage</a><a href="#privacy">Privacy in a nutshell</a><a href="#faq">frequently asked questions</a>
+            <a href="#about">what is it CTW Launcher</a><a href="#install">System and installation requirements</a><a href="#main-screen">The main screen: the environment view</a><a href="#create">Creating a new work environment</a><a href="#items">Adding items manually</a><a href="#capture">Capture: scanning, selection and duplication</a><a href="#edit">Editing environment and items</a><a href="#launch">Launch environment and tests before opening</a><a href="#limits">Known limitations</a><a href="#storage">Save and local storage</a><a href="#privacy">Privacy in a nutshell</a><a href="#faq">frequently asked questions</a>
           </nav>
           <p class="note">The search is local to the page. without sending the data.</p>
         </aside>
@@ -54,8 +54,8 @@
           <p class="no-results" id="no-results" hidden>No chapters found. Try another word or clear the search.</p>
           <section id="about" class="doc-section" data-doc>
             <span class="doc-kicker">Getting started</span>
-            <h2>what is it Start-app</h2>
-            <p>Start-app Saves programs, folders, files and links under one environment name. The next time you open the computer, the "Run" command opens all the items together, without selecting each one again.</p>
+            <h2>what is it CTW Launcher</h2>
+            <p>CTW Launcher Saves programs, folders, files and links under one environment name. The next time you open the computer, the "Run" command opens all the items together, without selecting each one again.</p>
             <p>This guide describes version 0.1.0-proto.2 and follows the whole flow: the main screen, creating a workspace, adding items manually or by capture, editing, launching and saving. Chapter <a href="#limits">Known limitations</a> Centralize in one place everything that the application does not do.</p>
           </section>
           <section id="install" class="doc-section" data-doc>
@@ -65,14 +65,25 @@
             <p class="doc-version-download">The download of the version this guide describes, 0.1.0-proto.2, is <a href="index.html?version=v0.1.0-proto.2#download">in the versions list on the home page</a>, with the version number, file size and its sha256 for checking before installation. The download happens only there, not from the guide page.</p>
             <p class="doc-download"><a class="button" href="index.html?version=v0.1.0-proto.2#download">Go to download</a></p>
             <h3>Activation after download</h3>
-            <p>The download is a ZIP file, not an installer. After downloading:</p>
-            <ol class="steps-list">
+            <p data-layout-zip-intro>The download is a ZIP file, not an installer. After downloading:</p>
+            <ol class="steps-list" data-layout-zip-steps>
               <li>Extract all the files from the ZIP to a folder.</li>
               <li>Run <bdi><code>Start-app.exe</code></bdi> in the main folder.</li>
               <li>Keep the folder <bdi><code>App</code></bdi> next to the file, and always move the whole folder together.</li>
             </ol>
-            <p>The application includes its runtime environment, so there is no need to install .NET separately. No registration, account or login. The data is saved to a local file in<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
-            <p>What was tested: This prototype was built as a standalone Windows x64 application, and successfully started and shut down on a hosted Windows Server 2025 server. Not independently tested on home Windows 11, and there is no minimum Windows version commitment. There is no guarantee that security warnings or antivirus software alerts will not appear.</p>
+            <div data-layout-installer hidden>
+              <p>The download is an installer (an EXE file). After downloading:</p>
+              <ol class="steps-list">
+                <li>Open the installer file you downloaded and run it.</li>
+                <li>In the setup window (in English), choose whether to create a desktop shortcut, whether to launch CTW Launcher when setup finishes, and whether to start it when you sign in to Windows. The last option is off by default.</li>
+                <li>The installation is for the current user only and does not need administrator rights. You can remove CTW Launcher from the Windows app list.</li>
+              </ol>
+              <p>The installer is not digitally signed, so Windows may show a warning before it runs. Download it only from this page and check the sha256 shown in the technical details.</p>
+            </div>
+            <p data-layout-proto-only>The application includes its runtime environment, so there is no need to install .NET separately. No registration, account or login. The data is saved to a local file in<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.</p>
+            <p data-layout-installer hidden>The installer includes the runtime, so you do not need to install .NET separately. No registration, account or login. CTW Launcher keeps its data in its own folder, <code>%LOCALAPPDATA%\CTWLauncher</code>, and starts empty. It does not show or change data from the prototype versions, which use a different folder.</p>
+            <p data-layout-proto-only>What was tested: This prototype was built as a standalone Windows x64 application, and successfully started and shut down on a hosted Windows Server 2025 server. Not independently tested on home Windows 11, and there is no minimum Windows version commitment. There is no guarantee that security warnings or antivirus software alerts will not appear.</p>
+            <p data-layout-installer hidden>What was checked: automated tests on a hosted Windows machine ran the installer and started the app. Reinstalling and upgrading from the earlier name Start-app kept the saved data, and uninstalling removed the program but kept the data. The first start is empty even when prototype data exists. This was not tried by hand on a home computer, there is no commitment to a minimum Windows version, and security warnings may appear because the installer is not signed.</p>
             <h3>Version update</h3>
             <p>Update checking is done from the app's settings screen, and only approved versions are offered there. The download is from the official site and installation is manual: there is no automatic update.</p>
             <figure class="shot">
@@ -172,7 +183,8 @@
           <section id="storage" class="doc-section" data-doc>
             <span class="doc-kicker">Reliability</span>
             <h2>Save and local storage</h2>
-            <p>In the current project design, the workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Changes are saved only when you explicitly click Save.</p>
+            <p data-layout-proto-only>In the current project design, the workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\StartApp\store.json</code>. Changes are saved only when you explicitly click Save.</p>
+            <p data-layout-installer hidden>In the beta, workspaces are saved in a local file on the computer: <code>%LOCALAPPDATA%\CTWLauncher\store.json</code>. Changes are saved only when you explicitly click Save.</p>
           </section>
           <section id="privacy" class="doc-section" data-doc>
             <span class="doc-kicker">Reliability</span>
@@ -183,7 +195,7 @@
           <section id="faq" class="doc-section" data-doc>
             <span class="doc-kicker">Reliability</span>
             <h2>frequently asked questions</h2>
-            <h3>what Start-app doing?</h3>
+            <h3>what CTW Launcher doing?</h3>
             <p>Saves programs, folders, files and links under one environment name, and opens them all together with the "Run" command.</p>
             <h3>Will everything open be back exactly as it was?</h3>
             <p>Not guaranteed. There is no automatic capture of documents that are open within programs, recovery of unsaved content or promise of window placement. Opening is a request to the operating system, with preliminary checks and reporting.</p>

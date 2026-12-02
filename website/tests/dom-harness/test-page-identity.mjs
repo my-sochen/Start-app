@@ -16,7 +16,7 @@ try{
   if(!js&&['','en/'].includes(lang)&&page.endsWith('.html')){await p.screenshot({path:out+`/logo-${lang.replaceAll('/','-')}${page.replaceAll('/','-')}-${w}.png`});}
   if(js&&page==='docs.html'){
    const nav=await p.$eval('header > nav a:last-child',e=>e.href);check(!new URL(nav).hash&&!new URL(nav).search,'top Download has no jump parameters');
-   await p.evaluate(()=>{window.__sameDocumentNavProbe=true;window.scrollTo(0,600)});await p.click('header > nav a:last-child');await p.waitForFunction(()=>document.body.dataset.page==='index.html');
+   await p.evaluate(()=>{window.__sameDocumentNavProbe=true;window.scrollTo({top:600,behavior:'instant'})});await p.waitForFunction(()=>Math.abs(window.scrollY-600)<2);await p.click('header > nav a:last-child');await p.waitForFunction(()=>document.body.dataset.page==='index.html');
    check(await p.evaluate(()=>window.__sameDocumentNavProbe&&window.scrollY===0),'top Download opens home at top without full reload');
   }
   await p.close();

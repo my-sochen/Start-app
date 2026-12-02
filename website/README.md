@@ -1,4 +1,4 @@
-# Start-app website
+# CTW Launcher website
 
 Static site: a minimal landing page (`index.html`) and a user guide (`docs.html`, twelve searchable chapters with real application screenshots in `shots/`). No build step, package install, external fonts or runtime dependencies.
 

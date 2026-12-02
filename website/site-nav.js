@@ -193,7 +193,8 @@ function tr(text) { return typeof window !== "undefined" && window.StartAppI18n 
       }
     }
     var pageHeading = document.querySelector("main h1");
-    announce(tr("נטען: ") + (pageHeading ? pageHeading.textContent.trim().replace(/\s+/g, " ") : document.title));
+    var headingText = pageHeading ? (pageHeading.textContent.trim() || ((pageHeading.querySelector("img[alt]") || {}).alt || "")).replace(/\s+/g, " ") : "";
+    announce(tr("נטען: ") + (headingText || document.title));
     // Re-validate the CTAs only after the swap's scroll/focus state (and any
     // armed pending restore) exists: a terminal render path that settles
     // synchronously (the missing-StartAppPointer fail-closed path) dispatches

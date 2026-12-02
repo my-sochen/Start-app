@@ -401,4 +401,59 @@ t("history controls carry version and tag in their accessible label", () => {
   assert.ok(!catalog.includes("Not loaded by HTML"), "stale inactive-consumer comment reconciled");
 });
 
+const INSTALLER = {
+  ...VALID,
+  layout: "installer-v1",
+  channel: "beta",
+  version: "0.2.0-beta.1",
+  tag: "v0.2.0-beta.1",
+  asset: "CTW-Launcher-Setup-0.2.0-beta.1.exe",
+  url: "https://github.com/my-sochen/Start-app/releases/download/v0.2.0-beta.1/CTW-Launcher-Setup-0.2.0-beta.1.exe",
+};
+
+t("installer layout: exact versioned installer asset validates", () => {
+  const r = P.validate(INSTALLER);
+  assert.equal(r.state, "ok");
+  assert.equal(r.pointer.layout, "installer-v1");
+  assert.equal(r.pointer.url, INSTALLER.url);
+});
+
+t("installer layout: the zip layouts and the prototype channel still validate as before", () => {
+  assert.equal(P.validate(VALID).state, "ok");
+  assert.equal(P.validate({ ...VALID, layout: "portable-v1" }).state, "ok");
+  assert.equal(P.validate({ ...VALID, channel: "beta" }).state, "invalid");
+  assert.equal(P.validate({ ...VALID, version: "0.2.0-beta.1", tag: "v0.2.0-beta.1" }).state, "invalid");
+});
+
+t("installer layout: wrong asset, wrong url, other repo or zip asset are refused", () => {
+  assert.equal(P.validate({ ...INSTALLER, asset: "StartApp-win-x64.zip" }).state, "invalid");
+  assert.equal(P.validate({ ...INSTALLER, asset: "CTW-Launcher-Setup-0.2.0-beta.2.exe" }).state, "invalid");
+  assert.equal(P.validate({ ...INSTALLER, url: INSTALLER.url.replace("my-sochen/Start-app", "other/repo") }).state, "invalid");
+  assert.equal(P.validate({ ...INSTALLER, url: INSTALLER.url.replace("v0.2.0-beta.1/CTW", "v0.2.0-beta.0/CTW") }).state, "invalid");
+  assert.equal(P.validate({ ...INSTALLER, tag: "v0.2.0-beta.9" }).state, "invalid");
+  assert.equal(P.validate({ ...INSTALLER, channel: "stable" }).state, "invalid");
+});
+
+t("installer layout: every guide page has the installer steps and the zip lead-in is switchable", () => {
+  for (const f of ["docs.html", "en/docs.html", "ru/docs.html", "zh-Hans/docs.html", "ja/docs.html", "fr/docs.html", "es/docs.html", "de/docs.html"]) {
+    const html = readFileSync(join(SITE, f), "utf8");
+    assert.ok(/<div data-layout-installer hidden>/.test(html), f + " installer block hidden by default");
+    assert.ok(html.includes("<p data-layout-zip-intro>"), f + " zip lead-in is switchable");
+    assert.ok(/sha256/.test(html.split("data-layout-installer")[1].split("</div>")[0]), f + " installer text points to the sha256 check");
+  }
+  assert.ok(WIRE.includes("data-layout-installer") && WIRE.includes("data-layout-zip-intro"), "wire toggles the installer copy");
+});
+
+t("installer layout: beta wording replaces the prototype data, tested and storage paragraphs", () => {
+  for (const f of ["docs.html", "en/docs.html", "ru/docs.html", "zh-Hans/docs.html", "ja/docs.html", "fr/docs.html", "es/docs.html", "de/docs.html"]) {
+    const html = readFileSync(join(SITE, f), "utf8");
+    assert.equal((html.match(/data-layout-proto-only/g) || []).length, 3, f + " three prototype-only paragraphs");
+    assert.equal((html.match(/<p data-layout-installer hidden>/g) || []).length, 3, f + " three beta installer paragraphs");
+    assert.ok(html.includes("CTWLauncher\\store.json"), f + " storage chapter names the beta folder");
+    const proto = html.split("data-layout-proto-only").slice(1).join(" ");
+    assert.ok(proto.includes("StartApp\\store.json"), f + " prototype wording keeps its own folder");
+  }
+  assert.ok(WIRE.includes("data-layout-proto-only"), "wire hides the prototype-only paragraphs for the installer layout");
+});
+
 console.log(passed + " tests passed");
