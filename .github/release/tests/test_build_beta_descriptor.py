@@ -33,7 +33,7 @@ def fixture():
 
 
 class Run:
-    def __init__(self, tc, fx=None, ptr=None, current=None, approval="owner-approved-2026-12-02", out_name="proposal.json"):
+    def __init__(self, tc, fx=None, ptr=None, current=None, approval="synthetic-approval-not-real", out_name="proposal.json"):
         self.tc = tc
         self.tmp = tempfile.TemporaryDirectory(); tc.addCleanup(self.tmp.cleanup)
         d = Path(self.tmp.name)
