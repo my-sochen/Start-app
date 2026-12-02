@@ -137,11 +137,14 @@ Get-Process -Id $p.Id -ErrorAction SilentlyContinue | Stop-Process -Force -Error
 Install-To $exe $target | Out-Null
 $running = Start-Helper (Join-Path $target 'bridge\CTWBridgeHost.exe')
 Start-Sleep -Seconds 2
-$before = (Get-Item (Join-Path $target 'bridge\CTWBridgeHost.exe')).LastWriteTimeUtc
+# The build is deterministic, so a replaced exe keeps the same timestamp as the first install.
+# Age the installed file first: after the update, only a real replacement carries the newer build time.
+$aged = (Get-Date).ToUniversalTime().AddDays(-2)
+(Get-Item (Join-Path $target 'bridge\CTWBridgeHost.exe')).LastWriteTimeUtc = $aged
 $proc = Install-To $exe $target
 Start-Sleep -Seconds 2
 Check 'update with the helper running: installer exit code 0' ($proc.ExitCode -eq 0)
-Check 'update with the helper running: exe replaced' ((Get-Item (Join-Path $target 'bridge\CTWBridgeHost.exe')).LastWriteTimeUtc -gt $before)
+Check 'update with the helper running: exe replaced' ((Get-Item (Join-Path $target 'bridge\CTWBridgeHost.exe')).LastWriteTimeUtc -gt $aged)
 Get-Process -Id $running.Id -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 # Upgrade directions between id and no-id builds.
 Install-To $exeNo $target | Out-Null   # no-id over id: registration must go

@@ -310,6 +310,16 @@ begin
   DetailsMemo.SelStart := Length(DetailsMemo.Text);
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  KillCode: Integer;
+begin
+  { A running Edge helper locks its exe and a silent update could not replace it. Stop it first;
+    the extension reconnects on its own retry and the helper starts again when needed. }
+  Exec('taskkill.exe', '/F /IM CTWBridgeHost.exe', '', SW_HIDE, ewWaitUntilTerminated, KillCode);
+  Result := '';
+end;
+
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
 begin
   if MaxProgress > 0 then
