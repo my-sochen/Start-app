@@ -12,7 +12,7 @@ MODALS = {
     'AddressEditOpen', 'OpenWithOpen', 'PickerOpen', 'DesignEditOpen',
     'CategoryEditOpen', 'UnsavedOpen', 'SelectionPending',
     'OpenDecisionPending', 'LastResultsOpen',
-    'DefaultConfirmOpen',
+    'DefaultConfirmOpen', 'BrowserPromptOpen',
 }
 
 
@@ -54,7 +54,7 @@ class OverlayRows(unittest.TestCase):
                 self.assertEqual('0', layer.get('Grid.Row', '0'), binding)
                 self.assertEqual('4' if binding == visibility('UnsavedOpen') else '3', layer.get('Grid.RowSpan'), binding)
             self.assertEqual(NS + ('Border' if binding in
-                             (visibility('SaveBlocked'), visibility('ToastVisible'))
+                             (visibility('SaveBlocked'), visibility('ToastVisible'), visibility('BrowserPromptOpen'))
                              else 'Grid'), layer.tag, binding)
         # The capture view is still one content layer; extraction must not let it
         # cover the header or change its visibility policy. Check the host and
