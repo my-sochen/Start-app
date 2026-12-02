@@ -63,6 +63,11 @@ public sealed class Store
     public int SchemaVersion { get; set; } = 7;
     /// <summary>Opt-in only: hiding the main window on close keeps the app available in the notification area.</summary>
     public bool KeepRunningInTray { get; set; }
+    /// <summary>Site sync with the browser closed: ask before opening it (default), separately for sync-all, one site, and app launch.
+    /// When off for a case, the browser opens minimized and syncs without asking.</summary>
+    public bool AskBeforeBrowserSyncAll { get; set; } = true;
+    public bool AskBeforeBrowserSyncSite { get; set; } = true;
+    public bool AskBeforeBrowserAtLaunch { get; set; } = true;
     public Dictionary<string, Item> Items { get; set; } = new();
     public List<Workspace> Workspaces { get; set; } = new();
     /// <summary>פריטי הסביבה הגלובלית: opened automatically with the computer start, always (schema 5+). Missing on older files = none.</summary>
@@ -86,4 +91,6 @@ public sealed class Store
     /// default, or null/empty for "ללא סביבת ברירת מחדל". Missing on older files = none. Setting it from the אופציות menu
     /// and opening it automatically at computer startup are follow-up product work; the badge renders from this field only.</summary>
     public string? DefaultWorkspaceId { get; set; }
+    /// <summary>What the browser-extension sync learned per link item id (name, icon file, last sync time). Missing = never synced.</summary>
+    public Dictionary<string, SiteSyncRecord> SiteSync { get; set; } = new();
 }

@@ -81,6 +81,23 @@
                     </StackPanel>
                 </Border>
 
+                <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Border Background="#f0f3f8" Padding="12,7" CornerRadius="4,4,0,0"><TextBlock Text="סנכרון אתרים" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="#222833"/></Border>
+                        <TextBlock Text="כשהדפדפן סגור, לשאול לפני שפותחים אותו (הוא נפתח ממוזער). כשהשאלה כבויה, הדפדפן נפתח ומסנכרן ישר:" FlowDirection="RightToLeft" TextWrapping="Wrap" FontSize="12" Margin="14,12,14,4" HorizontalAlignment="Right"/>
+                        <CheckBox Content='בלחיצה על "סנכרן את כל האתרים"' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserSyncAll, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: sync all"/>
+                        <CheckBox Content='בלחיצה על "סנכרן" באתר בודד' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserSyncSite, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: one site"/>
+                        <CheckBox Content='בהפעלת האפליקציה' FlowDirection="RightToLeft" Margin="14,6" HorizontalAlignment="Right" IsChecked="{Binding DataContext.AskBeforeBrowserAtLaunch, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" IsEnabled="{Binding DataContext.CanChangeTrayPreference, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Ask before opening browser: app launch"/>
+                        <Border Margin="14,8,14,4" CornerRadius="4" BorderThickness="1" Padding="10,8" Background="#F4F6F9" BorderBrush="#D3DBEA" AutomationProperties.Name="Extension status notice">
+                            <StackPanel>
+                                <TextBlock Text="{Binding DataContext.ExtensionStatusText, RelativeSource={RelativeSource AncestorType=Window}}" FlowDirection="RightToLeft" TextAlignment="Left" TextWrapping="Wrap" FontSize="12" Foreground="#222833" HorizontalAlignment="Right"/>
+                                <Button x:Name="InstallExtensionButton" Content="התקנת התוסף לדפדפן" Click="InstallExtension_Click" Style="{StaticResource SettingsSecondaryButton}" HorizontalAlignment="Right" Margin="0,8,0,0" AutomationProperties.Name="Install extension"
+                                        IsEnabled="{Binding DataContext.ExtensionInstallAvailable, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
                 <!-- group 1: עדכונים -->
                 <Border Background="White" BorderBrush="#dfe4ec" BorderThickness="1" CornerRadius="4">
                     <StackPanel>

@@ -68,7 +68,9 @@ internal sealed class SystemTraySession : IDisposable
             }
         }
         if (environments.Items.Count == 0) environments.Items.Add(new MenuItem { Header = "אין סביבות שמורות", IsEnabled = false });
-        menu.Items.Add(environments); menu.Items.Add(new Separator());
+        menu.Items.Add(environments);
+        if (_window.DataContext is MainViewModel sv) menu.Items.Add(ActionMenu.Action("סנכרן את כל האתרים", () => { Restore(); if (sv.SyncAllSitesCommand.CanExecute(null)) sv.SyncAllSitesCommand.Execute(null); }));
+        menu.Items.Add(new Separator());
         menu.Items.Add(ActionMenu.Action("יציאה מלאה", () => { Restore(); _window.RequestTrayExit(); }));
         return menu;
     }

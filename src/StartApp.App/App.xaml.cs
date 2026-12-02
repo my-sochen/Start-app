@@ -27,15 +27,21 @@ public partial class App : Application
             CrashLogger.Attach(Path.Combine(dir, "crash.log"), this); // evidence only; never marks anything handled
         _store = new JsonStore(Path.Combine(dir, "store.json"));
         var (launcher, preflight) = WindowsComposition.Create(); // real adapters; the preflight is required, it is what keeps blocked items from reaching the launcher
-        var vm = new MainViewModel(_store, launcher, preflight, detector: new LiveOpenSnapshot(), capturer: new CompositeCapturer(new WindowsOpenItemCapturer(), new BrowserAddressBarCapturer()), fileRevealer: new WindowsFileRevealer());
+        var vm = new MainViewModel(_store, launcher, preflight, detector: new LiveOpenSnapshot(), capturer: new CompositeCapturer(new WindowsOpenItemCapturer(), new ExtensionFirstBrowserCapturer()), fileRevealer: new WindowsFileRevealer());
         vm.ConfigureWindowsStartup(new WindowsStartupRegistration(Environment.ProcessPath ?? throw new InvalidOperationException("Missing process path")));
         // An unexpected error in an open operation is rethrown on the UI dispatcher (loud, not a silently faulted task); the view model already reset its state and the report.
         vm.UnexpectedError += ex => Dispatcher.BeginInvoke(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw());
+        var iconDir = Path.Combine(dir, "site-icons");
+        vm.SiteSync = new SiteSyncService(_store, new WindowsSiteSyncEnvironment(iconDir));
+        SiteIconRegistry.Refresh(_store.Load(), iconDir);
+        vm.SiteIconsChanged += () => SiteIconRegistry.Refresh(_store.Load(), iconDir);
         var window = new MainWindow { DataContext = vm };
         window.Closed += (_, _) => vm.CancelSignInStartup();
         window.Show();
         // Sign-in only: settle/network wait, then shared global/default opening with normal checks and results.
         if (Array.IndexOf(e.Args, "--autostart") >= 0) vm.StartSignInStartup(new SignInReadiness());
+        // Automatic site sync at start: only sites with no icon or no name, or not synced for over 15 days. Never starts the browser by itself.
+        _ = vm.SyncDueSitesAtStart();
     }
     protected override void OnExit(ExitEventArgs e) { _instance?.Dispose(); _store?.Dispose(); base.OnExit(e); }
 }
@@ -46,7 +52,9 @@ public partial class App : Application
 public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
 {
     private readonly bool _exactEvidence;
-    public BrowserAddressBarCapturer(bool exactEvidence = false) { _exactEvidence = exactEvidence; }
+    private readonly IReadOnlySet<string> _skipProcesses;
+    /// <param name="skipProcesses">Browser process names another source already covers (for example "msedge" when the extension lists its tabs); their windows are not scanned.</param>
+    public BrowserAddressBarCapturer(bool exactEvidence = false, IReadOnlySet<string>? skipProcesses = null) { _exactEvidence = exactEvidence; _skipProcesses = skipProcesses ?? new HashSet<string>(); }
     private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave" };
     private delegate bool EnumProc(IntPtr h, IntPtr l);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
@@ -77,7 +85,7 @@ public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
             // Process handles must still be disposed even after cancellation; don't throw before finally.
             try
             {
-                if (!Browsers.Contains(p.ProcessName)) continue;
+                if (!Browsers.Contains(p.ProcessName) || _skipProcesses.Contains(p.ProcessName)) continue;
                 string? exe = null;
                 try { exe = p.MainModule?.FileName; }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
