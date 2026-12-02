@@ -89,7 +89,7 @@ internal static class Program
                 vm.OpenItemCommand.Execute(row);
                 vm.OpenTask.GetAwaiter().GetResult();
                 Require("VM single-item open not pending", !vm.IsChecking && !vm.IsLaunching && !vm.OpenDecisionPending, vm.Status);
-                Require("VM reports a sent request only", vm.Status.Contains("בקשת הפתיחה נשלחה", StringComparison.Ordinal), vm.Status);
+                Require("VM reports a sent request only", vm.LastOpeningResults.Count() == 1 && vm.LastOpeningResults.First().Outcome == OpeningOutcome.RequestSent, vm.Status);
                 var second = AwaitNewRoot("reopened-from-reloaded-VM");
                 Screenshot(second, "reopened-root.png");
                 Require("reopened root recaptured", new WindowsOpenItemCapturer().Scan().Items.Any(i => i.Type == ItemType.Folder && i.Target == Root), Root);
