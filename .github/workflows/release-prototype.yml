@@ -232,7 +232,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force cand | Out-Null
-          choco install innosetup --no-progress -y
+          choco install innosetup --version 6.7.1 --no-progress -y
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\src\pkg-a" "/O$PWD\cand" "trusted\installer\StartApp.iss"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $exe = @(Get-ChildItem cand/CTW-Launcher-Setup-*.exe)
