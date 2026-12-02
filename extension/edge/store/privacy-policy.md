@@ -8,7 +8,9 @@ Where it goes: only to the Start-app app running on the same computer, through a
 
 What it stores: nothing. The extension keeps no data of its own. Names and icons are saved by the Start-app app on your computer.
 
-Cookies, passwords, page content and browsing history are not read or collected.
+Cookies, passwords, page content and browsing history are not read or collected. Requests for site pages are sent without cookies or sign-in data. Open tabs are listed only when you press the capture button.
+
+The extension does not sell or share data, does not use data for ads or any purpose other than the features above, and has no analytics or remote code.
 
 Removal: remove the extension in the browser's extensions page. Start-app keeps working without it.
 
