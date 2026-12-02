@@ -28,6 +28,16 @@ async function timedFetch(url, ms = FETCH_TIMEOUT_MS) {
   try { return await fetch(url, { redirect: 'follow', credentials: 'omit', cache: 'no-store', signal: ctl.signal }); }
   finally { clearTimeout(timer); }
 }
+// A saved site on this computer or local network is fine, but a public page must not make us
+// fetch an icon from a local or private address (localhost, 10.x, 192.168.x, 172.16-31.x, 169.254.x, *.local).
+function isPrivateHost(host) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+  if (m) { const a = +m[1], b = +m[2]; return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168); }
+  return h.includes(':') && (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80'));
+}
+function hostOf(u) { try { return new URL(u).hostname; } catch { return ''; } }
 async function readIcon(url) {
   const r = await timedFetch(url);
   if (!r.ok) return { error: 'http ' + r.status };
@@ -78,7 +88,8 @@ async function lookup(url) {
     const candidates = pickIcons(html, base).map((f) => f.url);
     try { candidates.push(new URL('/favicon.ico', base).href); } catch { }
     out.iconTried = [];
-    for (const c of [...new Set(candidates)].slice(0, 4)) {
+    const publicSite = !isPrivateHost(hostOf(base));
+    for (const c of [...new Set(candidates)].filter((c) => !(publicSite && isPrivateHost(hostOf(c)))).slice(0, 4)) {
       try {
         const ic = await readIcon(c);
         out.iconTried.push(c + (ic.error ? ' -> ' + ic.error : ' -> ok'));
