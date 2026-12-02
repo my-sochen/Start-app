@@ -15,6 +15,7 @@ on:
     - feat/rename-ctw
     - feat/rename-ctw-installer-file
     - feat/beta-own-data-folder
+    - feat/installer-edge-host
     paths:
     - installer/**
     - .github/workflows/installer-windows.yml

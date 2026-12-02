@@ -19,6 +19,16 @@
 #ifndef SourceDir
   #define SourceDir "payload"
 #endif
+; The helper that lets the Edge extension talk to the app (native messaging). It is registered for the current user only, and
+; only when the extension's store ID is given at build time (iscc /DExtensionId=<32 letters>). Until the extension is published
+; there is no ID, so nothing is registered and nothing changes. The helper program is built into payload\bridge by tools/bridge-host/build.ps1.
+#ifndef ExtensionId
+  #define ExtensionId ""
+#endif
+#if ExtensionId != ""
+  #define HostRegistered
+  #define HostName "com.startapp.sitebridge"
+#endif
 
 ; One source icon, shared with StartApp.App.csproj. Replace the source asset
 ; only after the owner chooses the new design, then rebuild app + installer.
@@ -83,9 +93,18 @@ Filename: "{app}\StartApp.App.exe"; Flags: nowait runasoriginaluser; Check: Rela
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "CTW Launcher"; ValueData: """{app}\StartApp.App.exe"" --autostart"; Flags: uninsdeletevalue; Tasks: startup
+#ifdef HostRegistered
+; Edge finds the native messaging host through this key (current user, no admin). Removed on uninstall.
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\{#HostName}"; ValueType: string; ValueData: "{app}\bridge\{#HostName}.json"; Flags: uninsdeletekey
+#endif
 ; Unchecked also removes the older installer's unconditional registration on upgrade.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "CTW Launcher"; Flags: deletevalue; Tasks: not startup
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Start App"; Flags: deletevalue
+
+#ifdef HostRegistered
+[UninstallDelete]
+Type: files; Name: "{app}\bridge\{#HostName}.json"
+#endif
 
 [Code]
 function RelaunchRequested: Boolean;
@@ -320,7 +339,23 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
+  HostExe, HostJson: String;
 begin
+#ifdef HostRegistered
+  { Native messaging registration file: names the helper and the only extension allowed to start it. }
+  if CurStep = ssPostInstall then
+  begin
+    HostExe := ExpandConstant('{app}\bridge\CTWBridgeHost.exe');
+    StringChangeEx(HostExe, '\', '\\', True);
+    HostJson := '{' + #13#10 +
+      '  "name": "{#HostName}",' + #13#10 +
+      '  "description": "CTW Launcher site bridge",' + #13#10 +
+      '  "path": "' + HostExe + '",' + #13#10 +
+      '  "type": "stdio",' + #13#10 +
+      '  "allowed_origins": ["chrome-extension://{#ExtensionId}/"]' + #13#10 + '}';
+    SaveStringToFile(ExpandConstant('{app}\bridge\{#HostName}.json'), HostJson, False);
+  end;
+#endif
 #ifdef ExtensionOffered
   { After the last page: open the extension page in Edge once; the user clicks Add. A failure here never blocks the install. }
   if (CurStep = ssDone) and WizardIsTaskSelected('extension') and (not WizardSilent) then
