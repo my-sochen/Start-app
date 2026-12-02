@@ -38,17 +38,19 @@ function Start-Helper($exe) {
 function Write-Frame($stream, [byte[]]$body) {
   $stream.Write([BitConverter]::GetBytes($body.Length), 0, 4); $stream.Write($body, 0, $body.Length); $stream.Flush()
 }
+function Read-Chunk($stream, [byte[]]$buf, $off, $count, $timeoutMs) {
+  $t = $stream.ReadAsync($buf, $off, $count)
+  if (-not $t.Wait($timeoutMs)) { return -1 }
+  return $t.Result
+}
 function Read-Frame($stream, $timeoutMs) {
-  $task = [Threading.Tasks.Task[byte[]]].Factory.StartNew({ param($s)
-    $head = New-Object byte[] 4; $o = 0
-    while ($o -lt 4) { $r = $s.Read($head, $o, 4 - $o); if ($r -le 0) { return $null }; $o += $r }
-    $n = [BitConverter]::ToInt32($head, 0); if ($n -le 0) { return $null }
-    $body = New-Object byte[] $n; $o = 0
-    while ($o -lt $n) { $r = $s.Read($body, $o, $n - $o); if ($r -le 0) { return $null }; $o += $r }
-    return ,$body
-  }, $stream)
-  if (-not $task.Wait($timeoutMs)) { return 'TIMEOUT' }
-  return $task.Result
+  if ($null -eq $stream) { return $null }
+  $head = New-Object byte[] 4; $o = 0
+  while ($o -lt 4) { $r = Read-Chunk $stream $head $o (4 - $o) $timeoutMs; if ($r -le 0) { return $null }; $o += $r }
+  $n = [BitConverter]::ToInt32($head, 0); if ($n -le 0) { return $null }
+  $body = New-Object byte[] $n; $o = 0
+  while ($o -lt $n) { $r = Read-Chunk $stream $body $o ($n - $o) $timeoutMs; if ($r -le 0) { return $null }; $o += $r }
+  return ,$body
 }
 # Compile-time guards: an ID build without the helper in the payload must fail to compile.
 & $iscc '/DAppVersion=0.0.0-hosttest' "/DSourceDir=$env:TEMP" "/DExtensionId=$extId" "/O$env:TEMP\ctw-guard-out" installer\StartApp.iss 2>&1 | Out-Null
