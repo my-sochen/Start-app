@@ -77,6 +77,9 @@ try{
   $pa=ViewportPct; Info $ph 'scroll position after wheel over an item' $pa
   Shot 'after-wheel-over-item' | Out-Null
   if($pa -gt 0){ Worked $ph 'wheel over an item scrolls the screen' "position $pa"; Shot 'scrolled-with-cursor-on-item' | Out-Null } else { Broke $ph 'wheel over an item does not scroll the screen' "position $pa" }
+  # control: wheel over the screen's own scrollbar (proves the wheel reaches the window)
+  ResetTop; $script:p.Refresh(); $wr=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$wr); WheelAt ($wr.L+37) ($wr.T+420) 6; $pc=ViewportPct; Info $ph 'control: scroll position after wheel over the scrollbar' $pc
+  ResetTop
   # B: wheel with the cursor over the heading above the list
   ResetTop
   $hd=$null; foreach($w in AllWins){ foreach($e in @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))))){ if($e.Current.Name -like 'אייטמים בסביבה*'){ $hd=$e; break } } }
