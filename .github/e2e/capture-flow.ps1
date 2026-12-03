@@ -130,7 +130,7 @@ function OpenContextEl($el, $settle = 900) {
 function ContextAnchors($name) {
   $hostWindow = (CurWin)
   if ($name -eq 'Workspace actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'WorkspaceTitle')))) }
-  if ($name -eq 'Item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item')))))) }
+  if ($name -eq 'Item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::AutomationIdProperty, 'DetailsItemOpen')))))) }
   if ($name -eq 'Staged item actions') { return @(StagedRowRecords | ForEach-Object { $_.Host }) }
   return @()
 }
@@ -1206,7 +1206,7 @@ try {
 
   # 6. instance independence across workspaces: renaming Cap A's instance never touches Cap B's
   if (-not (DetailsShown 2)) { $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details (independence)' ($c -eq 'ok') $c; Assert 'Cap A details shown' (DetailsShown 10) '' }
-  $c = ClickBtn 'Edit item' 900; Assert 'edit Cap A folder instance' ($c -eq 'ok') $c
+  $c = ClickBtn 'Item actions' 900; Assert 'edit Cap A folder instance (item menu)' ($c -eq 'ok') $c; $emi = MenuItemByName 'ערוך'; [void](InvokeEl $emi 'ערוך menu entry'); Start-Sleep -Milliseconds 900
   SetText (NamedEdit 'Edit item name') 'folder in A'
   $c = ClickBtn 'Save item edit' 900; Assert 'Cap A instance rename saved' ($c -eq 'ok') $c
   Assert 'renamed instance visible in Cap A' (WaitText 'folder in A' 10) ((Texts) -join ' | ')
