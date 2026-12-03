@@ -147,4 +147,9 @@ public class MenuBindingSourceTests
         var hasHand = tab.Contains("Cursor=\"Hand\"") || tab.Contains("<Setter Property=\"Cursor\" Value=\"Hand\"/>") || xaml.Substring(end, Math.Min(600, xaml.Length - end)).Contains("<Setter Property=\"Cursor\" Value=\"Hand\"/>");
         Assert.True(hasHand, automationName + " tab must show the hand cursor on hover");
     }
+
+    [Fact] public void Details_items_list_hands_the_mouse_wheel_to_the_screen_scroll_area()
+    {
+        Assert.Contains("PreviewMouseWheel=\"ItemsList_PreviewMouseWheel\"", Xaml());
+    }
 }
