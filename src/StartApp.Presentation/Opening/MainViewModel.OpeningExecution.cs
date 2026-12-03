@@ -190,8 +190,8 @@ public sealed partial class MainViewModel
         IsLaunching = false; Raise(nameof(HasLastOpeningResults));
         var hasProblems = results.Any(r => r.IsProblem);
         if (!stampSaved)
-            ShowToast($"נשלחו {sent} בקשות פתיחה, אך זמן הפתיחה האחרונה לא נשמר. בדקו הרשאות ונסו לשמור שוב.", true, ToastTechnicalDetails, opening: true);
-        else ShowToast(hasProblems ? $"נשלחו {sent} בקשות פתיחה מתוך {plan.Count}. יש פריטים שלא נפתחו; אפשר לעיין בפרטים." : $"נשלחו {sent} בקשות פתיחה.", hasProblems, opening: true);
+            ShowToast($"נשלחה בקשת פתיחה ל-{sent} פריטים, אך זמן הפתיחה האחרונה לא נשמר. בדקו הרשאות ונסו לשמור שוב.", true, ToastTechnicalDetails, opening: true);
+        else ShowToast(hasProblems ? $"נשלחה בקשת פתיחה ל-{sent} מתוך {plan.Count} פריטים. {plan.Count - sent} לא נפתחו. לפירוט לכל פריט לחצו על \"תוצאות הפתיחה\"." : $"נשלחה בקשת פתיחה ל-{sent} פריטים.", hasProblems, opening: true);
         if (fault != null) ExceptionDispatchInfo.Capture(fault).Throw();
     }
 
