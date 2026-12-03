@@ -130,4 +130,21 @@ public class MenuBindingSourceTests
         for(var i=0;i<10&&dir is not null;i++,dir=dir.Parent){var path=Path.Combine(dir.FullName,"src","StartApp.App","MainWindow.xaml");if(File.Exists(path))return path;}
         throw new FileNotFoundException("MainWindow.xaml");
     }
+
+    [Theory]
+    [InlineData("AutomationProperties.Name=\"Home\"")]
+    [InlineData("AutomationProperties.Name=\"Options menu\"")]
+    [InlineData("AutomationProperties.Name=\"View menu\"")]
+    [InlineData("AutomationProperties.Name=\"Help menu\"")]
+    [InlineData("AutomationProperties.Name=\"Settings\"")]
+    public void Top_bar_tabs_show_the_hand_cursor(string automationName)
+    {
+        var xaml = Xaml();
+        var end = xaml.IndexOf(automationName, StringComparison.Ordinal);
+        Assert.True(end > 0, automationName);
+        var start = xaml.LastIndexOf("<Button ", end, StringComparison.Ordinal);
+        var tab = xaml.Substring(start, end - start);
+        var hasHand = tab.Contains("Cursor=\"Hand\"") || tab.Contains("<Setter Property=\"Cursor\" Value=\"Hand\"/>") || xaml.Substring(end, Math.Min(600, xaml.Length - end)).Contains("<Setter Property=\"Cursor\" Value=\"Hand\"/>");
+        Assert.True(hasHand, automationName + " tab must show the hand cursor on hover");
+    }
 }
