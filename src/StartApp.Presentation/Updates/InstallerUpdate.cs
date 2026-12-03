@@ -82,12 +82,13 @@ public static class InstallerUpdateLauncher
     public static bool CurrentDesktopShortcut() =>
         File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "CTW Launcher.lnk"));
 
-    public static bool CurrentStartup()
+    public static bool CurrentStartup(string? selfPath = null)
     {
         if (!OperatingSystem.IsWindows()) return false;
         using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
         // Only an entry that starts this install counts; an entry pointing at another copy is not ours to carry over.
-        return key?.GetValue("CTW Launcher") is string value && (Environment.ProcessPath is not { } self || value.Contains(self, StringComparison.OrdinalIgnoreCase));
+        // selfPath: callers other than the app itself (the end-to-end update test) pass the installed app path.
+        return key?.GetValue("CTW Launcher") is string value && ((selfPath ?? Environment.ProcessPath) is not { } self || value.Contains(self, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Starts the installer detached. The caller closes the app right after.</summary>

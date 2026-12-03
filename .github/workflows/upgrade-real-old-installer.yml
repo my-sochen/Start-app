@@ -11,6 +11,7 @@ on:
     - feat/rename-ctw
     - feat/rename-ctw-installer-file
     - feat/beta-own-data-folder
+    - fix/upgrade-real-prerename-fixture
     - test
     paths:
     - .github/upgrade-real-trigger.txt
@@ -25,7 +26,10 @@ jobs:
     - uses: actions/checkout@v7.0.1
     - uses: actions/checkout@v7.0.1
       with:
-        ref: dev
+        # The "older" build must be a real pre-rename "Start App" install: pin the last
+        # dev commit before the CTW Launcher rename (dev itself is renamed now, so
+        # building "old" from dev no longer produces StartApp-Setup or "Start App" shortcuts).
+        ref: 9e1f5d162283b652b2bfdfe64e7d86ddc705b1c6
         path: old
     - uses: actions/setup-dotnet@v6.1.0
       with:

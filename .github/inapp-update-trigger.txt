@@ -11,3 +11,4 @@ run 10
 run 11
 run 12
 test stage run 2026-12-02
+update startup choice e2e fix 2026-12-02
