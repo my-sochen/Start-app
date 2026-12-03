@@ -222,6 +222,9 @@ try{
   $rowText = ($allRows | Where-Object { $_ -match 'example|notepad|Notepad|explore-fixtures|Terminal|Edge|\.' }) -join ' | '
   Info $ph 'all capture rows seen (scrolled)' $rowText
   Info $ph 'capture found the Edge tabs through the extension' ([bool]($allRows | Where-Object { $_ -like '*example*' }))
+  # scroll back up so the name box and create button are realized again
+  for($k=0;$k -lt 8;$k++){ [W2]::mouse_event(0x0800,0,0,120,[UIntPtr]::Zero); Start-Sleep -Milliseconds 350 }
+  Start-Sleep -Milliseconds 800
   if($shown){
     Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
     $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
@@ -231,6 +234,11 @@ try{
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else { Broke $ph 'create from capture' $r }
   } else { Broke $ph 'capture screen did not finish scanning in 90s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
+  # always leave capture mode before moving on; a stuck capture screen disables home and poisons later phases
+  if(Btn 'סגירת הלכידה'){
+    [void](TryClick 'סגירת הלכידה' 1200); Start-Sleep -Milliseconds 900; DumpTexts $ph 'h-close-capture.json'
+    foreach($c in @('סגירת הלכידה','סגירה','אישור','המשך','Close capture')){ if(Btn $c){ [void](TryClick $c 1200); Start-Sleep -Milliseconds 700; break } }
+  }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
