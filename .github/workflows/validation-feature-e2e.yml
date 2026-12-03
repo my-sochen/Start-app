@@ -1,8 +1,8 @@
 # Validation-only artifact pipeline for feature -> dev -> test. Never runs on main.
 # Every push to the named branches is checked, not only workflow edits.
-# PERMANENT ROUTE: the test-stage branch is test/validation. A literal 'test' branch
-# cannot be created while test/* refs exist (Git ref namespace: no ref as both parent
-# and child), so the durable stage branch lives under the existing namespace.
+# Route: the test-stage branch is 'test' (dev -> test -> main). The old test/*
+# experiment branches were archived (archive/test/*) on 2026-12-02, freeing the
+# literal 'test' ref; the earlier test/validation route is retired.
 # This file does not create a branch or deployment.
 # Add this workflow only after all reviewed dependencies are committed and verified.
 # No release/tag/pointer/publish jobs, repository variables or Environments.
