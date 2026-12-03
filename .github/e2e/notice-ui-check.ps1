@@ -82,11 +82,9 @@ try{
       else { Broke $ph 'last-results entry' $r2; DumpTexts $ph 'last-results-failed.json' }
       Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     } else {
-      $r=TryClick 'Capture' 900; Info $ph 'open capture menu' $r
-      $m=$null; for($i=0;$i -lt 20 -and -not $m;$i++){ $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה'))))); if(-not $m){Start-Sleep -Milliseconds 250} }
-      if($m){ [void](ClickIt $m); Start-Sleep -Milliseconds 2500 }
+      $r=TryClick 'Settings' 1800; Info $ph 'open settings' $r
       $n3=NoticeShown
-      if(-not $n3 -and (@(Texts) -match 'לכידה לסביבה').Count -gt 0){ Worked $ph 'moving to the capture screen dismisses the notice' ''; Shot 'capture-without-notice' | Out-Null } else { Broke $ph 'notice still on capture screen or capture did not open' $n3; DumpTexts $ph 'notice-on-capture.json' }
+      if(-not $n3 -and (@(Texts) -match 'ערכת נושא').Count -gt 0){ Worked $ph 'moving to settings dismisses the notice' ''; Shot 'settings-without-notice' | Out-Null } else { Broke $ph 'notice still on settings or settings did not open' $n3; DumpTexts $ph 'notice-on-settings.json' }
     }
   }
   Close-App
