@@ -103,7 +103,7 @@ public sealed partial class MainViewModel : ObservableBase
     public MainViewModel(IStoreRepository repo, IItemLauncher launcher, IItemPreflight? preflight = null, IOpenStateDetector? detector = null, IOpenItemCapturer? capturer = null, IFileRevealer? fileRevealer = null)
     {
         _fileRevealer = fileRevealer;
-        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(InOverview) or nameof(InSettings) or nameof(InGlobalEnv) or nameof(CaptureOpen)) Raise(nameof(ViewMenuAvailable)); };
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(InOverview) or nameof(InSettings) or nameof(InGlobalEnv) or nameof(CaptureOpen)) { Raise(nameof(ViewMenuAvailable)); HideOpeningNoticeOnScreenChange(); } };
         _repo = repo; _launcher = launcher; _preflight = preflight; _detector = detector ?? new NoOpenStateDetection(); _capturer = capturer ?? new NoCapture();
         _categoryEdit.PropertyChanged += OnCategorySessionChanged;
         InitCaptureCommands();
