@@ -215,17 +215,6 @@ try{
   $deadline=[DateTime]::UtcNow.AddSeconds(90); $shown=$false; $countLine=''
   while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); $cl=$tt | Where-Object {$_ -like '*נמצאו * פריטים*'} | Select-Object -First 1; if($cl -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true; $countLine=$cl }; Start-Sleep -Milliseconds 500 }
   Info $ph 'capture scan result line' $countLine
-  # the list is virtualized: scroll it and collect every row text seen
-  $script:p.Refresh(); $rr=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$rr); [void][W2]::SetCursorPos(($rr.L+$rr.Rt)/2, ($rr.T+$rr.B)/2)
-  $allRows = New-Object System.Collections.ArrayList
-  foreach($t in @(Texts)){ [void]$allRows.Add($t) }
-  for($k=0;$k -lt 8;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 450; foreach($t in @(Texts)){ if(-not $allRows.Contains($t)){ [void]$allRows.Add($t) } } }
-  $rowText = ($allRows | Where-Object { $_ -match 'example|notepad|Notepad|explore-fixtures|Terminal|Edge|\.' }) -join ' | '
-  Info $ph 'all capture rows seen (scrolled)' $rowText
-  Info $ph 'capture found the Edge tabs through the extension' ([bool]($allRows | Where-Object { $_ -like '*example*' }))
-  # scroll back up so the name box and create button are realized again
-  for($k=0;$k -lt 8;$k++){ [W2]::mouse_event(0x0800,0,0,120,[UIntPtr]::Zero); Start-Sleep -Milliseconds 350 }
-  Start-Sleep -Milliseconds 800
   if($shown){
     Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
     $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
@@ -238,7 +227,16 @@ try{
     elseif($cb){ $r="create button 'צור סביבה מהלכידה' stayed disabled" }
     else { $r=TryClick 'Create workspace' 1500 }
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
-    else { Broke $ph 'create from capture' $r }
+    else {
+      Broke $ph 'create from capture' $r
+      # evidence fallback: scroll the virtualized list and collect the row texts
+      $script:p.Refresh(); $rr=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$rr); [void][W2]::SetCursorPos(($rr.L+$rr.Rt)/2, ($rr.T+$rr.B)/2)
+      $allRows = New-Object System.Collections.ArrayList
+      foreach($t in @(Texts)){ [void]$allRows.Add($t) }
+      for($k=0;$k -lt 8;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 450; foreach($t in @(Texts)){ if(-not $allRows.Contains($t)){ [void]$allRows.Add($t) } } }
+      Info $ph 'all capture rows seen (scrolled)' (($allRows | Where-Object { $_ -match 'example|notepad|Notepad|explore-fixtures|Terminal|Edge|\.' }) -join ' | ')
+      Info $ph 'capture found the Edge tabs through the extension' ([bool]($allRows | Where-Object { $_ -like '*example*' }))
+    }
   } else { Broke $ph 'capture screen did not finish scanning in 90s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
   # always leave capture mode before moving on; a stuck capture screen disables home and poisons later phases
   $xcap = BtnLike 'סגירת הלכידה' | Select-Object -First 1
