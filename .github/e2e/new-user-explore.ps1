@@ -4,7 +4,7 @@
 param([string]$OutDir = "$PWD/out")
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing,System.Windows.Forms
-Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W2 { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); }'
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W2 { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, UIntPtr e); }'
 
 $ev = Join-Path $PWD 'explore-evidence'; New-Item $ev -ItemType Directory -Force | Out-Null
 $obs = New-Object System.Collections.ArrayList
@@ -19,12 +19,12 @@ $A=[System.Windows.Automation.AutomationElement];$CT=[System.Windows.Automation.
 $script:p = $null
 function AppWin(){ if(-not $script:p -or $script:p.HasExited){ return $null }; $ws=@($A::RootElement.FindAll($TS::Children,(New-Object $PC($A::ProcessIdProperty,$script:p.Id)))) | Where-Object {$_.Current.ControlType -eq $CT::Window -and $_.Current.Name}; if(-not $ws){ return $null }; return @($ws)[0] }
 function AllWins(){ if(-not $script:p -or $script:p.HasExited){ return @() }; @($A::RootElement.FindAll($TS::Children,(New-Object $PC($A::ProcessIdProperty,$script:p.Id)))) | Where-Object {$_.Current.ControlType -eq $CT::Window} }
-function Btn($name){ foreach($w in AllWins){ $b=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Button)),(New-Object $PC($A::NameProperty,$name))))); if($b){ return $b } }; return $null }
+function Btn($name){ $fallback=$null; foreach($w in AllWins){ foreach($b in @($w.FindAll($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Button)),(New-Object $PC($A::NameProperty,$name))))))){ if($b.Current.IsEnabled){ return $b }; if(-not $fallback){ $fallback=$b } } }; return $fallback }
 function BtnLike($needle){ $found=@(); foreach($w in AllWins){ $found += @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Button)))) | Where-Object {$_.Current.Name -like "*$needle*"} }; $found }
 function NamedEdit($name){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Edit)),(New-Object $PC($A::NameProperty,$name))))); if($e){ return $e } }; return $null }
 function Texts(){ foreach($w in AllWins){ @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))) | ForEach-Object {$_.Current.Name} | Where-Object {$_}) } }
 function DumpTexts($phase,$file){ @(Texts) | ConvertTo-Json | Set-Content (Join-Path $ev $file) -Encoding UTF8; Info $phase "visible texts dumped" $file }
-function Shot($name){ if(-not $script:p){ return 'no process' }; try{ $script:p.Refresh(); [void][W2]::SetCursorPos(5,5); Start-Sleep -Milliseconds 300; $r=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r); $wd=$r.Rt-$r.L; $h=$r.B-$r.T; if($wd -le 0 -or $h -le 0){ return 'no rect' }; $script:shot++; $f=Join-Path $ev ("explore-{0:00}-{1}.png" -f $script:shot,$name); $bmp=New-Object System.Drawing.Bitmap $wd,$h; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L,$r.T,0,0,$bmp.Size); $bmp.Save($f); $g.Dispose(); $bmp.Dispose(); return "saved" } catch { return "shot failed: $_" } }
+function Shot($name){ if(-not $script:p){ return 'no process' }; try{ $script:p.Refresh(); [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-1), 0,0,0,0, 0x13); [void][W2]::SetCursorPos(5,5); Start-Sleep -Milliseconds 400; $r=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r); $wd=$r.Rt-$r.L; $h=$r.B-$r.T; if($wd -le 0 -or $h -le 0){ return 'no rect' }; $script:shot++; $f=Join-Path $ev ("explore-{0:00}-{1}.png" -f $script:shot,$name); $bmp=New-Object System.Drawing.Bitmap $wd,$h; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L,$r.T,0,0,$bmp.Size); $bmp.Save($f); $g.Dispose(); $bmp.Dispose(); [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-2), 0,0,0,0, 0x13); return "saved" } catch { return "shot failed: $_" } }
 function ClickIt($el){ try{ $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return $true } catch { return $false } }
 function TryClick($name,$settle=900){ for($i=0;$i -lt 20;$i++){ $b=Btn $name; if($b -and $b.Current.IsEnabled){ break }; Start-Sleep -Milliseconds 250 }; if(-not $b){ return "button '$name' not found" }; if(-not $b.Current.IsEnabled){ return "button '$name' stayed disabled" }; if(-not (ClickIt $b)){ return "button '$name' not invokable" }; Start-Sleep -Milliseconds $settle; return 'ok' }
 function SetText($edit,$text){ if(-not $edit){ return 'edit missing' }; try{ $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) } catch { return "set failed: $_" }; Start-Sleep -Milliseconds 300; return 'ok' }
@@ -212,8 +212,10 @@ try{
   if($r -ne 'ok'){ Broke $ph 'capture button' $r; throw 'no capture' }
   $m=$null; for($i=0;$i -lt 20 -and -not $m;$i++){ $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה'))))); if(-not $m){Start-Sleep -Milliseconds 250} }
   if($m){ [void](ClickIt $m); Start-Sleep -Milliseconds 1200 } else { Broke $ph 'capture menu new environment' 'menu item missing' }
-  $deadline=[DateTime]::UtcNow.AddSeconds(30); $shown=$false
-  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ if(@(Texts) | Where-Object {$_ -like '*example.com*'}){ $shown=$true }; Start-Sleep -Milliseconds 500 }
+  $deadline=[DateTime]::UtcNow.AddSeconds(75); $shown=$false
+  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); if(($tt | Where-Object {$_ -like '*example.com*'}) -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true }; Start-Sleep -Milliseconds 500 }
+  $rows=@(); foreach($w in AllWins){ $rows += @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::ListItem))) | ForEach-Object {$_.Current.Name}) }
+  Info $ph 'capture rows (list items)' (($rows|Select-Object -First 20) -join ' | ')
   if($shown){
     Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
     $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
@@ -222,7 +224,7 @@ try{
     $r=TryClick 'Create workspace' 1500
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else { Broke $ph 'create from capture' $r }
-  } else { Broke $ph 'capture screen did not list the open sites in 30s' ((@(Texts)|Select-Object -First 12) -join ' | '); Shot 'capture-stuck' | Out-Null }
+  } else { Broke $ph 'capture screen did not list the open sites in 75s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
@@ -274,6 +276,9 @@ try{
   $r=TryClick 'Settings' 1200
   if($r -eq 'ok'){
     Worked $ph 'settings opens' ''; Shot 'settings' | Out-Null; DumpTexts $ph 'k-settings-texts.json'
+    # the updates group sits low on the settings page; wheel-scroll down so it is realized
+    $script:p.Refresh(); $r3=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r3); [void][W2]::SetCursorPos(($r3.L+$r3.Rt)/2, ($r3.T+$r3.B)/2)
+    for($k=0;$k -lt 6;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
     $r=TryClick 'בדוק עדכונים' 2000
     if($r -eq 'ok'){ Start-Sleep -Seconds 6; Worked $ph 'manual update check clickable' ''; Shot 'settings-update-check' | Out-Null; DumpTexts $ph 'k-update-result.json' }
     else { Info $ph 'manual update check button' $r }
