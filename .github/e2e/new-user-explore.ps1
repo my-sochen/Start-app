@@ -17,19 +17,32 @@ function Info($p,$n,$d=''){ Ob $p $n 'info' $d }
 
 $A=[System.Windows.Automation.AutomationElement];$CT=[System.Windows.Automation.ControlType];$PC=[System.Windows.Automation.PropertyCondition];$TS=[System.Windows.Automation.TreeScope]
 $script:p = $null
-function AppWin(){ if(-not $script:p -or $script:p.HasExited){ return $null }; $ws=@($A::RootElement.FindAll($TS::Children,(New-Object $PC($A::ProcessIdProperty,$script:p.Id)))); @($ws | Where-Object {$_.Current.ControlType -eq $CT::Window} | Select-Object -First 1)[0] }
-function Btn($name){ $w=AppWin; if(-not $w){return $null}; $w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Button)),(New-Object $PC($A::NameProperty,$name))))) }
-function BtnLike($needle){ $w=AppWin; if(-not $w){return @()}; @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Button)))) | Where-Object {$_.Current.Name -like "*$needle*"} }
-function NamedEdit($name){ $w=AppWin; if(-not $w){return $null}; $w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Edit)),(New-Object $PC($A::NameProperty,$name))))) }
-function Texts(){ $w=AppWin; if(-not $w){return @()}; @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))) | ForEach-Object {$_.Current.Name} | Where-Object {$_}) }
-function DumpTexts($phase,$file){ (Texts) | ConvertTo-Json | Set-Content (Join-Path $ev $file) -Encoding UTF8; Info $phase "visible texts dumped" $file }
-function Shot($name){ $w=AppWin; if(-not $w){ return 'no window' }; try{ [void][W2]::SetCursorPos(5,5); Start-Sleep -Milliseconds 300; $r=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r); $wd=$r.Rt-$r.L; $h=$r.B-$r.T; if($wd -le 0 -or $h -le 0){ return 'no rect' }; $script:shot++; $f=Join-Path $ev ("explore-{0:00}-{1}.png" -f $script:shot,$name); $bmp=New-Object System.Drawing.Bitmap $wd,$h; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L,$r.T,0,0,$bmp.Size); $bmp.Save($f); $g.Dispose(); $bmp.Dispose(); return "saved $f" } catch { return "shot failed: $_" } }
+function AppWin(){ if(-not $script:p -or $script:p.HasExited){ return $null }; $ws=@($A::RootElement.FindAll($TS::Children,(New-Object $PC($A::ProcessIdProperty,$script:p.Id)))) | Where-Object {$_.Current.ControlType -eq $CT::Window -and $_.Current.Name}; if(-not $ws){ return $null }; return @($ws)[0] }
+function AllWins(){ if(-not $script:p -or $script:p.HasExited){ return @() }; @($A::RootElement.FindAll($TS::Children,(New-Object $PC($A::ProcessIdProperty,$script:p.Id)))) | Where-Object {$_.Current.ControlType -eq $CT::Window} }
+function Btn($name){ foreach($w in AllWins){ $b=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Button)),(New-Object $PC($A::NameProperty,$name))))); if($b){ return $b } }; return $null }
+function BtnLike($needle){ $found=@(); foreach($w in AllWins){ $found += @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Button)))) | Where-Object {$_.Current.Name -like "*$needle*"} }; $found }
+function NamedEdit($name){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::Edit)),(New-Object $PC($A::NameProperty,$name))))); if($e){ return $e } }; return $null }
+function Texts(){ foreach($w in AllWins){ @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))) | ForEach-Object {$_.Current.Name} | Where-Object {$_}) } }
+function DumpTexts($phase,$file){ @(Texts) | ConvertTo-Json | Set-Content (Join-Path $ev $file) -Encoding UTF8; Info $phase "visible texts dumped" $file }
+function Shot($name){ if(-not $script:p){ return 'no process' }; try{ $script:p.Refresh(); [void][W2]::SetCursorPos(5,5); Start-Sleep -Milliseconds 300; $r=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r); $wd=$r.Rt-$r.L; $h=$r.B-$r.T; if($wd -le 0 -or $h -le 0){ return 'no rect' }; $script:shot++; $f=Join-Path $ev ("explore-{0:00}-{1}.png" -f $script:shot,$name); $bmp=New-Object System.Drawing.Bitmap $wd,$h; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L,$r.T,0,0,$bmp.Size); $bmp.Save($f); $g.Dispose(); $bmp.Dispose(); return "saved" } catch { return "shot failed: $_" } }
 function ClickIt($el){ try{ $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return $true } catch { return $false } }
-function TryClick($name,$settle=900){ for($i=0;$i -lt 20;$i++){ $b=Btn $name; if($b -and $b.Current.IsEnabled){ break }; Start-Sleep -Milliseconds 250 }; if(-not $b){ return "button '$name' not found" }; if(-not (ClickIt $b)){ return "button '$name' not invokable" }; Start-Sleep -Milliseconds $settle; return 'ok' }
+function TryClick($name,$settle=900){ for($i=0;$i -lt 20;$i++){ $b=Btn $name; if($b -and $b.Current.IsEnabled){ break }; Start-Sleep -Milliseconds 250 }; if(-not $b){ return "button '$name' not found" }; if(-not $b.Current.IsEnabled){ return "button '$name' stayed disabled" }; if(-not (ClickIt $b)){ return "button '$name' not invokable" }; Start-Sleep -Milliseconds $settle; return 'ok' }
 function SetText($edit,$text){ if(-not $edit){ return 'edit missing' }; try{ $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) } catch { return "set failed: $_" }; Start-Sleep -Milliseconds 300; return 'ok' }
-function SetType($typeName){ $labels=@{Link='אתר';File='קובץ';Folder='תיקייה';Program='תוכנה'}; $label=$labels[$typeName]; $w=AppWin; $combo=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ComboBox)),(New-Object $PC($A::NameProperty,'Item type'))))); if(-not $combo){ return 'type combo missing' }; $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 250; $m=@($combo.FindAll($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ListItem)),(New-Object $PC($A::NameProperty,$label)))))); if($m.Count -ne 1){ return "type choice $label found $($m.Count)" }; $m[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 250; return 'ok' }
+function SetType($typeName){ $labels=@{Link='אתר';File='קובץ';Folder='תיקייה';Program='תוכנה'}; $label=$labels[$typeName]; $combo=$null; foreach($w in AllWins){ $combo=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ComboBox)),(New-Object $PC($A::NameProperty,'Item type'))))); if($combo){break} }; if(-not $combo){ return 'type combo missing' }; $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 250; $m=@($combo.FindAll($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ListItem)),(New-Object $PC($A::NameProperty,$label)))))); if($m.Count -ne 1){ return "type choice $label found $($m.Count)" }; $m[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 250; return 'ok' }
 function Launch-App(){ $target=Join-Path $env:LOCALAPPDATA 'Programs\StartApp\StartApp.App.exe'; $script:p=Start-Process $target -PassThru; $until=[DateTime]::UtcNow.AddSeconds(40); do{ Start-Sleep -Milliseconds 500; $w=AppWin }while(-not $w -and [DateTime]::UtcNow -lt $until); if(-not $w){ return 'no window' }; Start-Sleep -Seconds 3; return 'ok' }
 function Close-App(){ if($script:p -and -not $script:p.HasExited){ $script:p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 2; if(-not $script:p.HasExited){ Stop-Process -Id $script:p.Id -Force } }; Get-Process StartApp.App -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
+function OnOverview(){ return ($null -ne (Btn 'New workspace button')) }
+function GoHome($phase){ for($i=0;$i -lt 4;$i++){ if(OnOverview){ return $true }; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500; $r=TryClick 'Home' 900; Info $phase "navigate home attempt $i" $r; if(OnOverview){ return $true } }; return $false }
+# After confirming a launch the app may ask about items it sees as already open; answer "continue opening".
+function Handle-AlreadyOpen($phase){ $deadline=[DateTime]::UtcNow.AddSeconds(12); while([DateTime]::UtcNow -lt $deadline){ if(Btn 'המשך לפתיחה'){ Worked $phase 'app notices items that are already open and asks before reopening' ''; Shot 'already-open-prompt' | Out-Null; DumpTexts $phase 'already-open-texts.json'; $r=TryClick 'המשך לפתיחה' 1200; Info $phase 'answer continue-opening' $r; return $true }; Start-Sleep -Milliseconds 500 }; return $false }
+function DoLaunch($phase,$expectNote){
+  $r=TryClick 'שגר' 1200; if($r -ne 'ok'){ Broke $phase 'launch button' $r; return $false }
+  Start-Sleep -Milliseconds 800
+  if(Btn 'Confirm opening selection'){ Worked $phase 'launch asks what to open first' ''; Shot ("launch-selection" + $expectNote) | Out-Null; DumpTexts $phase ("selection" + $expectNote + ".json"); $r=TryClick 'Confirm opening selection' 1500; Info $phase 'confirm selection' $r }
+  [void](Handle-AlreadyOpen $phase)
+  Start-Sleep -Seconds 10
+  return $true
+}
 
 $store = Join-Path $env:LOCALAPPDATA 'CTWLauncher\store.json'
 $fixtureRoot = Join-Path $PWD 'explore-fixtures'; New-Item $fixtureRoot -ItemType Directory -Force | Out-Null
@@ -46,20 +59,18 @@ try{
   if($proc.ExitCode -eq 0){ Worked $ph 'silent default install' ("exit 0, {0:n1}s" -f ((Get-Date)-$t0).TotalSeconds) } else { Broke $ph 'installer exit code' $proc.ExitCode }
   $rk='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
   $runVal=(Get-ItemProperty $rk -ErrorAction SilentlyContinue).'CTW Launcher'
-  if($runVal){ Info $ph 'default install adds a Windows start-up entry' $runVal } else { Info $ph 'default install adds no Windows start-up entry' '' }
-  $lnk=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'CTW Launcher.lnk'
-  Info $ph 'desktop shortcut after default install' ($(if(Test-Path $lnk){'created'}else{'not created'}))
+  if($runVal){ Info $ph 'default install adds a Windows start-up entry' $runVal } else { Info $ph 'default install adds no Windows start-up entry (opt-in checkbox in the installer)' '' }
   $r=Launch-App
   if($r -eq 'ok'){
     Worked $ph 'first launch opens the main window' ''
     DumpTexts $ph 'a-first-launch-texts.json'
     Shot 'first-launch-home' | Out-Null
-    $t=Texts
-    if($t -match 'סביבה|צור|הוסף|לכידה'){ Worked $ph 'home screen offers a first step in Hebrew' (($t|Select-Object -First 12) -join ' | ') } else { Confusing $ph 'home screen first step unclear' (($t|Select-Object -First 12) -join ' | ') }
+    $t=@(Texts)
+    if($t -match 'ראשונה|צור|חדשה|להתחיל'){ Worked $ph 'home guides a brand-new user' '' } else { Confusing $ph 'a brand-new user lands on a mostly empty home with no guidance text, only a small + button' (($t|Select-Object -First 12) -join ' | ') }
   } else { Broke $ph 'first launch' $r }
 }catch{ Broke $ph 'phase crashed' "$_" }
 
-# ---------- Phase B: wander the empty app (help, view, options, capture with nothing saved) ----------
+# ---------- Phase B: wander the empty app ----------
 $ph='B. empty-app wandering'
 try{
   foreach($menu in 'Help menu','View menu','Options menu'){
@@ -78,10 +89,9 @@ try{
   $r=TryClick 'New workspace button' 900
   if($r -ne 'ok'){ Broke $ph 'open create screen' $r; throw 'no create screen' }
   Worked $ph 'create screen opens' ''; Shot 'create-screen' | Out-Null
-  # try to create with no name, like a user who just hits the button
   $r=TryClick 'Create workspace' 900
   $stillHere = NamedEdit 'Workspace name'
-  if($stillHere){ Worked $ph 'create with an empty name stays on the form (not a broken half-save)' ''; DumpTexts $ph 'c-empty-name.json' } else { Info $ph 'create with an empty name left the form' 'nameless environment may have been created' }
+  if($stillHere){ Worked $ph 'create with an empty name stays on the form (no half-save)' ''; DumpTexts $ph 'c-empty-name.json' } else { Info $ph 'create with an empty name left the form' 'nameless environment may have been created' }
   SetText (NamedEdit 'Workspace name') 'הסביבה הראשונה שלי' | Out-Null
   $tb=NamedEdit 'Item target'; $nb=NamedEdit 'Item name'
   if(-not $tb -or -not $nb){ Broke $ph 'add-item form fields' 'target or name box missing on the create screen' }
@@ -97,37 +107,40 @@ try{
     Shot 'create-screen-with-items' | Out-Null
   }
   $r=TryClick 'Create workspace' 1200
-  if($r -eq 'ok' -and (Btn 'New workspace button')){ Worked $ph 'environment created and home shows it' ''; Shot 'home-with-first-card' | Out-Null }
+  if($r -eq 'ok' -and (OnOverview)){ Worked $ph 'environment created and home shows it' ''; Shot 'home-with-first-card' | Out-Null }
   else { Broke $ph 'create workspace' $r }
 }catch{ Broke $ph 'phase crashed' "$_" }
 
-# ---------- Phase D: open the environment, look at details ----------
+# ---------- Phase D: details + single-item open ----------
 $ph='D. environment details'
 try{
   $card=BtnLike 'הסביבה הראשונה שלי' | Select-Object -First 1
   if(-not $card){ Broke $ph 'find the new card' 'not on home'; throw 'no card' }
   [void](ClickIt $card); Start-Sleep -Milliseconds 900
   if(NamedEdit 'Workspace name'){ Worked $ph 'whole-card click opens details' ''; Shot 'details-screen' | Out-Null; DumpTexts $ph 'd-details-texts.json' }
-  else { Info $ph 'whole-card click did not open details' ((Texts|Select-Object -First 8) -join ' | ') }
-  $r=TryClick 'ok.txt' 500
-  Info $ph 'click an item by its file name' $r
+  else { Info $ph 'whole-card click did not open details' ((@(Texts)|Select-Object -First 8) -join ' | ') }
+  $r=TryClick 'קובץ לדוגמה' 800
+  if($r -eq 'ok'){
+    Start-Sleep -Seconds 3
+    if(Get-Process notepad -ErrorAction SilentlyContinue){ Worked $ph 'clicking one item opens just it (file opened in notepad)' ''; Get-Process notepad | Stop-Process -Force }
+    else{ Info $ph 'single item click' 'item clicked, no notepad detected' }
+    $r2=TryClick 'Last opening results' 1000
+    if($r2 -eq 'ok'){ Worked $ph 'single-item result panel' ''; DumpTexts $ph 'd-single-result.json'; TryClick 'Close last opening results' 500 | Out-Null }
+  } else { Info $ph 'click one item by name' $r }
 }catch{ Broke $ph 'phase crashed' "$_" }
 
 # ---------- Phase E: launch the environment ----------
 $ph='E. first launch of a saved environment'
 try{
-  $r=TryClick 'שגר' 900
-  if($r -ne 'ok'){ Broke $ph 'launch button' $r; throw 'no launch' }
-  if(Btn 'Confirm opening selection'){ Worked $ph 'launch asks what to open first' ''; Shot 'launch-selection' | Out-Null; $r=TryClick 'Confirm opening selection' 1500 }
-  elseif(Btn 'Confirm duplicate choices'){ $r=TryClick 'Confirm duplicate choices' 1500 }
-  Start-Sleep -Seconds 12
-  $opened=@()
-  if(Get-Process notepad -ErrorAction SilentlyContinue){ $opened+='notepad' }
-  if(Get-Process msedge -ErrorAction SilentlyContinue){ $opened+='edge' }
-  $r2=TryClick 'Last opening results' 1200
-  if($r2 -eq 'ok'){ Worked $ph 'opening results panel' ''; Shot 'opening-results' | Out-Null; DumpTexts $ph 'e-opening-results.json'; TryClick 'Close last opening results' 500 | Out-Null }
-  else { Info $ph 'opening results panel' $r2 }
-  if($opened.Count -gt 0){ Worked $ph 'launch opened apps' ($opened -join ', ') } else { Broke $ph 'launch opened nothing visible' '' }
+  if(DoLaunch $ph ''){
+    $opened=@()
+    if(Get-Process notepad -ErrorAction SilentlyContinue){ $opened+='notepad' }
+    if(Get-Process msedge -ErrorAction SilentlyContinue){ $opened+='edge' }
+    $r2=TryClick 'Last opening results' 1200
+    if($r2 -eq 'ok' -and (@(Texts) -match 'תוצאות הפתיחה').Count -gt 0){ Worked $ph 'opening results panel' ''; Shot 'opening-results' | Out-Null; DumpTexts $ph 'e-opening-results.json'; TryClick 'Close last opening results' 500 | Out-Null }
+    else { Info $ph 'opening results panel' $r2 }
+    if($opened.Count -gt 0){ Worked $ph 'launch opened apps' ($opened -join ', ') } else { Broke $ph 'launch opened nothing visible' '' }
+  }
   Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
@@ -137,11 +150,17 @@ try{
 $ph='F. launch with a missing file'
 try{
   Remove-Item (Join-Path $fixtureRoot 'ok.txt') -Force
-  $r=TryClick 'שגר' 900
-  if(Btn 'Confirm opening selection'){ Shot 'launch-selection-missing-file' | Out-Null; DumpTexts $ph 'f-selection-with-missing.json'; TryClick 'Confirm opening selection' 1200 | Out-Null; Start-Sleep -Seconds 8 }
-  $r2=TryClick 'Last opening results' 1000
-  if($r2 -eq 'ok'){ DumpTexts $ph 'f-results-missing.json'; Worked $ph 'results panel after a missing file' ''; TryClick 'Close last opening results' 500 | Out-Null }
-  else { Info $ph 'results panel after a missing file' $r2 }
+  if(DoLaunch $ph '-missing'){
+    $r2=TryClick 'Last opening results' 1200
+    if($r2 -eq 'ok' -and (@(Texts) -match 'תוצאות הפתיחה').Count -gt 0){
+      Shot 'results-missing-file' | Out-Null; DumpTexts $ph 'f-results-missing.json'
+      $rt = @(Texts) -join ' | '
+      if($rt -match 'ok.txt' -and $rt -match 'לא|חסר|נכשל|skipped|missing'){ Worked $ph 'missing file is reported in the results' '' }
+      elseif($rt -match 'ok.txt'){ Info $ph 'missing file appears in results without an obvious problem marker' $rt }
+      else { Info $ph 'missing file not mentioned in results' $rt }
+      TryClick 'Close last opening results' 500 | Out-Null
+    } else { Info $ph 'results panel after missing file' $r2 }
+  }
   'hello again' | Set-Content (Join-Path $fixtureRoot 'ok.txt') -Encoding UTF8
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1
 }catch{ Broke $ph 'phase crashed' "$_" }
@@ -149,7 +168,7 @@ try{
 # ---------- Phase G: empty environment ----------
 $ph='G. empty environment'
 try{
-  TryClick 'Home' 800 | Out-Null
+  if(-not (GoHome $ph)){ Broke $ph 'get back home' 'overview unreachable'; throw 'no home' }
   $r=TryClick 'New workspace button' 900
   if($r -eq 'ok'){
     SetText (NamedEdit 'Workspace name') 'ריקה' | Out-Null
@@ -157,17 +176,17 @@ try{
     $card=BtnLike 'ריקה' | Select-Object -First 1
     if($card){ [void](ClickIt $card); Start-Sleep -Milliseconds 800 }
     $r=TryClick 'שגר' 1000
-    $t=Texts
-    if($t -match 'ריקה|אין אייטמים|להוסיף'){ Worked $ph 'launching an empty environment explains itself' (($t|Select-Object -First 10) -join ' | '); Shot 'empty-environment-dialog' | Out-Null }
+    Start-Sleep -Milliseconds 800
+    $t=@(Texts)
+    if($t -match 'ריקה|אין אייטמים|להוסיף'){ Worked $ph 'launching an empty environment explains itself' ''; Shot 'empty-environment-dialog' | Out-Null; DumpTexts $ph 'g-empty-env.json' }
     else { Confusing $ph 'launching an empty environment' (($t|Select-Object -First 10) -join ' | ') }
-    TryClick 'Home' 700 | Out-Null
   } else { Broke $ph 'create empty environment' $r }
 }catch{ Broke $ph 'phase crashed' "$_" }
 
-# ---------- Phase H: capture like a first-timer (Edge + extension, the only browser the extension supports) ----------
+# ---------- Phase H: first capture (Edge + extension) ----------
 $ph='H. first capture'
 try{
-  # connect the Edge extension the way the product expects: bridge host + native-messaging registration + load the unpacked extension
+  if(-not (GoHome $ph)){ Broke $ph 'get back home' 'overview unreachable'; throw 'no home' }
   $extId='pmpfghghjgkepmphkkaddfhbifapgpgd'
   $work=Join-Path $PWD 'explore-ext'; New-Item $work -ItemType Directory -Force | Out-Null
   Copy-Item -Recurse extension/edge "$work/ext"
@@ -176,7 +195,7 @@ try{
   $hm="$work/host-manifest.json"
   @{ name='com.startapp.sitebridge'; description='Start-app site bridge host (POC)'; path="$work\host.exe"; type='stdio'; allowed_origins=@("chrome-extension://$extId/") } | ConvertTo-Json | Out-File -Encoding ascii $hm
   reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.startapp.sitebridge" /ve /d "$hm" /f | Out-Null
-  Info $ph 'extension connected' 'Edge is the only browser the extension supports; bridge host registered and extension loaded'
+  Info $ph 'extension connected' 'Edge only; bridge host registered and unpacked extension loaded'
   $edgeProfile=Join-Path $PWD 'edge-explore-profile'
   $np=Start-Process notepad.exe -PassThru
   Start-Process explorer.exe -ArgumentList "`"$fixtureRoot`""
@@ -184,21 +203,19 @@ try{
   Start-Sleep -Seconds 10
   $r=TryClick 'Capture' 900
   if($r -ne 'ok'){ Broke $ph 'capture button' $r; throw 'no capture' }
-  $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה')))))
+  $m=$null; for($i=0;$i -lt 20 -and -not $m;$i++){ $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה'))))); if(-not $m){Start-Sleep -Milliseconds 250} }
   if($m){ [void](ClickIt $m); Start-Sleep -Milliseconds 1200 } else { Broke $ph 'capture menu new environment' 'menu item missing' }
-  Start-Sleep -Seconds 4
-  $shown = @((Texts) | Where-Object {$_ -match 'פתוח כעת|Open now'}).Count -gt 0
+  $deadline=[DateTime]::UtcNow.AddSeconds(30); $shown=$false
+  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ if(@(Texts) | Where-Object {$_ -like '*example.com*'}){ $shown=$true }; Start-Sleep -Milliseconds 500 }
   if($shown){
-    Worked $ph 'capture screen lists what is open' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
-    $rows=@((AppWin).FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::ListItem))) | ForEach-Object {$_.Current.Name})
-    Info $ph 'capture rows seen' (($rows|Select-Object -First 15) -join ' | ')
+    Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
+    $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
+    Info $ph 'capture scan mentions the extension' $usedExt
     SetText (NamedEdit 'Capture workspace name') 'מהלכידה' | Out-Null
     $r=TryClick 'Create workspace' 1500
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else { Broke $ph 'create from capture' $r }
-  } else { Broke $ph 'capture screen did not appear' ((Texts|Select-Object -First 10) -join ' | ') }
-  $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
-  Info $ph 'capture scan says whether the extension was used' $usedExt
+  } else { Broke $ph 'capture screen did not list the open sites in 30s' ((@(Texts)|Select-Object -First 12) -join ' | '); Shot 'capture-stuck' | Out-Null }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
@@ -206,51 +223,53 @@ try{
 # ---------- Phase I: launch the captured environment ----------
 $ph='I. launch the captured environment'
 try{
+  if(-not (GoHome $ph)){ Broke $ph 'get back home' 'overview unreachable'; throw 'no home' }
   $card=BtnLike 'מהלכידה' | Select-Object -First 1
   if(-not $card){ Info $ph 'captured card' 'not found on home'; throw 'no captured card' }
   [void](ClickIt $card); Start-Sleep -Milliseconds 900
-  TryClick 'שגר' 900 | Out-Null
-  if(Btn 'Confirm opening selection'){ TryClick 'Confirm opening selection' 1500 | Out-Null }
-  Start-Sleep -Seconds 12
+  [void](DoLaunch $ph '-captured')
   $titles = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.MainWindowTitle })
   if($titles -match 'example'){ Worked $ph 'captured sites reopen in Edge' ($titles -join ' || ') } else { Info $ph 'captured sites reopen' ('edge window titles: ' + ($titles -join ' || ')) }
-  Shot 'after-captured-launch' | Out-Null
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
 
 # ---------- Phase J: switching while another environment is open ----------
 $ph='J. switching environments'
 try{
-  # open the captured one again, then launch the manual one while it is open
+  if(-not (GoHome $ph)){ Broke $ph 'get back home' 'overview unreachable'; throw 'no home' }
   $card=BtnLike 'מהלכידה' | Select-Object -First 1
-  if($card){ [void](ClickIt $card); Start-Sleep -Milliseconds 800; TryClick 'שגר' 900 | Out-Null; if(Btn 'Confirm opening selection'){ TryClick 'Confirm opening selection' 1500 | Out-Null }; Start-Sleep -Seconds 8 }
-  $beforeNotepad=@(Get-Process notepad -ErrorAction SilentlyContinue).Count
-  TryClick 'Home' 800 | Out-Null
+  if($card){ [void](ClickIt $card); Start-Sleep -Milliseconds 800; [void](DoLaunch $ph '-switch-first') }
+  $beforeNp=@(Get-Process notepad -ErrorAction SilentlyContinue).Count
+  $beforeEdge=@(Get-Process msedge -ErrorAction SilentlyContinue).Count
+  [void](GoHome $ph)
   $card2=BtnLike 'הסביבה הראשונה שלי' | Select-Object -First 1
   if($card2){
     [void](ClickIt $card2); Start-Sleep -Milliseconds 800
-    TryClick 'שגר' 900 | Out-Null
-    Start-Sleep -Milliseconds 800
-    $t=Texts
-    if($t -match 'פתוחה|לסגור|להשאיר'){ Worked $ph 'switching asks about the open environment' (($t|Select-Object -First 10) -join ' | '); Shot 'switch-prompt' | Out-Null }
-    else { Info $ph 'switching shows no keep-or-close prompt' (($t|Select-Object -First 10) -join ' | ') }
+    $r=TryClick 'שגר' 900
+    Start-Sleep -Milliseconds 1200
+    $t=@(Texts)
+    if($t -match 'פתוחה כרגע|לסגור את|להשאיר'){ Worked $ph 'switching asks about the currently open environment' ''; Shot 'switch-prompt' | Out-Null; DumpTexts $ph 'j-switch-texts.json' }
+    else { Info $ph 'switching shows no keep-or-close prompt for the open environment' (($t|Select-Object -First 12) -join ' | ') }
     if(Btn 'Confirm opening selection'){ TryClick 'Confirm opening selection' 1500 | Out-Null }
+    [void](Handle-AlreadyOpen $ph)
     Start-Sleep -Seconds 8
-    $afterNotepad=@(Get-Process notepad -ErrorAction SilentlyContinue).Count
-    Info $ph 'notepad windows before/after switching' "$beforeNotepad -> $afterNotepad"
+    $afterNp=@(Get-Process notepad -ErrorAction SilentlyContinue).Count
+    $afterEdge=@(Get-Process msedge -ErrorAction SilentlyContinue).Count
+    Info $ph 'windows before/after switching' "notepad $beforeNp->$afterNp, edge $beforeEdge->$afterEdge"
   } else { Info $ph 'manual card for switching' 'not found' }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1
 }catch{ Broke $ph 'phase crashed' "$_" }
 
-# ---------- Phase K: settings and what a user sees about updates ----------
+# ---------- Phase K: settings + update check as a user sees it ----------
 $ph='K. settings and update area'
 try{
-  TryClick 'Home' 700 | Out-Null
-  $r=TryClick 'Settings' 1000
-  if($r -eq 'ok'){ Worked $ph 'settings opens' ''; Shot 'settings' | Out-Null; DumpTexts $ph 'k-settings-texts.json'
-    $upd = BtnLike 'עדכון' | Select-Object -First 1
-    if($upd){ [void](ClickIt $upd); Start-Sleep -Milliseconds 1500; Worked $ph 'update entry in settings' ''; Shot 'settings-update' | Out-Null; DumpTexts $ph 'k-update-texts.json' }
-    else { Info $ph 'no update entry visible in settings' '' }
+  [void](GoHome $ph)
+  $r=TryClick 'Settings' 1200
+  if($r -eq 'ok'){
+    Worked $ph 'settings opens' ''; Shot 'settings' | Out-Null; DumpTexts $ph 'k-settings-texts.json'
+    $r=TryClick 'בדוק עדכונים' 2000
+    if($r -eq 'ok'){ Start-Sleep -Seconds 6; Worked $ph 'manual update check clickable' ''; Shot 'settings-update-check' | Out-Null; DumpTexts $ph 'k-update-result.json' }
+    else { Info $ph 'manual update check button' $r }
   } else { Info $ph 'settings button' $r }
 }catch{ Broke $ph 'phase crashed' "$_" }
 
@@ -263,20 +282,25 @@ try{
 
 Close-App
 
-# ---------- Phase M: real update beta.1 -> beta.2 through the product code, then my stuff is still there ----------
+# ---------- Phase M: real update beta.1 -> beta.2, then beta.2 opens beta.1 data ----------
 $ph='M. update keeps my environments'
 try{
-  $storeBefore = if(Test-Path $store){ (Get-Content $store -Raw -Encoding UTF8) } else { '' }
-  & dotnet run --project tests/StartApp.InstallerUpdate -c Release -- $OutDir (Join-Path $ev 'update') | Out-File (Join-Path $ev 'm-update-harness.log')
-  if($LASTEXITCODE -eq 0){ Worked $ph 'installer update harness beta.1 to beta.2' 'product-code update path green' }
+  $storeBackup = Join-Path $ev 'my-store-before-update.json'
+  if(Test-Path $store){ Copy-Item $store $storeBackup -Force; Worked $ph 'backed up my environments before the update' '' } else { Broke $ph 'my store before update' 'missing' }
+  & dotnet run --project tests/StartApp.InstallerUpdate -c Release -- $OutDir (Join-Path $ev 'update') *>&1 | Out-File (Join-Path $ev 'm-update-harness.log') -Encoding UTF8
+  if($LASTEXITCODE -eq 0){ Worked $ph 'installer update harness beta.1 to beta.2 (product path, seeded store survives)' 'exit 0' }
   else { Broke $ph 'installer update harness' "exit $LASTEXITCODE (log in artifact)" }
+  # the harness reseeds the store with its own marks by design; put MY store back and see beta.2 read it
+  if(Test-Path $storeBackup){ Copy-Item $storeBackup $store -Force }
   $r=Launch-App
   if($r -eq 'ok'){
     Start-Sleep -Seconds 2
-    $names=@((Texts) -join ' | ')
+    $names = @(Texts) -join ' | '
     $mine = ($names -match 'הסביבה הראשונה שלי') -and ($names -match 'מהלכידה')
-    if($mine){ Worked $ph 'my environments survive the update' ''; Shot 'after-update-home' | Out-Null }
-    else { Broke $ph 'environments after the update' $names }
+    $ver = (Get-Item (Join-Path $env:LOCALAPPDATA 'Programs\StartApp\StartApp.App.dll')).VersionInfo.ProductVersion
+    Info $ph 'installed version after update' $ver
+    if($mine){ Worked $ph 'the updated app opens the environments I made before the update' ''; Shot 'after-update-home' | Out-Null }
+    else { Broke $ph 'my environments under the updated app' $names }
   } else { Broke $ph 'launch after update' $r }
   Close-App
 }catch{ Broke $ph 'phase crashed' "$_" }
