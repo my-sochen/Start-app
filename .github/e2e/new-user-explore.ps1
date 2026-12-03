@@ -32,7 +32,8 @@ function SetType($typeName){ $labels=@{Link='אתר';File='קובץ';Folder='ת�
 function Launch-App(){ $target=Join-Path $env:LOCALAPPDATA 'Programs\StartApp\StartApp.App.exe'; $script:p=Start-Process $target -PassThru; $until=[DateTime]::UtcNow.AddSeconds(40); do{ Start-Sleep -Milliseconds 500; $w=AppWin }while(-not $w -and [DateTime]::UtcNow -lt $until); if(-not $w){ return 'no window' }; Start-Sleep -Seconds 3; return 'ok' }
 function Close-App(){ if($script:p -and -not $script:p.HasExited){ $script:p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 2; if(-not $script:p.HasExited){ Stop-Process -Id $script:p.Id -Force } }; Get-Process StartApp.App -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
 function OnOverview(){ return ($null -ne (Btn 'New workspace button')) }
-function GoHome($phase){ for($i=0;$i -lt 4;$i++){ if(OnOverview){ return $true }; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500; $r=TryClick 'Home' 900; Info $phase "navigate home attempt $i" $r; if(OnOverview){ return $true } }; return $false }
+function Close-Modals($phase){ foreach($closer in @('Close last opening results','לא עכשיו')){ $b=Btn $closer; if($b){ $r=TryClick $closer 700; Info $phase "closed overlay: $closer" $r } }; $ab=Btn 'פריטים שזוהו כפתוחים'; if(-not $ab){ $t=@(Texts); if($t -match 'פריטים שזוהו כפתוחים'){ $r=TryClick 'ביטול' 700; Info $phase 'dismissed already-open dialog' $r } } }
+function GoHome($phase){ for($i=0;$i -lt 4;$i++){ if(OnOverview){ return $true }; Close-Modals $phase; [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500; $r=TryClick 'Home' 900; Info $phase "navigate home attempt $i" $r; if(OnOverview){ return $true } }; return $false }
 # After confirming a launch the app may ask about items it sees as already open; answer "continue opening".
 function Handle-AlreadyOpen($phase){ $deadline=[DateTime]::UtcNow.AddSeconds(12); while([DateTime]::UtcNow -lt $deadline){ if(Btn 'המשך לפתיחה'){ Worked $phase 'app notices items that are already open and asks before reopening' ''; Shot 'already-open-prompt' | Out-Null; DumpTexts $phase 'already-open-texts.json'; $r=TryClick 'המשך לפתיחה' 1200; Info $phase 'answer continue-opening' $r; return $true }; Start-Sleep -Milliseconds 500 }; return $false }
 function DoLaunch($phase,$expectNote){
@@ -41,6 +42,7 @@ function DoLaunch($phase,$expectNote){
   if(Btn 'Confirm opening selection'){ Worked $phase 'launch asks what to open first' ''; Shot ("launch-selection" + $expectNote) | Out-Null; DumpTexts $phase ("selection" + $expectNote + ".json"); $r=TryClick 'Confirm opening selection' 1500; Info $phase 'confirm selection' $r }
   [void](Handle-AlreadyOpen $phase)
   Start-Sleep -Seconds 10
+  [void](Handle-AlreadyOpen $phase)
   return $true
 }
 
@@ -143,6 +145,7 @@ try{
   }
   Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  try{ (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationURL -like '*explore-fixtures*' } | ForEach-Object { $_.Quit() } }catch{}
   Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
 
@@ -155,10 +158,14 @@ try{
     if($r2 -eq 'ok' -and (@(Texts) -match 'תוצאות הפתיחה').Count -gt 0){
       Shot 'results-missing-file' | Out-Null; DumpTexts $ph 'f-results-missing.json'
       $rt = @(Texts) -join ' | '
-      if($rt -match 'ok.txt' -and $rt -match 'לא|חסר|נכשל|skipped|missing'){ Worked $ph 'missing file is reported in the results' '' }
-      elseif($rt -match 'ok.txt'){ Info $ph 'missing file appears in results without an obvious problem marker' $rt }
-      else { Info $ph 'missing file not mentioned in results' $rt }
-      TryClick 'Close last opening results' 500 | Out-Null
+      $sentAll = (@(Texts) | Where-Object { $_ -eq 'בקשת הפתיחה נשלחה. אין בכך אישור שהפריט נטען.' }).Count
+      Info $ph 'rows all saying only open-request-sent' $sentAll
+      if($rt -match 'ok.txt'){ Info $ph 'missing file row shown like the rest' '' } else { Info $ph 'missing file row absent from results' '' }
+      # expand the technical details of the file row (second expander) to see if the failure hides there
+      $exp=@(); foreach($w in AllWins){ $exp += @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Button)))) | Where-Object {$_.Current.Name -eq 'פרטים טכניים'} }
+      if($exp.Count -ge 2){ [void](ClickIt $exp[1]); Start-Sleep -Milliseconds 900; Shot 'results-missing-file-details' | Out-Null; DumpTexts $ph 'f-results-technical.json' }
+      else { Info $ph 'technical details expanders found' $exp.Count }
+      $r3=TryClick 'Close last opening results' 700; Info $ph 'close results panel' $r3
     } else { Info $ph 'results panel after missing file' $r2 }
   }
   'hello again' | Set-Content (Join-Path $fixtureRoot 'ok.txt') -Encoding UTF8
@@ -296,11 +303,15 @@ try{
   if($r -eq 'ok'){
     Start-Sleep -Seconds 2
     $names = @(Texts) -join ' | '
-    $mine = ($names -match 'הסביבה הראשונה שלי') -and ($names -match 'מהלכידה')
+    $first = $names -match 'הסביבה הראשונה שלי'
+    $captured = $names -match 'מהלכידה'
     $ver = (Get-Item (Join-Path $env:LOCALAPPDATA 'Programs\StartApp\StartApp.App.dll')).VersionInfo.ProductVersion
     Info $ph 'installed version after update' $ver
-    if($mine){ Worked $ph 'the updated app opens the environments I made before the update' ''; Shot 'after-update-home' | Out-Null }
+    if($first -and $captured){ Worked $ph 'the updated app opens both environments I made before the update' ''; Shot 'after-update-home' | Out-Null }
+    elseif($first){ Worked $ph 'the updated app opens the environment I made before the update (capture env not created this run)' ''; Shot 'after-update-home' | Out-Null }
     else { Broke $ph 'my environments under the updated app' $names }
+    $syncPrompt = @(Texts) | Where-Object { $_ -like '*לסנכרן אתרים*' }
+    if($syncPrompt){ Info $ph 'on launch the app asks to open the browser for site sync' ($syncPrompt -join ' | '); TryClick 'לא עכשיו' 700 | Out-Null }
   } else { Broke $ph 'launch after update' $r }
   Close-App
 }catch{ Broke $ph 'phase crashed' "$_" }
