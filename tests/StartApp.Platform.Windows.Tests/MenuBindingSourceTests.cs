@@ -52,8 +52,9 @@ public class MenuBindingSourceTests
         var start=xaml.IndexOf("<ListView.ItemTemplate>",StringComparison.Ordinal);
         var end=xaml.IndexOf("</ListView.ItemTemplate>",start,StringComparison.Ordinal);
         var row=xaml.Substring(start,end-start);
-        Assert.Contains("Content=\"ערוך\"",row);
-        Assert.Contains("EditItemCommand",row);
+        Assert.DoesNotContain("Content=\"ערוך\"",row); // the per-item button is gone; Edit lives in the right-click menu
+        Assert.DoesNotContain("AutomationProperties.Name=\"Edit item\"",row);
+        Assert.Contains("Header=\"ערוך\" Command=\"{Binding PlacementTarget.Tag.EditItemCommand",row);
         var dialog=File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindViewPath())!,"ItemEditWindow.xaml"));
         var dialogCode=File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindViewPath())!,"ItemEditWindow.xaml.cs"));
         Assert.Contains("EditItemTarget",dialog); Assert.Contains("EditItemDescription",dialog);
