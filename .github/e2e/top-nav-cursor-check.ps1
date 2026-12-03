@@ -60,6 +60,8 @@ try{
     $rc=$b.Current.BoundingRectangle
     [void][W2]::SetCursorPos([int]($rc.X+$rc.Width/2),[int]($rc.Y+$rc.Height/2)); Start-Sleep -Milliseconds 700
     [void][W2]::SetCursorPos([int]($rc.X+$rc.Width/2)+1,[int]($rc.Y+$rc.Height/2)); Start-Sleep -Milliseconds 500
+    [W2]::mouse_event(0x0001,3,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 200; [W2]::mouse_event(0x0001,-3,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 500
+    $ci0=New-Object CurX+CI; $ci0.cbSize=[Runtime.InteropServices.Marshal]::SizeOf($ci0); [void][CurX]::GetCursorInfo([ref]$ci0); Info $ph "cursor info flags for $($t[1])" $ci0.flags
     $k=CursorKind
     if($t[0] -eq 'Minimize window'){ Info $ph 'minimize caption button (not changed on purpose)' $k }
     elseif($k -eq 'hand'){ Worked $ph "$($t[1]) tab shows the hand cursor on hover" ''; $script:shot++ }
