@@ -57,7 +57,7 @@ class Program
             catch (UpdatePackageVerificationException) { Check("tampered installer refused", true); }
             Check("still beta.1 before the installer runs", FileVersionInfo.GetVersionInfo(Path.Combine(install, "StartApp.App.dll")).ProductVersion!.StartsWith("0.2.0-beta.1+sha."));
 
-            InstallerUpdateLauncher.Launch(staged, InstallerUpdateLauncher.CurrentDesktopShortcut(), InstallerUpdateLauncher.CurrentStartup());
+            InstallerUpdateLauncher.Launch(staged, InstallerUpdateLauncher.CurrentDesktopShortcut(), InstallerUpdateLauncher.CurrentStartup(Path.Combine(install, "StartApp.App.exe")));
             var deadline = DateTime.UtcNow.AddMinutes(3); Process[] relaunched = [];
             while (DateTime.UtcNow < deadline)
             {
