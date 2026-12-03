@@ -212,8 +212,9 @@ try{
   if($r -ne 'ok'){ Broke $ph 'capture button' $r; throw 'no capture' }
   $m=$null; for($i=0;$i -lt 20 -and -not $m;$i++){ $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה'))))); if(-not $m){Start-Sleep -Milliseconds 250} }
   if($m){ [void](ClickIt $m); Start-Sleep -Milliseconds 1200 } else { Broke $ph 'capture menu new environment' 'menu item missing' }
-  $deadline=[DateTime]::UtcNow.AddSeconds(90); $shown=$false
-  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); if(($tt | Where-Object {$_ -like '*נמצאו * פריטים*'}) -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true }; Start-Sleep -Milliseconds 500 }
+  $deadline=[DateTime]::UtcNow.AddSeconds(90); $shown=$false; $countLine=''
+  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); $cl=$tt | Where-Object {$_ -like '*נמצאו * פריטים*'} | Select-Object -First 1; if($cl -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true; $countLine=$cl }; Start-Sleep -Milliseconds 500 }
+  Info $ph 'capture scan result line' $countLine
   # the list is virtualized: scroll it and collect every row text seen
   $script:p.Refresh(); $rr=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$rr); [void][W2]::SetCursorPos(($rr.L+$rr.Rt)/2, ($rr.T+$rr.B)/2)
   $allRows = New-Object System.Collections.ArrayList
@@ -229,15 +230,21 @@ try{
     Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
     $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
     Info $ph 'capture scan mentions the extension' $usedExt
-    SetText (NamedEdit 'Capture workspace name') 'מהלכידה' | Out-Null
-    $r=TryClick 'Create workspace' 1500
+    $nameEdit = NamedEdit 'Capture workspace name'; if(-not $nameEdit){ $nameEdit = NamedEdit 'שם הסביבה' }
+    $sr = SetText $nameEdit 'מהלכידה'
+    Info $ph 'name the captured environment' $sr
+    $cb = BtnLike 'צור סביבה' | Select-Object -First 1
+    if($cb -and $cb.Current.IsEnabled){ [void](ClickIt $cb); Start-Sleep -Milliseconds 1500; $r='ok' }
+    elseif($cb){ $r="create button 'צור סביבה מהלכידה' stayed disabled" }
+    else { $r=TryClick 'Create workspace' 1500 }
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else { Broke $ph 'create from capture' $r }
   } else { Broke $ph 'capture screen did not finish scanning in 90s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
   # always leave capture mode before moving on; a stuck capture screen disables home and poisons later phases
-  if(Btn 'סגירת הלכידה'){
-    [void](TryClick 'סגירת הלכידה' 1200); Start-Sleep -Milliseconds 900; DumpTexts $ph 'h-close-capture.json'
-    foreach($c in @('סגירת הלכידה','סגירה','אישור','המשך','Close capture')){ if(Btn $c){ [void](TryClick $c 1200); Start-Sleep -Milliseconds 700; break } }
+  $xcap = BtnLike 'סגירת הלכידה' | Select-Object -First 1
+  if($xcap){
+    [void](ClickIt $xcap); Start-Sleep -Milliseconds 900; DumpTexts $ph 'h-close-capture.json'
+    foreach($c in @('סגירת הלכידה','סגירה','אישור','המשך','Close capture')){ $xb = BtnLike $c | Select-Object -First 1; if($xb){ [void](ClickIt $xb); Start-Sleep -Milliseconds 700; break } }
   }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
