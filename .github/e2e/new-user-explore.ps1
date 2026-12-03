@@ -26,6 +26,8 @@ function Texts(){ foreach($w in AllWins){ @($w.FindAll($TS::Descendants,(New-Obj
 function DumpTexts($phase,$file){ @(Texts) | ConvertTo-Json | Set-Content (Join-Path $ev $file) -Encoding UTF8; Info $phase "visible texts dumped" $file }
 function Shot($name){ if(-not $script:p){ return 'no process' }; try{ $script:p.Refresh(); [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-1), 0,0,0,0, 0x13); [void][W2]::SetCursorPos(5,5); Start-Sleep -Milliseconds 400; $r=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r); $wd=$r.Rt-$r.L; $h=$r.B-$r.T; if($wd -le 0 -or $h -le 0){ return 'no rect' }; $script:shot++; $f=Join-Path $ev ("explore-{0:00}-{1}.png" -f $script:shot,$name); $bmp=New-Object System.Drawing.Bitmap $wd,$h; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L,$r.T,0,0,$bmp.Size); $bmp.Save($f); $g.Dispose(); $bmp.Dispose(); [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-2), 0,0,0,0, 0x13); return "saved" } catch { return "shot failed: $_" } }
 function ClickIt($el){ try{ $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return $true } catch { return $false } }
+# clicks any control whose Name matches, whatever its control type (some app buttons are not ControlType.Button)
+function ClickAny($needle,$settle=900){ for($i=0;$i -lt 20;$i++){ foreach($w in AllWins){ foreach($e in @($w.FindAll($TS::Descendants,(New-Object $PC($A::NameProperty,$needle))))){ if($e.Current.IsEnabled -and (ClickIt $e)){ Start-Sleep -Milliseconds $settle; return 'ok' } } }; Start-Sleep -Milliseconds 250 }; return "clickable '$needle' not found or not invokable" }
 function TryClick($name,$settle=900){ for($i=0;$i -lt 20;$i++){ $b=Btn $name; if($b -and $b.Current.IsEnabled){ break }; Start-Sleep -Milliseconds 250 }; if(-not $b){ return "button '$name' not found" }; if(-not $b.Current.IsEnabled){ return "button '$name' stayed disabled" }; if(-not (ClickIt $b)){ return "button '$name' not invokable" }; Start-Sleep -Milliseconds $settle; return 'ok' }
 function SetText($edit,$text){ if(-not $edit){ return 'edit missing' }; try{ $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) } catch { return "set failed: $_" }; Start-Sleep -Milliseconds 300; return 'ok' }
 function SetType($typeName){ $labels=@{Link='אתר';File='קובץ';Folder='תיקייה';Program='תוכנה'}; $label=$labels[$typeName]; $combo=$null; foreach($w in AllWins){ $combo=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ComboBox)),(New-Object $PC($A::NameProperty,'Item type'))))); if($combo){break} }; if(-not $combo){ return 'type combo missing' }; $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 250; $m=@($combo.FindAll($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ListItem)),(New-Object $PC($A::NameProperty,$label)))))); if($m.Count -ne 1){ return "type choice $label found $($m.Count)" }; $m[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 250; return 'ok' }
@@ -225,7 +227,7 @@ try{
     $cb = BtnLike 'צור סביבה' | Select-Object -First 1
     if($cb -and $cb.Current.IsEnabled){ [void](ClickIt $cb); Start-Sleep -Milliseconds 1500; $r='ok' }
     elseif($cb){ $r="create button 'צור סביבה מהלכידה' stayed disabled" }
-    else { $r=TryClick 'Create workspace' 1500 }
+    else { $r=ClickAny 'צור סביבה מהלכידה' 1500 }
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else {
       Broke $ph 'create from capture' $r
@@ -241,7 +243,9 @@ try{
   # always leave capture mode before moving on; a stuck capture screen disables home and poisons later phases
   $xcap = BtnLike 'סגירת הלכידה' | Select-Object -First 1
   if($xcap){
-    [void](ClickIt $xcap); Start-Sleep -Milliseconds 900; DumpTexts $ph 'h-close-capture.json'
+    [void](ClickIt $xcap); Start-Sleep -Milliseconds 900
+  } else { [void](ClickAny 'סגירת הלכידה' 900) }
+  if($xcap -or $true){ DumpTexts $ph 'h-close-capture.json'
     foreach($c in @('סגירת הלכידה','סגירה','אישור','המשך','Close capture')){ $xb = BtnLike $c | Select-Object -First 1; if($xb){ [void](ClickIt $xb); Start-Sleep -Milliseconds 700; break } }
   }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -301,6 +305,7 @@ try{
     for($k=0;$k -lt 6;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
     [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-2), 0,0,0,0, 0x13)
     $r=TryClick 'בדוק עדכונים' 2000
+    if($r -ne 'ok'){ $r=ClickAny 'בדוק עדכונים' 2000 }
     if($r -eq 'ok'){ Start-Sleep -Seconds 6; Worked $ph 'manual update check clickable' ''; Shot 'settings-update-check' | Out-Null; DumpTexts $ph 'k-update-result.json' }
     else { Info $ph 'manual update check button' $r }
   } else { Info $ph 'settings button' $r }
