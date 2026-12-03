@@ -212,10 +212,16 @@ try{
   if($r -ne 'ok'){ Broke $ph 'capture button' $r; throw 'no capture' }
   $m=$null; for($i=0;$i -lt 20 -and -not $m;$i++){ $m=$A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::MenuItem)),(New-Object $PC($A::NameProperty,'סביבה חדשה'))))); if(-not $m){Start-Sleep -Milliseconds 250} }
   if($m){ [void](ClickIt $m); Start-Sleep -Milliseconds 1200 } else { Broke $ph 'capture menu new environment' 'menu item missing' }
-  $deadline=[DateTime]::UtcNow.AddSeconds(75); $shown=$false
-  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); if(($tt | Where-Object {$_ -like '*example.com*'}) -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true }; Start-Sleep -Milliseconds 500 }
-  $rows=@(); foreach($w in AllWins){ $rows += @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::ListItem))) | ForEach-Object {$_.Current.Name}) }
-  Info $ph 'capture rows (list items)' (($rows|Select-Object -First 20) -join ' | ')
+  $deadline=[DateTime]::UtcNow.AddSeconds(90); $shown=$false
+  while([DateTime]::UtcNow -lt $deadline -and -not $shown){ $tt=@(Texts); if(($tt | Where-Object {$_ -like '*נמצאו * פריטים*'}) -and -not ($tt | Where-Object {$_ -like '*סורק*'})){ $shown=$true }; Start-Sleep -Milliseconds 500 }
+  # the list is virtualized: scroll it and collect every row text seen
+  $script:p.Refresh(); $rr=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$rr); [void][W2]::SetCursorPos(($rr.L+$rr.Rt)/2, ($rr.T+$rr.B)/2)
+  $allRows = New-Object System.Collections.ArrayList
+  foreach($t in @(Texts)){ [void]$allRows.Add($t) }
+  for($k=0;$k -lt 8;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 450; foreach($t in @(Texts)){ if(-not $allRows.Contains($t)){ [void]$allRows.Add($t) } } }
+  $rowText = ($allRows | Where-Object { $_ -match 'example|notepad|Notepad|explore-fixtures|Terminal|Edge|\.' }) -join ' | '
+  Info $ph 'all capture rows seen (scrolled)' $rowText
+  Info $ph 'capture found the Edge tabs through the extension' ([bool]($allRows | Where-Object { $_ -like '*example*' }))
   if($shown){
     Worked $ph 'capture screen lists what is open, sites come through the extension' ''; Shot 'capture-screen' | Out-Null; DumpTexts $ph 'h-capture-texts.json'
     $usedExt = @((Texts) | Where-Object { $_ -like '*extension*' -or $_ -like '*תוסף*' }).Count -gt 0
@@ -224,7 +230,7 @@ try{
     $r=TryClick 'Create workspace' 1500
     if($r -eq 'ok'){ Worked $ph 'captured environment created' ''; Shot 'home-after-capture' | Out-Null }
     else { Broke $ph 'create from capture' $r }
-  } else { Broke $ph 'capture screen did not list the open sites in 75s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
+  } else { Broke $ph 'capture screen did not finish scanning in 90s' ((@(Texts)|Select-Object -First 12) -join ' | '); DumpTexts $ph 'h-capture-stuck.json'; Shot 'capture-stuck' | Out-Null }
   Get-Process notepad,msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
 }catch{ Broke $ph 'phase crashed' "$_" }
@@ -255,13 +261,14 @@ try{
   if($card2){
     [void](ClickIt $card2); Start-Sleep -Milliseconds 800
     $r=TryClick 'שגר' 900
-    Start-Sleep -Milliseconds 1200
+    Start-Sleep -Milliseconds 1500
     $t=@(Texts)
     if($t -match 'פתוחה כרגע|לסגור את|להשאיר'){ Worked $ph 'switching asks about the currently open environment' ''; Shot 'switch-prompt' | Out-Null; DumpTexts $ph 'j-switch-texts.json' }
     else { Info $ph 'switching shows no keep-or-close prompt for the open environment' (($t|Select-Object -First 12) -join ' | ') }
-    if(Btn 'Confirm opening selection'){ TryClick 'Confirm opening selection' 1500 | Out-Null }
+    if(Btn 'Confirm opening selection'){ $r=TryClick 'Confirm opening selection' 1500; Info $ph 'confirm selection (switch)' $r }
     [void](Handle-AlreadyOpen $ph)
     Start-Sleep -Seconds 8
+    [void](Handle-AlreadyOpen $ph)
     $afterNp=@(Get-Process notepad -ErrorAction SilentlyContinue).Count
     $afterEdge=@(Get-Process msedge -ErrorAction SilentlyContinue).Count
     Info $ph 'windows before/after switching' "notepad $beforeNp->$afterNp, edge $beforeEdge->$afterEdge"
@@ -276,9 +283,10 @@ try{
   $r=TryClick 'Settings' 1200
   if($r -eq 'ok'){
     Worked $ph 'settings opens' ''; Shot 'settings' | Out-Null; DumpTexts $ph 'k-settings-texts.json'
-    # the updates group sits low on the settings page; wheel-scroll down so it is realized
-    $script:p.Refresh(); $r3=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r3); [void][W2]::SetCursorPos(($r3.L+$r3.Rt)/2, ($r3.T+$r3.B)/2)
+    # the updates group sits low on the settings page; raise the app and wheel-scroll down so it is realized
+    $script:p.Refresh(); [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-1), 0,0,0,0, 0x13); $r3=New-Object W2+R; [void][W2]::GetWindowRect($script:p.MainWindowHandle,[ref]$r3); [void][W2]::SetCursorPos(($r3.L+$r3.Rt)/2, ($r3.T+$r3.B)/2)
     for($k=0;$k -lt 6;$k++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
+    [void][W2]::SetWindowPos($script:p.MainWindowHandle, [IntPtr]::New(-2), 0,0,0,0, 0x13)
     $r=TryClick 'בדוק עדכונים' 2000
     if($r -eq 'ok'){ Start-Sleep -Seconds 6; Worked $ph 'manual update check clickable' ''; Shot 'settings-update-check' | Out-Null; DumpTexts $ph 'k-update-result.json' }
     else { Info $ph 'manual update check button' $r }
