@@ -50,6 +50,7 @@ function DoLaunch($phase,$expectNote){
 
 $ph='details wheel scroll'
 function ViewportPct(){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Workspace details viewport'))); if($e){ try{ $sp=$e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); return [math]::Round($sp.Current.VerticalScrollPercent,1) }catch{ return -1 } } }; return -2 }
+function ViewSize(){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Workspace details viewport'))); if($e){ try{ $sp=$e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); return "viewSize=$([math]::Round($sp.Current.VerticalViewSize,1)) scrollable=$($sp.Current.VerticallyScrollable)" }catch{ return 'no scroll pattern' } } }; return 'no viewport' }
 function ResetTop(){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Workspace details viewport'))); if($e){ try{ $e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1,0) }catch{} } }; Start-Sleep -Milliseconds 400 }
 function WheelAt($x,$y,$notches){ [void][W2]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; for($i=0;$i -lt $notches;$i++){ [W2]::mouse_event(0x0800,0,0,[uint32]4294966976,[UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }; Start-Sleep -Milliseconds 600 }
 try{
@@ -64,6 +65,7 @@ try{
   [void](ClickIt $card); Start-Sleep -Milliseconds 1500
   $script:p.Refresh(); [void][W2]::SetWindowPos($script:p.MainWindowHandle,[IntPtr]::New(-1),0,0,0,0,0x13)
   Start-Sleep -Milliseconds 800
+  Info $ph 'viewport scroll info' (ViewSize); Shot 'details-before-wheel' | Out-Null
   $p0=ViewportPct; Info $ph 'scroll position at start (0-100, -1 = cannot scroll, -2 = viewport missing)' $p0
   # find an item row on screen
   $row=$null; foreach($w in AllWins){ foreach($e in @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))))){ if($e.Current.Name -eq 'פריט 1'){ $row=$e; break } } }
@@ -73,11 +75,12 @@ try{
   ResetTop
   WheelAt ([int]($rc.X+$rc.Width/2)) ([int]($rc.Y+$rc.Height/2)) 6
   $pa=ViewportPct; Info $ph 'scroll position after wheel over an item' $pa
+  Shot 'after-wheel-over-item' | Out-Null
   if($pa -gt 0){ Worked $ph 'wheel over an item scrolls the screen' "position $pa"; Shot 'scrolled-with-cursor-on-item' | Out-Null } else { Broke $ph 'wheel over an item does not scroll the screen' "position $pa" }
   # B: wheel with the cursor over the heading above the list
   ResetTop
   $hd=$null; foreach($w in AllWins){ foreach($e in @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))))){ if($e.Current.Name -like 'אייטמים בסביבה*'){ $hd=$e; break } } }
-  if($hd){ $hc=$hd.Current.BoundingRectangle; WheelAt ([int]($hc.X+$hc.Width/2)) ([int]($hc.Y+$hc.Height/2)) 6; $pb=ViewportPct; Info $ph 'scroll position after wheel over the heading' $pb; if($pb -gt 0){ Info $ph 'wheel over non-item area scrolls' $pb } else { Info $ph 'wheel over non-item area does not scroll' $pb } } else { Info $ph 'heading' 'not found' }
+  if($hd){ $hc=$hd.Current.BoundingRectangle; WheelAt ([int]($hc.X+$hc.Width/2)) ([int]($hc.Y+$hc.Height/2)) 6; $pb=ViewportPct; Info $ph 'scroll position after wheel over the heading' $pb; Shot 'after-wheel-over-heading' | Out-Null; if($pb -gt 0){ Info $ph 'wheel over non-item area scrolls' $pb } else { Info $ph 'wheel over non-item area does not scroll' $pb } } else { Info $ph 'heading' 'not found' }
   Close-App
 }catch{ Broke $ph 'phase crashed' "$_" }
 $obs | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $ev 'observations.json') -Encoding UTF8
