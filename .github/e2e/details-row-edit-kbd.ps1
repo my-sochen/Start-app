@@ -50,7 +50,9 @@ function DoLaunch($phase,$expectNote){
 
 $ph='keyboard menu'
 function Focused(){ try{ $f=$A::FocusedElement; return "$($f.Current.AutomationId)|$($f.Current.Name)|$($f.Current.ControlType.ProgrammaticName)" }catch{ return 'none' } }
-function Keys($k){ [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class KB { [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra); }'
+function Keys($k){ if($k -eq '{APPS}'){ [KB]::keybd_event(0x5D,0,0,[UIntPtr]::Zero); [KB]::keybd_event(0x5D,0,2,[UIntPtr]::Zero); Start-Sleep -Milliseconds 500; return }
+  [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
 function MenuOpen(){ return ($null -ne ($A::RootElement.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::NameProperty,'ערוך')),(New-Object $PC($A::ControlTypeProperty,$CT::MenuItem))))))) }
 function TryMenu($label,$key,$btn){
   try{ $btn.SetFocus() }catch{}; Start-Sleep -Milliseconds 500
