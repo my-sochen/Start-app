@@ -96,12 +96,12 @@ public sealed partial class MainViewModel
         else { _categoryEdit.Target = (p as string) == "details" ? CategoryEditTarget.DetailsDraft : CategoryEditTarget.CreateDraft; _categoryEdit.WorkspaceId = Selected?.Id ?? ""; }
         CategoryAddOnly = true; NewCategoryName = "";
         CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
-        Raise(nameof(CategoryAssignmentAvailable)); RefreshCategories();
+        Raise(nameof(CategoryAssignmentAvailable)); Raise(nameof(CategoryCurrentVisible)); RefreshCategories();
     }
     private void BeginCategoryEdit(Workspace w)
     {
         CategoryAddOnly = false;
-        _categoryEdit.Target = CategoryEditTarget.SavedWorkspace; Raise(nameof(CategoryAssignmentAvailable));
+        _categoryEdit.Target = CategoryEditTarget.SavedWorkspace; Raise(nameof(CategoryAssignmentAvailable)); Raise(nameof(CategoryCurrentVisible));
         _categoryEdit.WorkspaceId = w.Id; CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
         RefreshCategories();
     }
@@ -111,7 +111,7 @@ public sealed partial class MainViewModel
         _categoryEdit.Target = target switch { "create" => CategoryEditTarget.CreateDraft, "details" => CategoryEditTarget.DetailsDraft, _ => CategoryEditTarget.Catalog };
         _categoryEdit.WorkspaceId = Selected?.Id ?? "";
         CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
-        Raise(nameof(CategoryAssignmentAvailable)); RefreshCategories();
+        Raise(nameof(CategoryAssignmentAvailable)); Raise(nameof(CategoryCurrentVisible)); RefreshCategories();
     }
     private string CategoryForTarget() => _categoryEdit.Target switch
     {
