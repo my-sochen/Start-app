@@ -86,7 +86,7 @@ try{
   [void](TryClick 'Create workspace' 1500)
   # 2. Options -> קטגוריות
   [void](TryClick 'Home' 900)
-  $ob=BtnLike 'אופציות' | Select-Object -First 1
+  $ob=Btn 'Options menu'
   if($ob){ [void](ClickIt $ob); Start-Sleep -Milliseconds 900 }
   $oi=MenuItemAny 'קטגוריות'
   if($oi){ Worked $ph 'Options has a categories entry' ''; Shot 'options-menu' | Out-Null; try{ $oi.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{}; Start-Sleep -Milliseconds 1000
