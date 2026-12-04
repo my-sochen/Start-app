@@ -71,7 +71,8 @@ try{
   if(-not $pe){ Broke $ph 'create: no plus row at the end of the dropdown' ''; throw 'no plus' }
   Worked $ph 'create: dropdown has the plus row' ''
   try{ $pe.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView(); Start-Sleep -Milliseconds 500; Shot 'create-dropdown-plus-visible' | Out-Null }catch{}
-  Info $ph 'select plus' (SelectEl $pe); Start-Sleep -Milliseconds 1000
+  $pr=$pe.Current.BoundingRectangle; Info $ph 'plus row box' "$([int]$pr.X),$([int]$pr.Y),$([int]$pr.Width)x$([int]$pr.Height) offscreen=$($pe.Current.IsOffscreen)"
+  [System.Windows.Forms.SendKeys]::SendWait('{END}'); Start-Sleep -Milliseconds 500; Shot 'create-dropdown-end' | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1200
   $ne=NamedEdit 'New category name'
   if($ne){ Worked $ph 'create: plus opens the add popup' ''; Shot 'add-popup-from-plus' | Out-Null } else { Broke $ph 'create: plus did not open the add popup' ((Texts) -join ' | '); throw 'no popup' }
   if(Btn 'Pick category'){ Broke $ph 'popup still has a Pick button' '' } else { Worked $ph 'popup has no Pick button' '' }
