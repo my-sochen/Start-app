@@ -31,8 +31,9 @@ public sealed partial class MainViewModel
     /// the new category is assigned to that screen or card right away. Parameter: "create", "details" or a Workspace.</summary>
     public ICommand NewCategoryCommand { get; private set; } = null!;
     private bool _categoryAddOnly;
-    public bool CategoryAddOnly { get => _categoryAddOnly; private set { if (_categoryAddOnly == value) return; _categoryAddOnly = value; Raise(nameof(CategoryAddOnly)); Raise(nameof(CategoryListVisible)); Raise(nameof(CategoryPopupTitle)); } }
+    public bool CategoryAddOnly { get => _categoryAddOnly; private set { if (_categoryAddOnly == value) return; _categoryAddOnly = value; Raise(nameof(CategoryAddOnly)); Raise(nameof(CategoryListVisible)); Raise(nameof(CategoryCurrentVisible)); Raise(nameof(CategoryPopupTitle)); } }
     public bool CategoryListVisible => !_categoryAddOnly;
+    public bool CategoryCurrentVisible => CategoryAssignmentAvailable && !_categoryAddOnly;
     public string CategoryPopupTitle => _categoryAddOnly ? "קטגוריה חדשה" : "קטגוריות";
     /// <summary>Card right-click: choosing a category saves it on that workspace immediately.</summary>
     public void AssignCategoryToWorkspace(Workspace w, string category)
