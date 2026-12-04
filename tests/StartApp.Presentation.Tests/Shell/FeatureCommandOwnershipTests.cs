@@ -103,6 +103,7 @@ public class FeatureCommandOwnershipTests
             "CloseDesignCommand",
             "EditCategoryPopupCommand",
             "ManageCategoriesCommand",
+            "NewCategoryCommand",
             "OpenPickerCommand",
             "PickerTabCommand",
             "PickEnvironmentCommand",
