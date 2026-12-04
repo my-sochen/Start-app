@@ -97,10 +97,10 @@ try{
   } else { Broke $ph 'Options has no categories entry' ''; [System.Windows.Forms.SendKeys]::SendWait('{ESC}') }
   # 3. card right-click
   Start-Sleep -Milliseconds 600
-  $card=BtnLike 'סביבת בדיקה' | Select-Object -First 1
-  if(-not $card){ Broke $ph 'card not found' ''; throw 'no card' }
-  $cr=$card.Current.BoundingRectangle
-  RightClickAt ([int]($cr.X+$cr.Width/2)) ([int]($cr.Y+$cr.Height/2))
+  Start-Sleep -Milliseconds 500
+  $wa=Btn 'Workspace actions'
+  if(-not $wa){ Broke $ph 'card actions button not found' ((Texts) -join ' | '); throw 'no actions' }
+  [void](ClickIt $wa); Start-Sleep -Milliseconds 900
   $ci=MenuItemAny 'ערוך קטגוריה'
   if(-not $ci){ Broke $ph 'card menu has no category entry' ''; throw 'no card menu' }
   try{ $ci.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{ try{ $ci.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{} }
