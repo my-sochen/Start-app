@@ -18,15 +18,28 @@ public sealed class CategoryPicker : StackPanel
     {
         var select = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         select.SetResourceReference(StyleProperty, "DetailsCombo");
-        select.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("CategoryChoices"));
         select.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new Binding(nameof(SelectedCategory)) { Source = this, Mode = BindingMode.TwoWay });
         System.Windows.Automation.AutomationProperties.SetName(select, "Workspace category");
         Children.Add(select);
-        var manage = new Button { Content = "ניהול קטגוריות", FontSize = 12, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
-        manage.SetResourceReference(StyleProperty, "HomeToolbarButton");
-        manage.SetBinding(Button.CommandProperty, new Binding("ManageCategoriesCommand"));
-        manage.SetBinding(Button.CommandParameterProperty, new Binding(nameof(Target)) { Source = this });
-        System.Windows.Automation.AutomationProperties.SetName(manage, "Manage workspace categories");
-        Children.Add(manage);
+        // The last row is "+": it opens the add-category popup and the new category is selected on save.
+        var plus = new ComboBoxItem { Content = "+  קטגוריה חדשה", Tag = "new-category" };
+        System.Windows.Automation.AutomationProperties.SetName(plus, "Add category");
+        void Bind()
+        {
+            if (DataContext is not StartApp.Presentation.MainViewModel vm0 || select.ItemsSource is not null) return;
+            var all = new CompositeCollection { new CollectionContainer { Collection = vm0.CategoryChoices }, plus };
+            select.ItemsSource = all;
+        }
+        DataContextChanged += (_, _) => Bind();
+        Loaded += (_, _) => Bind();
+        var restoring = false;
+        select.SelectionChanged += (_, e) =>
+        {
+            if (restoring || e.AddedItems.Count != 1 || e.AddedItems[0] is not ComboBoxItem) return;
+            restoring = true;
+            try { select.SelectedItem = e.RemovedItems.Count == 1 ? e.RemovedItems[0] : null; }
+            finally { restoring = false; }
+            if (DataContext is StartApp.Presentation.MainViewModel vm && vm.NewCategoryCommand.CanExecute(Target)) vm.NewCategoryCommand.Execute(Target);
+        };
     }
 }

@@ -27,11 +27,26 @@ public sealed partial class MainViewModel
     public ICommand ShowCategoryDeleteListCommand { get; private set; } = null!;
     public ICommand ConfirmCategoryDeleteCommand { get; private set; } = null!;
     public ICommand CancelCategoryDeleteCommand { get; private set; } = null!;
+    /// <summary>The "+" at the end of a category dropdown or card menu: opens the popup with only the add field;
+    /// the new category is assigned to that screen or card right away. Parameter: "create", "details" or a Workspace.</summary>
+    public ICommand NewCategoryCommand { get; private set; } = null!;
+    private bool _categoryAddOnly;
+    public bool CategoryAddOnly { get => _categoryAddOnly; private set { if (_categoryAddOnly == value) return; _categoryAddOnly = value; Raise(nameof(CategoryAddOnly)); Raise(nameof(CategoryListVisible)); Raise(nameof(CategoryPopupTitle)); } }
+    public bool CategoryListVisible => !_categoryAddOnly;
+    public string CategoryPopupTitle => _categoryAddOnly ? "קטגוריה חדשה" : "קטגוריות";
+    /// <summary>Card right-click: choosing a category saves it on that workspace immediately.</summary>
+    public void AssignCategoryToWorkspace(Workspace w, string category)
+    {
+        _categoryEdit.Target = CategoryEditTarget.SavedWorkspace; _categoryEdit.WorkspaceId = w.Id;
+        PickCategory(new CategoryRow(category, Catalog.IsBuiltInCategory(category)));
+    }
+    public IReadOnlyList<string> CategoryNamesForMenu => new Catalog(_current).AllCategories();
 
     private void InitCategoryEntryCommand()
     {
         EditCategoryPopupCommand = Cmd(p => BeginCategoryEdit((Workspace)p!), p => p is Workspace && !DuplicateNameOpen && !ReadOnly);
         ManageCategoriesCommand = Cmd(p => BeginCategoryManagement(p as string), _ => !DuplicateNameOpen && !ReadOnly);
+        NewCategoryCommand = Cmd(p => BeginAddCategory(p), p => !DuplicateNameOpen && !ReadOnly && (p is Workspace || p is string));
     }
 
     private void InitCategoryEditCommands()
@@ -74,14 +89,24 @@ public sealed partial class MainViewModel
     public ObservableCollection<string> CategoryDeleteWorkspaces => _categoryEdit.CategoryDeleteWorkspaces;
     /// <summary>With one assigned workspace the warning shows it directly; with several, this becomes true via the list button.</summary>
     public bool CategoryDeleteListShown { get => _categoryEdit.CategoryDeleteListShown; private set { _categoryEdit.CategoryDeleteListShown = value; RaiseCommands(); } }
+    private void BeginAddCategory(object? p)
+    {
+        if (p is Workspace w) { _categoryEdit.Target = CategoryEditTarget.SavedWorkspace; _categoryEdit.WorkspaceId = w.Id; }
+        else { _categoryEdit.Target = (p as string) == "details" ? CategoryEditTarget.DetailsDraft : CategoryEditTarget.CreateDraft; _categoryEdit.WorkspaceId = Selected?.Id ?? ""; }
+        CategoryAddOnly = true; NewCategoryName = "";
+        CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
+        Raise(nameof(CategoryAssignmentAvailable)); RefreshCategories();
+    }
     private void BeginCategoryEdit(Workspace w)
     {
+        CategoryAddOnly = false;
         _categoryEdit.Target = CategoryEditTarget.SavedWorkspace; Raise(nameof(CategoryAssignmentAvailable));
         _categoryEdit.WorkspaceId = w.Id; CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
         RefreshCategories();
     }
     private void BeginCategoryManagement(string? target)
     {
+        CategoryAddOnly = false;
         _categoryEdit.Target = target switch { "create" => CategoryEditTarget.CreateDraft, "details" => CategoryEditTarget.DetailsDraft, _ => CategoryEditTarget.Catalog };
         _categoryEdit.WorkspaceId = Selected?.Id ?? "";
         CategoryEditOpen = true; RenameCategoryOpen = false; CancelCategoryDelete();
@@ -148,7 +173,12 @@ public sealed partial class MainViewModel
     {
         if (Catalog.ValidateCategoryName(NewCategoryName) is { } categoryError) { FieldError("category", "שם הקטגוריה אינו תקין. הזינו שם באורך עד 100 תווים ללא תווי בקרה.", "Not saved: " + categoryError); return; }
         if (DuplicateCategoryName(NewCategoryName)) return;
-        if (ApplyCategoryChange(c => c.AddCustomCategory(NewCategoryName))) { NewCategoryName = ""; Status = "Category added"; }
+        var added = NewCategoryName;
+        if (ApplyCategoryChange(c => c.AddCustomCategory(added)))
+        {
+            NewCategoryName = ""; Status = "Category added";
+            if (CategoryAddOnly) { RefreshCategories(); PickCategory(new CategoryRow(added, false)); CategoryAddOnly = false; CategoryEditOpen = false; }
+        }
     }
     private void SaveRenameCategory()
     {
@@ -191,7 +221,7 @@ public sealed partial class MainViewModel
         if (DuplicateNameOpen) return;
         if (CategoryDeletePending) { CancelCategoryDelete("Category deletion cancelled, nothing was changed"); return; }
         if (RenameCategoryOpen) { RenameCategoryOpen = false; return; }
-        CategoryEditOpen = false;
+        CategoryEditOpen = false; CategoryAddOnly = false;
     }
 
 }

@@ -217,7 +217,28 @@ public partial class MainWindow : Window
         }
         if (host.DataContext is ItemRow detail && DataContext is MainViewModel viewModel && viewModel.AllItemFromDetail(detail) is { } allRow && FindItemActionButton(host) is { } anchor)
         { e.Handled = true; ShowItemActions(anchor, allRow, detail); return; }
+        if (host.DataContext is StartApp.Core.Workspace ws && DataContext is MainViewModel vm2) FillCategorySubmenu(menu, ws, vm2);
         Menus.AnchorRow(host,menu);
 
+    }
+
+    /// <summary>Card right-click: the categories as a submenu (current one ticked) with "+" last. A choice saves at once.</summary>
+    private static void FillCategorySubmenu(ContextMenu menu, StartApp.Core.Workspace ws, MainViewModel vm)
+    {
+        foreach (var top in menu.Items.OfType<MenuItem>())
+        {
+            if (top.Tag as string != "workspace-category-submenu") continue;
+            top.Items.Clear();
+            foreach (var name in vm.CategoryNamesForMenu)
+            {
+                var n = name;
+                var item = new MenuItem { Header = n, IsCheckable = false, IsChecked = n == ws.EffectiveCategory };
+                item.Click += (_, _) => vm.AssignCategoryToWorkspace(ws, n);
+                top.Items.Add(item);
+            }
+            var plus = new MenuItem { Header = "+  קטגוריה חדשה", Command = vm.NewCategoryCommand, CommandParameter = ws };
+            top.Items.Add(new Separator());
+            top.Items.Add(plus);
+        }
     }
 }
