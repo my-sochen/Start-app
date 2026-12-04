@@ -102,10 +102,10 @@ try{
   if(-not $wa){ Broke $ph 'card button not found' ((Texts) -join ' | '); throw 'no card' }
   $wr=$wa.Current.BoundingRectangle; Info $ph 'card box' "$([int]$wr.X),$([int]$wr.Y),$([int]$wr.Width)x$([int]$wr.Height) name=$($wa.Current.Name)"
   RightClickAt ([int]($wr.X+$wr.Width/2)) ([int]($wr.Y+$wr.Height/2))
-  if(-not (MenuItemAny 'ערוך קטגוריה')){ Info $ph 'right-click gave no menu, trying Shift+F10' ''; try{ $wa.SetFocus() }catch{}; Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('+{F10}'); Start-Sleep -Milliseconds 1000 }
+  if(-not (MenuItemAny 'Workspace category menu')){ Info $ph 'right-click gave no menu, trying Shift+F10' ''; try{ $wa.SetFocus() }catch{}; Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('+{F10}'); Start-Sleep -Milliseconds 1000 }
   $mn=@(); foreach($x in @($A::RootElement.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::MenuItem))))){ $mn += $x.Current.Name }; Info $ph 'menu items on screen' ($mn -join ' | ')
   Shot 'card-menu-attempt' | Out-Null
-  $ci=MenuItemAny 'ערוך קטגוריה'
+  $ci=MenuItemAny 'Workspace category menu'
   if(-not $ci){ Broke $ph 'card menu has no category entry' ''; throw 'no card menu' }
   try{ $ci.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{ try{ $ci.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{} }
   Start-Sleep -Milliseconds 900; Shot 'card-category-submenu' | Out-Null
