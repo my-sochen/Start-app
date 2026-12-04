@@ -30,7 +30,7 @@ jobs:
       shell: pwsh
       run: |
         $env:APP_EXE = "$PWD\payload\StartApp.App.exe"
-        pwsh .github/e2e/categories-check.ps1
+        pwsh .github/e2e/categories-check2.ps1
     - uses: actions/upload-artifact@v4
       if: always()
       with:
