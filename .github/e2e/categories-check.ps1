@@ -98,9 +98,12 @@ try{
   # 3. card right-click
   Start-Sleep -Milliseconds 600
   Start-Sleep -Milliseconds 500
-  $wa=Btn 'Workspace actions'
-  if(-not $wa){ Broke $ph 'card actions button not found' ((Texts) -join ' | '); throw 'no actions' }
-  [void](ClickIt $wa); Start-Sleep -Milliseconds 900
+  $wa=$null; foreach($w in AllWins){ $wa=$w.FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Workspace actions'))); if($wa){ break } }
+  if(-not $wa){ Broke $ph 'card element not found' ((Texts) -join ' | '); throw 'no actions' }
+  try{ $wa.SetFocus() }catch{}; Start-Sleep -Milliseconds 400
+  $wr=$wa.Current.BoundingRectangle; Info $ph 'card box' "$([int]$wr.X),$([int]$wr.Y),$([int]$wr.Width)x$([int]$wr.Height)"
+  RightClickAt ([int]($wr.X+$wr.Width/2)) ([int]($wr.Y+$wr.Height/2))
+  if(-not (MenuItemAny 'ערוך קטגוריה')){ [System.Windows.Forms.SendKeys]::SendWait('+{F10}'); Start-Sleep -Milliseconds 900 }
   $ci=MenuItemAny 'ערוך קטגוריה'
   if(-not $ci){ Broke $ph 'card menu has no category entry' ''; throw 'no card menu' }
   try{ $ci.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{ try{ $ci.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{} }
