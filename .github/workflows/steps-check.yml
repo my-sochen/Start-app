@@ -31,6 +31,15 @@ jobs:
       run: |
         $env:APP_EXE = "$PWD\payload\StartApp.App.exe"
         pwsh .github/e2e/steps-check.ps1
+    - name: Crash evidence
+      if: always()
+      shell: pwsh
+      run: |
+        New-Item explore-evidence/crash -ItemType Directory -Force | Out-Null
+        Get-ChildItem "$env:LOCALAPPDATA\CTWLauncher" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log','.txt' } | ForEach-Object { Copy-Item $_.FullName ("explore-evidence/crash/" + $_.Name) -ErrorAction SilentlyContinue }
+        Get-WinEvent -LogName Application -MaxEvents 30 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'StartApp|CTW' } | ForEach-Object { $_.TimeCreated.ToString() + ' ' + $_.Message } | Out-File explore-evidence/crash/events.txt
+        $env:APP_EXE = "$PWD\payload\StartApp.App.exe"
+        $pp = Start-Process $env:APP_EXE -PassThru; Start-Sleep -Seconds 8; "exited=$($pp.HasExited) code=$(if($pp.HasExited){$pp.ExitCode})" | Out-File explore-evidence/crash/relaunch.txt; if(-not $pp.HasExited){ Stop-Process -Id $pp.Id -Force }
     - uses: actions/upload-artifact@v4
       if: always()
       with:
