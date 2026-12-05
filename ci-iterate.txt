@@ -13,3 +13,4 @@ test stage run 2026-12-03 stop-before=none capture=no
 test stage run 2026-12-05 stop-before=none capture=no
 test stage run 2026-12-05 second stop-before=none capture=no
 test stage run 2026-12-05 third stop-before=none capture=no
+test stage run 2026-12-06 stop-before=none capture=no
