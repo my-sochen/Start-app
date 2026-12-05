@@ -112,10 +112,10 @@ try{
   Start-Sleep -Milliseconds 900; Shot 'card-category-submenu' | Out-Null
   $pl=Btn 'Add category'
   if($pl -and -not $pl.Current.IsOffscreen){ Worked $ph 'card submenu: plus row visible without scrolling' '' } else { Broke $ph 'card submenu: plus row not visible' '' }
-  $pick=Btn 'Category עבודה'
+  $pick=Btn 'Category מוזיקה'
   if($pick){ MouseClickEl $pick; Start-Sleep -Milliseconds 800
     $t=@(Texts)
-    if($t -contains 'עבודה'){ Worked $ph 'card shows the chosen category at once (mouse click in submenu)' 'עבודה'; Shot 'card-after-category-choice' | Out-Null } else { Broke $ph 'card did not show chosen category' ($t -join ' | ') } } else { Broke $ph 'category button not found in submenu' '' }
+    if($t -contains 'מוזיקה'){ Worked $ph 'card shows the chosen category at once (mouse click in submenu)' 'מוזיקה'; Shot 'card-after-category-choice' | Out-Null } else { Broke $ph 'card did not show chosen category' ($t -join ' | ') } } else { Broke $ph 'category button not found in submenu' '' }
   # 4. details screen
   $card=BtnLike 'סביבת בדיקה' | Select-Object -First 1
   if($card){ [void](ClickIt $card); Start-Sleep -Milliseconds 1500 }
