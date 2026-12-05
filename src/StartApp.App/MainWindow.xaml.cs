@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         if (MaximizeWindowButton is not null)
         {
             MaximizeWindowButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
-            System.Windows.Automation.System.Windows.Automation.AutomationProperties.SetName(MaximizeWindowButton,
+            System.Windows.Automation.AutomationProperties.SetName(MaximizeWindowButton,
                 WindowState == WindowState.Maximized ? "Restore window" : "Maximize window");
         }
     }
