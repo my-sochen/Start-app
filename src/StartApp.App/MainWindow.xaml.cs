@@ -245,7 +245,7 @@ public partial class MainWindow : Window
                 item.Click += (_, _) => { CloseMenuOf(top); vm.AssignCategoryToWorkspace(ws, n); };
                 list.Children.Add(item);
             }
-            var scroll = new ScrollViewer { Content = list, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var scroll = new ScrollViewer { Content = list, MaxHeight = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             System.Windows.Automation.AutomationProperties.SetName(scroll, "Category choices");
             var plus = new Button { Content = "+  קטגוריה חדשה", HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(14, 8, 14, 8), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x31, 0x5C, 0xC5)), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF6, 0xFB)), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE2, 0xE7, 0xF0)), BorderThickness = new Thickness(0, 1, 0, 0), FlowDirection = FlowDirection.RightToLeft, FontSize = 14, Cursor = System.Windows.Input.Cursors.Hand };
             System.Windows.Automation.AutomationProperties.SetName(plus, "Add category");
