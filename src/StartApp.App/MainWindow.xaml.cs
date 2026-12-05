@@ -222,6 +222,12 @@ public partial class MainWindow : Window
 
     }
 
+    private static void CloseMenuOf(MenuItem item)
+    {
+        for (DependencyObject? d = item; d is not null; d = LogicalTreeHelper.GetParent(d) ?? System.Windows.Media.VisualTreeHelper.GetParent(d))
+            if (d is ContextMenu cm) { cm.IsOpen = false; return; }
+    }
+
     /// <summary>Card right-click: the categories as a submenu (current one ticked) with "+" last. A choice saves at once.</summary>
     private static void FillCategorySubmenu(ContextMenu menu, StartApp.Core.Workspace ws, MainViewModel vm)
     {
@@ -229,16 +235,24 @@ public partial class MainWindow : Window
         {
             if (top.Tag as string != "workspace-category-submenu") continue;
             top.Items.Clear();
+            // One scrolling list with a fixed "+" row under it, so "+" never needs scrolling to.
+            var list = new StackPanel { FlowDirection = FlowDirection.RightToLeft };
             foreach (var name in vm.CategoryNamesForMenu)
             {
                 var n = name;
-                var item = new MenuItem { Header = n, IsCheckable = false, IsChecked = n == ws.EffectiveCategory };
-                item.Click += (_, _) => vm.AssignCategoryToWorkspace(ws, n);
-                top.Items.Add(item);
+                var item = new Button { Content = (n == ws.EffectiveCategory ? "✓  " : "") + n, HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(14, 7, 14, 7), MinWidth = 180, Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, FontSize = 14 };
+                AutomationProperties.SetName(item, "Category " + n);
+                item.Click += (_, _) => { CloseMenuOf(top); vm.AssignCategoryToWorkspace(ws, n); };
+                list.Children.Add(item);
             }
-            var plus = new MenuItem { Header = "+  קטגוריה חדשה", Command = vm.NewCategoryCommand, CommandParameter = ws };
-            top.Items.Add(new Separator());
-            top.Items.Add(plus);
+            var scroll = new ScrollViewer { Content = list, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            AutomationProperties.SetName(scroll, "Category choices");
+            var plus = new Button { Content = "+  קטגוריה חדשה", HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(14, 8, 14, 8), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x31, 0x5C, 0xC5)), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF6, 0xFB)), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE2, 0xE7, 0xF0)), BorderThickness = new Thickness(0, 1, 0, 0), FlowDirection = FlowDirection.RightToLeft, FontSize = 14, Cursor = System.Windows.Input.Cursors.Hand };
+            AutomationProperties.SetName(plus, "Add category");
+            plus.Click += (_, _) => { CloseMenuOf(top); if (vm.NewCategoryCommand.CanExecute(ws)) vm.NewCategoryCommand.Execute(ws); };
+            var dock = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(plus, Dock.Bottom); dock.Children.Add(plus); dock.Children.Add(scroll);
+            top.Items.Add(new ContentControl { Content = dock, Focusable = false, IsTabStop = false });
         }
     }
 }

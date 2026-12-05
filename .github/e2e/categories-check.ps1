@@ -55,6 +55,7 @@ function MenuItemAny($name){ $A::RootElement.FindFirst($TS::Descendants,(New-Obj
 function RightClickAt($x,$y){ [void][W2]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; [W2]::mouse_event(8,0,0,0,[UIntPtr]::Zero); [W2]::mouse_event(16,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 900 }
 function FindText($t){ foreach($w in AllWins){ foreach($e in @($w.FindAll($TS::Descendants,(New-Object $PC($A::ControlTypeProperty,$CT::Text))))){ if($e.Current.Name -eq $t){ return $e } } }; return $null }
 function PlusEntry(){ $e=$null; foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::ListItem)),(New-Object $PC($A::NameProperty,'Add category'))))); if($e){ break } }; if(-not $e){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'+  קטגוריה חדשה'))); if($e){ break } } }; return $e }
+function MouseClickEl($e){ $r=$e.Current.BoundingRectangle; [void][W2]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 400; [W2]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W2]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 1100 }
 function SelectEl($e){ try{ $r=$e.Current.BoundingRectangle; if($r.Width -gt 0){ [void][W2]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 300; [W2]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W2]::mouse_event(4,0,0,0,[UIntPtr]::Zero); return 'clicked' } }catch{} try{ $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); return 'ok' }catch{ try{ $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return 'ok' }catch{ return "fail $_" } } }
 try{
   $r=Launch-App; if($r -ne 'ok'){ Broke $ph 'launch' $r; throw 'no app' }
@@ -67,12 +68,12 @@ try{
   if(-not $cb){ Broke $ph 'create: category dropdown missing' ''; throw 'no combo' }
   try{ $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{}; Start-Sleep -Milliseconds 700
   Shot 'create-dropdown-open' | Out-Null
-  $pe=PlusEntry
-  if(-not $pe){ Broke $ph 'create: no plus row at the end of the dropdown' ''; throw 'no plus' }
-  Worked $ph 'create: dropdown has the plus row' ''
-  try{ $pe.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView(); Start-Sleep -Milliseconds 500; Shot 'create-dropdown-plus-visible' | Out-Null }catch{}
+  $pe=Btn 'Add category'
+  if(-not $pe){ Broke $ph 'create: no fixed plus row under the dropdown list' ''; throw 'no plus' }
   $pr=$pe.Current.BoundingRectangle; Info $ph 'plus row box' "$([int]$pr.X),$([int]$pr.Y),$([int]$pr.Width)x$([int]$pr.Height) offscreen=$($pe.Current.IsOffscreen)"
-  [System.Windows.Forms.SendKeys]::SendWait('{END}'); Start-Sleep -Milliseconds 500; Shot 'create-dropdown-end' | Out-Null; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1200
+  if(-not $pe.Current.IsOffscreen){ Worked $ph 'create: plus row is visible without scrolling the list' '' } else { Broke $ph 'create: plus row is offscreen' '' }
+  Shot 'create-dropdown-plus-pinned' | Out-Null
+  MouseClickEl $pe
   $ne=NamedEdit 'New category name'
   if($ne){ Worked $ph 'create: plus opens the add popup' ''; Shot 'add-popup-from-plus' | Out-Null } else { Broke $ph 'create: plus did not open the add popup' ((Texts) -join ' | '); throw 'no popup' }
   if(Btn 'Pick category'){ Broke $ph 'popup still has a Pick button' '' } else { Worked $ph 'popup has no Pick button' '' }
@@ -109,15 +110,12 @@ try{
   if(-not $ci){ Broke $ph 'card menu has no category entry' ''; throw 'no card menu' }
   try{ $ci.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{ try{ $ci.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{} }
   Start-Sleep -Milliseconds 900; Shot 'card-category-submenu' | Out-Null
-  $sub=MenuItemAny 'מדיה'
-  $own=MenuItemAny 'מותאמת בדיקה'
-  if($own){ Worked $ph 'card submenu lists the custom category' '' } else { Info $ph 'custom category not visible in submenu (scroll?)' '' }
-  $pl=MenuItemAny '+  קטגוריה חדשה'
-  if($pl){ Worked $ph 'card submenu has the plus entry' '' } else { Info $ph 'plus entry not visible yet (submenu scroll)' '' }
-  $pick=MenuItemAny 'עבודה'; if(-not $pick){ $pick=$own }
-  if($pick){ try{ $pick.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{ Broke $ph 'choose category' "$_" }; Start-Sleep -Milliseconds 1200
+  $pl=Btn 'Add category'
+  if($pl -and -not $pl.Current.IsOffscreen){ Worked $ph 'card submenu: plus row visible without scrolling' '' } else { Broke $ph 'card submenu: plus row not visible' '' }
+  $pick=Btn 'Category עבודה'
+  if($pick){ MouseClickEl $pick; Start-Sleep -Milliseconds 800
     $t=@(Texts)
-    if($t -contains $pick.Current.Name){ Worked $ph 'card shows the chosen category at once' $pick.Current.Name; Shot 'card-after-category-choice' | Out-Null } else { Broke $ph 'card did not show chosen category' ($t -join ' | ') } }
+    if($t -contains 'עבודה'){ Worked $ph 'card shows the chosen category at once (mouse click in submenu)' 'עבודה'; Shot 'card-after-category-choice' | Out-Null } else { Broke $ph 'card did not show chosen category' ($t -join ' | ') } } else { Broke $ph 'category button not found in submenu' '' }
   # 4. details screen
   $card=BtnLike 'סביבת בדיקה' | Select-Object -First 1
   if($card){ [void](ClickIt $card); Start-Sleep -Milliseconds 1500 }

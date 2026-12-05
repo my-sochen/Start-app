@@ -30,12 +30,16 @@ jobs:
       shell: pwsh
       run: |
         $env:APP_EXE = "$PWD\payload\StartApp.App.exe"
+        pwsh .github/e2e/categories-check.ps1
+        Move-Item explore-evidence explore-evidence-a
         pwsh .github/e2e/categories-check2.ps1
+        Move-Item explore-evidence explore-evidence-b
     - uses: actions/upload-artifact@v4
       if: always()
       with:
         name: cat-evidence
         path: |
-          explore-evidence/
+          explore-evidence-a/
+          explore-evidence-b/
           test-all.txt
         retention-days: 14

@@ -76,7 +76,9 @@ try{
   Worked $ph 'capture: form with category dropdown is open' (ComboVal $cb)
   if(Btn 'Manage workspace categories'){ Broke $ph 'capture: old manage button present' '' } else { Worked $ph 'capture: manage button is gone' '' }
   ExpandCombo $cb; Shot 'capture-dropdown-open' | Out-Null
-  [System.Windows.Forms.SendKeys]::SendWait('{END}'); Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1200
+  $pe=Btn 'Add category'; if($pe -and -not $pe.Current.IsOffscreen){ Worked $ph 'capture: plus row visible without scrolling' '' } else { Broke $ph 'capture: plus row not visible' '' }
+  Shot 'capture-plus-pinned' | Out-Null
+  if($pe){ $r=$pe.Current.BoundingRectangle; [void][W2]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 400; [W2]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W2]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 1200 }
   $ne=NamedEdit 'New category name'
   if(-not $ne){ Broke $ph 'capture: plus did not open the add popup' ''; Shot 'capture-no-popup' | Out-Null; throw 'no popup' }
   Worked $ph 'capture: plus opens the add popup' ''; Shot 'capture-add-popup' | Out-Null
@@ -91,7 +93,7 @@ try{
   [void](TryClick 'New workspace button' 1000)
   SetText (NamedEdit 'Workspace name') 'סביבת מחיקה' | Out-Null
   $cb=NCombo 'Workspace category'; ExpandCombo $cb
-  [System.Windows.Forms.SendKeys]::SendWait('{END}'); Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 900
+  [System.Windows.Forms.SendKeys]::SendWait('{END}'); Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 900
   $cv=ComboVal (NCombo 'Workspace category')
   if($cv -eq $disp){ Worked $ph 'capture category survived a restart and is in the dropdown' $cv } else { Broke $ph 'saved category not found as last custom row' "value='$cv'"; throw 'no saved cat' }
   [void](TryClick 'Create workspace' 1500)

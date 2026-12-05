@@ -17,29 +17,27 @@ public sealed class CategoryPicker : StackPanel
     public CategoryPicker()
     {
         var select = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
-        select.SetResourceReference(StyleProperty, "DetailsCombo");
+        select.SetResourceReference(StyleProperty, "DetailsComboWithAction");
         select.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new Binding(nameof(SelectedCategory)) { Source = this, Mode = BindingMode.TwoWay });
         System.Windows.Automation.AutomationProperties.SetName(select, "Workspace category");
         Children.Add(select);
-        // The last row is "+": it opens the add-category popup and the new category is selected on save.
-        var plus = new ComboBoxItem { Content = "+  קטגוריה חדשה", Tag = "new-category" };
-        System.Windows.Automation.AutomationProperties.SetName(plus, "Add category");
+        // A fixed "+" row sits under the scrolling list, always visible: it opens the add-category popup and the new category is selected on save.
         void Bind()
         {
             if (DataContext is not StartApp.Presentation.MainViewModel vm0 || select.ItemsSource is not null) return;
-            var all = new CompositeCollection { new CollectionContainer { Collection = vm0.CategoryChoices }, plus };
-            select.ItemsSource = all;
+            select.ItemsSource = vm0.CategoryChoices;
         }
         DataContextChanged += (_, _) => Bind();
         Loaded += (_, _) => Bind();
-        var restoring = false;
-        select.SelectionChanged += (_, e) =>
+        select.DropDownOpened += (_, _) =>
         {
-            if (restoring || e.AddedItems.Count != 1 || e.AddedItems[0] is not ComboBoxItem) return;
-            restoring = true;
-            try { select.SelectedItem = e.RemovedItems.Count == 1 ? e.RemovedItems[0] : null; }
-            finally { restoring = false; }
-            if (DataContext is StartApp.Presentation.MainViewModel vm && vm.NewCategoryCommand.CanExecute(Target)) vm.NewCategoryCommand.Execute(Target);
+            if (select.Template.FindName("PART_Action", select) is not Button plus || plus.Tag is not null) return;
+            plus.Tag = "wired";
+            plus.Click += (_, _) =>
+            {
+                select.IsDropDownOpen = false;
+                if (DataContext is StartApp.Presentation.MainViewModel vm && vm.NewCategoryCommand.CanExecute(Target)) vm.NewCategoryCommand.Execute(Target);
+            };
         };
     }
 }
