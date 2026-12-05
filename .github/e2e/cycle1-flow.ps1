@@ -2849,9 +2849,10 @@ public static class WinCap {
   Invoke-PrintWindowDiag 'no-image'
   # SKIPPED per owner 22.11 17:45 (design phase, dropped Nov 11 frame design): Assert-PwGate 'no-image'
   $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for category' ($c -eq 'ok') $c
-  $mi = MenuItemByName 'ערוך קטגוריה'; [void](InvokeEl $mi 'category menu entry'); Start-Sleep -Milliseconds 900
-  $mi2 = MenuItemByName '+  קטגוריה חדשה'; if ($null -eq $mi2) { Start-Sleep -Milliseconds 600; $mi2 = MenuItemByName '+  קטגוריה חדשה' }
-  Assert 'card category submenu ends with the plus entry' ($null -ne $mi2) ''
+  $mi = MenuItemByName 'Workspace category menu'; Assert 'card category menu entry found' ($null -ne $mi) ''
+  if ($mi) { try { $mi.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { [void](InvokeEl $mi 'category menu entry') } }; Start-Sleep -Milliseconds 900
+  $mi2 = Btn 'Add category'; if ($null -eq $mi2) { Start-Sleep -Milliseconds 600; $mi2 = Btn 'Add category' }
+  Assert 'card category submenu has the pinned plus row' ($null -ne $mi2) ''
   if ($mi2) { [void](InvokeEl $mi2 'plus category entry'); Start-Sleep -Milliseconds 900 }
   Assert 'add-category popup opened (add field only)' (WaitText 'קטגוריה חדשה' 10) ((Texts) -join ' | ')
   $newCat = NamedEdit 'New category name'; Assert 'new category box found' ($null -ne $newCat) ''
