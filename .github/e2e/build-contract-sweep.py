@@ -75,8 +75,8 @@ Section 'saved-menu-and-picker' {
 Section 'category-and-unsaved' {
   ResetContractApp;MakeWorkspace
   $c=ClickBtn 'Back' 300;$c=ClickBtn 'Workspace actions' 300
-  [void](InvokeEl (MenuItemByName 'ערוך קטגוריה') 'category action');Start-Sleep -Milliseconds 500
-  [void](InvokeEl (MenuItemByName '+  קטגוריה חדשה') 'plus category entry');Start-Sleep -Milliseconds 400
+  $cm=MenuItemByName 'Workspace category menu'; try{ $cm.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }catch{ [void](InvokeEl $cm 'category action') };Start-Sleep -Milliseconds 700
+  [void](InvokeEl (Btn 'Add category') 'plus category entry');Start-Sleep -Milliseconds 400
   Assert 'add-category popup title' (WaitText 'קטגוריה חדשה' 2) ''
   $c=ClickBtn 'Close category popup' 300;Assert 'category closes' ($c -eq 'ok') $c
   $c=ClickBtn 'Contract workspace' 300;SetText (NamedEdit 'Workspace description') 'Unsaved contract draft'
