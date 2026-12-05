@@ -105,7 +105,7 @@ function OpenContextEl($el, $settle = 900) {
 function ContextAnchors($name) {
   $hostWindow = $win
   if ($name -eq 'Workspace actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, 'WorkspaceTitle')))) }
-  if ($name -eq 'Item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item')))))) }
+  if ($name -eq 'Item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::AutomationIdProperty, 'DetailsItemOpen')))))) }
   if ($name -eq 'Staged item actions') { return @($hostWindow.FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Added item name')))) }
   return @()
 }
@@ -399,7 +399,7 @@ try {
   $ifound = @('פתח','מחק','ערוך','הוסף ל...','העתק כתובת','עריכת כתובת','פתח באמצעות','הזז למעלה','הזז למטה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'item menu offers the current nine actions' (@($ifound).Count -eq 9) ("found: $($ifound -join ', ')")
   MenuInsideWindow 'first-row item menu'
-  Assert 'full edit action is offered directly and in the item menu' ($null -ne (Btn 'Edit item') -and $null -ne (MenuItemByName 'ערוך')) ''
+  Assert 'full edit action is offered in the item menu only (no per-row edit button)' ($null -eq (Btn 'Edit item') -and $null -ne (MenuItemByName 'ערוך')) ''
   $shareMi = MenuItemByName 'הוסף ל...'
   Assert 'saved item add-to submenu is available even with one workspace' ($null -ne $shareMi -and $shareMi.Current.IsEnabled) ''
   $shareMi.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 400
@@ -429,7 +429,7 @@ try {
     $c = ClickBtn 'Close address edit' 900; Assert 'path popup closed' ($c -eq 'ok') $c
     Start-Sleep -Milliseconds 400
   } else { Info 'path row for the path popup variant' 'no visible non-site row' }
-  $c = ClickBtn 'Edit item' 900; Assert 'direct row edit button clicked' ($c -eq 'ok') $c
+  $c = ClickBtn 'Item actions' 900; Assert 'item menu opened for edit' ($c -eq 'ok') $c; $emi = MenuItemByName 'ערוך'; [void](InvokeEl $emi 'ערוך menu entry'); Start-Sleep -Milliseconds 900
   $eName = $null; for ($t=0; $t -lt 40 -and -not $eName; $t++) { $eName = NamedEdit 'Edit item name'; if (-not $eName) { Start-Sleep -Milliseconds 100 } }; Assert 'item edit form opened' ($null -ne $eName) ''
   Assert 'edit form shows the address too' ($null -ne (NamedEdit 'Edit item target')) ''
   SetText $eName 'My link edited'
@@ -2850,17 +2850,15 @@ public static class WinCap {
   # SKIPPED per owner 22.11 17:45 (design phase, dropped Nov 11 frame design): Assert-PwGate 'no-image'
   $c = ClickBtn 'Workspace actions' 900; Assert 'card menu opened for category' ($c -eq 'ok') $c
   $mi = MenuItemByName 'ערוך קטגוריה'; [void](InvokeEl $mi 'category menu entry'); Start-Sleep -Milliseconds 900
-  Assert 'category popup opened with כללי current' (WaitText 'קטגוריה נוכחית: כללי' 10) ((Texts) -join ' | ')
+  $mi2 = MenuItemByName '+  קטגוריה חדשה'; if ($null -eq $mi2) { Start-Sleep -Milliseconds 600; $mi2 = MenuItemByName '+  קטגוריה חדשה' }
+  Assert 'card category submenu ends with the plus entry' ($null -ne $mi2) ''
+  if ($mi2) { [void](InvokeEl $mi2 'plus category entry'); Start-Sleep -Milliseconds 900 }
+  Assert 'add-category popup opened (add field only)' (WaitText 'קטגוריה חדשה' 10) ((Texts) -join ' | ')
   $newCat = NamedEdit 'New category name'; Assert 'new category box found' ($null -ne $newCat) ''
   if ($newCat) { SetText $newCat 'E2Ecat' }
-  $c = ClickBtn 'Add category' 900; Assert 'custom category added' ($c -eq 'ok') $c
-  # 21 built-in rows + the new one overflow the popup's MaxHeight=180; the virtualized list only
-  # realizes the visible rows in UIA, so scroll to the end before reading (product XAML unchanged).
-  $catList = $win.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::List)), (New-Object $PC($A::NameProperty, 'Category list')))))
-  if ($null -ne $catList) { try { $csp = $catList.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($null -ne $csp -and $csp.Current.VerticallyScrollable) { $csp.SetScrollPercent(-1, 100); Start-Sleep -Milliseconds 500 } } catch { } }
-  Assert 'custom category listed' (WaitText 'E2Ecat' 5) ((Texts) -join ' | ')
-  Shot 'category-popup-custom-added'
-  $c = ClickBtn 'Close category popup' 900; Assert 'category popup closed' ($c -eq 'ok') $c
+  $c = ClickBtn 'Add category' 1200; Assert 'custom category added' ($c -eq 'ok') $c
+  Assert 'popup closed right after the add' ($null -eq (Btn 'Close category popup')) ''
+  Assert 'new category saved on the card at once' ((StoreJson) -like '*E2Ecat*') (StoreJson)
   Assert 'custom category persisted to the store' ((StoreJson) -like '*E2Ecat*') (StoreJson)
   # The existing-resource picker asserts were removed 2026-11-29 (redesign-bound: environments-first
   # picker approved). The navigation into details stays - later sections need it.
@@ -2869,7 +2867,7 @@ public static class WinCap {
   Assert 'details opened' (DetailsShown) ''
   if ($env:E2E_STOP_BEFORE -eq '11') { Assert 'FLOW-COMPLETE' $true $env:GITHUB_SHA; return }
   # 11. user feedback Nov 12: the item-row actions menu clipped off-screen. The LAST row is the worst case (window right edge, least room below).
-  $miBtns = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item'))))))
+  $miBtns = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::AutomationIdProperty, 'DetailsItemOpen'))))))
   Assert 'item rows present for the menu placement check' ($miBtns.Count -gt 0) "count=$($miBtns.Count)"
   if ($miBtns.Count -gt 0) { [void](OpenContextEl $miBtns[$miBtns.Count - 1]); Start-Sleep -Milliseconds 900
     Assert 'last-row item menu opened' ($null -ne (MenuItemByName 'מחק')) ''
@@ -2919,10 +2917,10 @@ public static class WinCap {
   Assert 'exactly one ok.txt target text in the four-group view' ($okTexts.Count -eq 1) ("count=$($okTexts.Count)")
   $li = $okTexts[0]; while ($li -and $li.Current.ControlType -ne $CT::ListItem) { $li = $tw.GetParent($li) }
   $rowBtn = $null
-  if ($li) { $rb = @($li.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item')))))); if ($rb.Count -eq 1) { $rowBtn = $rb[0] } }
+  if ($li) { $rb = @($li.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::AutomationIdProperty, 'DetailsItemOpen')))))); if ($rb.Count -eq 1) { $rowBtn = $rb[0] } }
   if (-not $rowBtn) {
     $rcy = $okTexts[0].Current.BoundingRectangle.Top + $okTexts[0].Current.BoundingRectangle.Height / 2
-    $rb = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'Edit item'))))) | Where-Object { $b = $_.Current.BoundingRectangle; $rcy -ge $b.Top -and $rcy -le $b.Bottom })
+    $rb = @($win.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::AutomationIdProperty, 'DetailsItemOpen'))))) | Where-Object { $b = $_.Current.BoundingRectangle; $rcy -ge $b.Top -and $rcy -le $b.Bottom })
     Assert 'unique same-row Item actions button by strict Y containment (fallback)' ($rb.Count -eq 1) ("count=$($rb.Count) rowCenterY=$rcy")
     if ($rb.Count -eq 1) { $rowBtn = $rb[0] }
   }

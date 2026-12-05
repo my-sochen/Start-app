@@ -133,6 +133,11 @@ public sealed partial class MainViewModel
         RaiseCommands();
         if (!persistent) _ = HideToastLater(gen);
     }
+    /// <summary>The opening-results notice belongs to the screen the open was started from; moving to another screen (details, capture, settings...) dismisses it. The full results stay reachable through the last-results entry.</summary>
+    private void HideOpeningNoticeOnScreenChange()
+    {
+        if (ToastVisible && ToastHasOpeningResults && !IsLaunching) { ToastVisible = false; _toastSession.NextGeneration(); }
+    }
     private async Task HideToastLater(int gen)
     {
         await Task.Delay(TimeSpan.FromSeconds(3));

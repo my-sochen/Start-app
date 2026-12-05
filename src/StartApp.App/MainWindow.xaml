@@ -22,7 +22,7 @@
             <MenuItem Header="שגר" Command="{Binding PlacementTarget.Tag.OpenWorkspaceForCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
             <MenuItem Header="הוסף אייטם" Command="{Binding PlacementTarget.Tag.AddItemToCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
             <Separator/><MenuItem Header="עצב כרטיס" Command="{Binding PlacementTarget.Tag.DesignCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
-            <MenuItem Header="ערוך קטגוריה" Command="{Binding PlacementTarget.Tag.EditCategoryPopupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"/>
+            <MenuItem Header="ערוך קטגוריה" Tag="workspace-category-submenu" AutomationProperties.Name="Workspace category menu"/>
             <Separator/>
             <MenuItem Command="{Binding PlacementTarget.Tag.ToggleDefaultForCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}"
                       AutomationProperties.Name="Toggle default workspace" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus">
@@ -216,18 +216,18 @@
                     </Canvas>
                 </Viewbox>
                 <Border Width="1" Height="18" Background="#C6CCD8" Margin="20,0,12,0" VerticalAlignment="Center"/>
-                <Button Content="בית" Command="{Binding GoHomeCommand}" Padding="12,0"
+                <Button Cursor="Hand" Content="בית" Command="{Binding GoHomeCommand}" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Home"/>
-                <Button x:Name="OptionsCaptionButton" Content="אופציות" Click="OptionsMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
+                <Button x:Name="OptionsCaptionButton" Cursor="Hand" Content="אופציות" Click="OptionsMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Options menu"/>
                 <Button Content="תצוגה" Click="ViewMenu_Click" IsEnabled="{Binding ViewMenuAvailable}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,0"
                          PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="View menu">
-                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource TitleBarTab}"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#9AA3B2"/></Trigger></Style.Triggers></Style></Button.Style>
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource TitleBarTab}"><Setter Property="Cursor" Value="Hand"/><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#9AA3B2"/><Setter Property="Cursor" Value="Arrow"/></Trigger></Style.Triggers></Style></Button.Style>
                 </Button>
-                <Button Content="עזרה" Click="HelpMenu_Click" Padding="12,0"
+                <Button Cursor="Hand" Content="עזרה" Click="HelpMenu_Click" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Help menu">
                     <Button.ContextMenu>
@@ -236,7 +236,7 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <Button Content="הגדרות" Command="{Binding OpenSettingsCommand}" Padding="12,0"
+                <Button Cursor="Hand" Content="הגדרות" Command="{Binding OpenSettingsCommand}" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Settings"/>
             </StackPanel>

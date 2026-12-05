@@ -7,10 +7,10 @@
                     <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding DuplicateNameOpen}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                     <DockPanel Margin="0,0,0,6">
                         <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseCategoryPopupCommand}" Style="{StaticResource CompactIconButton}" AutomationProperties.Name="Close category popup" ToolTip="סגור"/>
-                        <TextBlock Text="ערוך קטגוריה" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CategoryPopupTitle}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding CategoryError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><TextBlock Visibility="{Binding CategoryAssignmentAvailable, Converter={StaticResource B2V}}" Text="{Binding CurrentCategoryName, StringFormat='קטגוריה נוכחית: {0}'}" Foreground="Gray" Margin="0,0,0,4"/>
-                    <ListBox HorizontalContentAlignment="Stretch" ItemsSource="{Binding CategoryRows}" MaxHeight="180" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Category list">
+                    <TextBlock Text="{Binding CategoryError}" Foreground="#9B3030" TextWrapping="Wrap" FlowDirection="RightToLeft"/><TextBlock Visibility="{Binding CategoryCurrentVisible, Converter={StaticResource B2V}}" Text="{Binding CurrentCategoryName, StringFormat='קטגוריה נוכחית: {0}'}" Foreground="Gray" Margin="0,0,0,4"/>
+                    <ListBox Visibility="{Binding CategoryListVisible, Converter={StaticResource B2V}}" HorizontalContentAlignment="Stretch" ItemsSource="{Binding CategoryRows}" MaxHeight="180" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Category list">
                         <ListBox.ItemTemplate><DataTemplate>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="מחק" Padding="6,0" Margin="4,0,0,0" AutomationProperties.Name="Delete category"
@@ -26,8 +26,6 @@
                                         <DataTrigger Binding="{Binding IsBuiltIn}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                     </Style.Triggers></Style></Button.Style>
                                 </Button>
-                                <Button DockPanel.Dock="Right" Content="בחר" Padding="6,0" Margin="4,0,0,0" AutomationProperties.Name="Pick category"
-                                        Command="{Binding DataContext.PickCategoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.CategoryAssignmentAvailable, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource B2V}}"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><local:TargetIcon Target="{Binding Target}" ItemType="{Binding Type}" Margin="0,0,5,0"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel>
                             </DockPanel>
                         </DataTemplate></ListBox.ItemTemplate>

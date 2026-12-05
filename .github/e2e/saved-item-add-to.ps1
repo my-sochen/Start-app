@@ -69,7 +69,7 @@ function WaitMenu($name){$sw=[Diagnostics.Stopwatch]::StartNew();do{$e=FindMenu 
 function ChooseMenu($name){$e=WaitMenu $name;$e.SetFocus();[Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 180}
 function ExpandAdd { $e=WaitMenu 'הוסף ל...';$e.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand();Start-Sleep -Milliseconds 200 }
 function MenuShot($name){$r=New-Object ReviewWin+R;[void][ReviewWin]::GetWindowRect($p.MainWindowHandle,[ref]$r);$im=New-Object Drawing.Bitmap ($r.Rt-$r.L),($r.B-$r.T);$g=[Drawing.Graphics]::FromImage($im);try{$g.CopyFromScreen($r.L,$r.T,0,0,$im.Size);$im.Save("$out/$name.png")}finally{$g.Dispose();$im.Dispose()}}
-function DetailMenu {Context 'Edit item';ExpandAdd}
+function DetailMenu {$e=$null;$sw=[Diagnostics.Stopwatch]::StartNew();do{$e=$A::RootElement.FindFirst($TS::Descendants,(New-Object $PC($A::AutomationIdProperty,'DetailsItemOpen')));if(-not $e){Start-Sleep -Milliseconds 100}}while(-not $e -and $sw.Elapsed.TotalSeconds -lt 8);if(-not $e){throw 'Not visible: DetailsItemOpen'};$e.SetFocus();[Windows.Forms.SendKeys]::SendWait('+{F10}');Start-Sleep -Milliseconds 250;ExpandAdd}
 function RightClickElement($element) { $r=$element.Current.BoundingRectangle;[void][ReviewWin]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2));[ReviewWin]::mouse_event(8,0,0,0,[UIntPtr]::Zero);[ReviewWin]::mouse_event(16,0,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 200 }
 function SavedGlobalMenu($listName='Global items list') { $list=Wait $listName;$texts=$list.FindAll($TS::Descendants,(New-Object $PC($A::NameProperty,'Shared sample')));if($texts.Count -eq 0){throw 'Global saved text missing'};RightClickElement $texts[0];ExpandAdd }
 

@@ -113,12 +113,12 @@ internal static partial class Program
             try{
                 foreach(var size in new[]{(900,750),(720,750),(720,400)}){
                     window.Width=size.Item1;window.Height=size.Item2;await Idle(window);Check("exact requested window dimensions "+size,Math.Abs(window.ActualWidth-size.Item1)<1&&Math.Abs(window.ActualHeight-size.Item2)<1);
-                    var edits=Descendants(window).OfType<Button>().Where(b=>b.IsVisible&&AutomationProperties.GetName(b)=="Edit item").ToArray();
-                    Check("four explicit Edit targets "+size,edits.Length==4&&edits.All(b=>(string)b.Content=="ערוך"));
+                    var edits=Descendants(window).OfType<Button>().Where(b=>b.IsVisible&&AutomationProperties.GetAutomationId(b)=="DetailsItemOpen").ToArray();
+                    Check("four item rows, no per-row Edit button "+size,edits.Length==4&&!Descendants(window).OfType<Button>().Any(b=>AutomationProperties.GetName(b)=="Edit item"));
                     Capture(window,output,$"{size.Item1}x{size.Item2}-saved-rows");
                     foreach(var kind in new[]{"Link","Folder","File","Program"}){
-                        var edit=Descendants(window).OfType<Button>().Single(b=>b.IsVisible&&AutomationProperties.GetName(b)=="Edit item"&&b.DataContext is ItemRow r&&r.Type==kind);
-                        edit.BringIntoView();await Idle(window);CheckReachable(edit,window,"edit "+kind+size);var row=(ItemRow)edit.DataContext;InvokeButton(edit);await Idle(window);
+                        var edit=Descendants(window).OfType<Button>().Single(b=>b.IsVisible&&AutomationProperties.GetAutomationId(b)=="DetailsItemOpen"&&b.DataContext is ItemRow r&&r.Type==kind);
+                        edit.BringIntoView();await Idle(window);CheckReachable(edit,window,"edit "+kind+size);var row=(ItemRow)edit.DataContext;vm.EditItemCommand.Execute(row);await Idle(window);
                         var name=Descendants(window).OfType<TextBox>().Single(b=>b.IsVisible&&AutomationProperties.GetName(b)=="Edit item name");
                         name.BringIntoView();await Idle(window);CheckReachable(name,window,"name input "+kind+size);Check( "focus on opened local name "+kind,ReferenceEquals(Keyboard.FocusedElement,name));
                         Check("editor bound to same instance "+kind,vm.EditingItemInstanceId==row.InstanceId);
@@ -158,7 +158,7 @@ internal static partial class Program
                 }
                 // Same handler must preserve the hidden disabled placeholder when only one workspace exists.
                 var second=vm.Workspaces.Last();vm.Workspaces.Remove(second);await Idle(window);
-                var oneEdit=Descendants(window).OfType<Button>().First(b=>b.IsVisible&&AutomationProperties.GetName(b)=="Edit item");oneEdit.BringIntoView();await Idle(window);oneEdit.Focus();ContextKey(false);await Task.Delay(250);await Idle(window);
+                var oneEdit=Descendants(window).OfType<Button>().First(b=>b.IsVisible&&AutomationProperties.GetAutomationId(b)=="DetailsItemOpen");oneEdit.BringIntoView();await Idle(window);oneEdit.Focus();ContextKey(false);await Task.Delay(250);await Idle(window);
                 var oneMenu=OpenContextMenus().Single();CheckSharePlaceholder(oneMenu,false,"one-workspace saved");oneMenu.IsOpen=false;vm.Workspaces.Add(second);await Idle(window);
                 vm.EditItemCommand.Execute(vm.Items.First());vm.EditItemName="נשמר רק בשורה זו";vm.SaveItemEditCommand.Execute(null);await Idle(window);
                 Check("local save preserves other workspace",store.Load().Workspaces.Last().Items.Count==0&&vm.Items.First().Name=="נשמר רק בשורה זו"&&launcher.Sent.Count==0);
