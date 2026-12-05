@@ -107,7 +107,7 @@ function OpenContextEl($el, $settle = 900) {
       MenuDiag "attempt=$attempt after-rightclick"
       $waitMs = [Math]::Max($settle, 4000); $swM = [Diagnostics.Stopwatch]::StartNew()
       while ($swM.Elapsed.TotalMilliseconds -lt $waitMs) {
-        if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
+        if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג') -or $null -ne (MenuItemByName 'העתק כתובת')) { return 'ok' }
         Start-Sleep -Milliseconds 250
       }
       [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 300
@@ -120,7 +120,7 @@ function OpenContextEl($el, $settle = 900) {
     [System.Windows.Forms.SendKeys]::SendWait('+{F10}')
     $swK = [Diagnostics.Stopwatch]::StartNew()
     while ($swK.Elapsed.TotalMilliseconds -lt 4000) {
-      if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג')) { return 'ok' }
+      if ($null -ne (MenuItemByName 'מחיקה') -or $null -ne (MenuItemByName 'הצג') -or $null -ne (MenuItemByName 'העתק כתובת')) { return 'ok' }
       Start-Sleep -Milliseconds 250
     }
   } catch { return "native context menu failed: $_" }
