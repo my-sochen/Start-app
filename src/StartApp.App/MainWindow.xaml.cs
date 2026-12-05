@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         if (MaximizeWindowButton is not null)
         {
             MaximizeWindowButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
-            System.Windows.Automation.AutomationProperties.SetName(MaximizeWindowButton,
+            System.Windows.Automation.System.Windows.Automation.AutomationProperties.SetName(MaximizeWindowButton,
                 WindowState == WindowState.Maximized ? "Restore window" : "Maximize window");
         }
     }
@@ -241,14 +241,14 @@ public partial class MainWindow : Window
             {
                 var n = name;
                 var item = new Button { Content = (n == ws.EffectiveCategory ? "✓  " : "") + n, HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(14, 7, 14, 7), MinWidth = 180, Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, FontSize = 14 };
-                AutomationProperties.SetName(item, "Category " + n);
+                System.Windows.Automation.AutomationProperties.SetName(item, "Category " + n);
                 item.Click += (_, _) => { CloseMenuOf(top); vm.AssignCategoryToWorkspace(ws, n); };
                 list.Children.Add(item);
             }
             var scroll = new ScrollViewer { Content = list, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            AutomationProperties.SetName(scroll, "Category choices");
+            System.Windows.Automation.AutomationProperties.SetName(scroll, "Category choices");
             var plus = new Button { Content = "+  קטגוריה חדשה", HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(14, 8, 14, 8), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x31, 0x5C, 0xC5)), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xF6, 0xFB)), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE2, 0xE7, 0xF0)), BorderThickness = new Thickness(0, 1, 0, 0), FlowDirection = FlowDirection.RightToLeft, FontSize = 14, Cursor = System.Windows.Input.Cursors.Hand };
-            AutomationProperties.SetName(plus, "Add category");
+            System.Windows.Automation.AutomationProperties.SetName(plus, "Add category");
             plus.Click += (_, _) => { CloseMenuOf(top); if (vm.NewCategoryCommand.CanExecute(ws)) vm.NewCategoryCommand.Execute(ws); };
             var dock = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(plus, Dock.Bottom); dock.Children.Add(plus); dock.Children.Add(scroll);
