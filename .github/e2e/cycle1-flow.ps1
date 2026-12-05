@@ -547,7 +547,7 @@ try {
   [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 500
   Assert 'help menu closed' ($null -eq (MenuItemByName 'מדריך מקוון')) ''
   $c = ClickBtn 'Workspace actions' 900; Assert 'card actions menu opened' ($c -eq 'ok') $c
-  $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','ערוך קטגוריה','מחק סביבה') | Where-Object { $null -ne (MenuItemByName $_) }
+  $found = @('הצג','שגר','הוסף אייטם','עצב כרטיס','Workspace category menu','מחק סביבה') | Where-Object { $null -ne (MenuItemByName $_) }
   Assert 'menu shows the six actions including מחק סביבה' (@($found).Count -eq 6) ("found: $($found -join ', ')")
   MenuInsideWindow 'card actions menu'
   Shot 'card-actions-menu'
