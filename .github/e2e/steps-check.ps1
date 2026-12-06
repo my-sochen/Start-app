@@ -106,6 +106,24 @@ try{
   $t=@(Texts) -join ' | '
   if($t -match 'סביבת שלבים'){ Worked $ph 'created: home shows the new environment card' '' } else { Broke $ph 'created environment not on home' $t }
   Shot 'home-after-create' | Out-Null
+  # an existing environment's details: the add form there shares one row for name and open-with too
+  $anchor=$null
+  for($i=0;$i -lt 10 -and -not $anchor;$i++){ $cands=@((AppWin).FindAll($TS::Descendants,(New-Object $PC($A::AutomationIdProperty,'WorkspaceTitle')))); $anchor=$cands | Where-Object {$_.Current.Name -eq 'סביבת שלבים'} | Select-Object -First 1; if(-not $anchor){ Start-Sleep -Milliseconds 400 } }
+  if(-not $anchor){ Broke $ph 'new card not found on home for the details check' '' } else {
+    $rc=$anchor.Current.BoundingRectangle
+    $link=@((AppWin).FindAll($TS::Descendants,[System.Windows.Automation.Condition]::TrueCondition)) | Where-Object {$_.Current.Name -like 'הצגת פרטים*' -and $_.Current.BoundingRectangle.Top -ge ($rc.Bottom-2)} | Sort-Object {$_.Current.BoundingRectangle.Top} | Select-Object -First 1
+    if($link){ [void](SelectEl $link); Start-Sleep -Milliseconds 900 }
+    if(-not (NamedEdit 'Item target')){ $ab=Btn 'הוסף אייטם'; if(-not $ab){ $ab=Btn '+ הוסף אייטם' }; if($ab){ try{ $ab.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{}; Start-Sleep -Milliseconds 700 } }
+    if(NamedEdit 'Item target'){
+      [void](SetType 'Link'); Start-Sleep -Milliseconds 300
+      $nm=NamedEdit 'Item name'; $ow=NCombo 'Item open with'
+      if($nm -and $ow){ $nmR=$nm.Current.BoundingRectangle; $owR=$ow.Current.BoundingRectangle; $sameRow=[math]::Abs($nmR.Y-$owR.Y) -lt 12; $sideBySide=($nmR.X -ge ($owR.X+$owR.Width)) -or ($owR.X -ge ($nmR.X+$nmR.Width)); if($sameRow -and $sideBySide){ Worked $ph 'details add form: name and open with share one row' "nameY=$($nmR.Y) openY=$($owR.Y)" } else { Broke $ph 'details add form: name and open with not on one row' "name=($($nmR.X),$($nmR.Y),$($nmR.Width)) open=($($owR.X),$($owR.Y),$($owR.Width))" } } else { Broke $ph 'details add form: name or open-with missing' "name=$([bool]$nm) open=$([bool]$ow)" }
+      try{ $nm.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() }catch{}
+      Start-Sleep -Milliseconds 500
+      Shot 'details-add-form-row' | Out-Null
+    } else { Broke $ph 'details add form did not open' '' }
+    [void](GoHome $ph)
+  }
   # second environment asks before replacing the default
   [void](TryClick 'New workspace button' 1000)
   SetText (NamedEdit 'Workspace name') 'סביבה שנייה' | Out-Null

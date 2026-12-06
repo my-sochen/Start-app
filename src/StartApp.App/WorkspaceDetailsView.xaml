@@ -58,7 +58,7 @@
                 <Border x:Name="DetailsAddForm" Visibility="Collapsed" DockPanel.Dock="Top" Margin="0,8,8,12" Padding="16" Background="White" BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="6">
                   <StackPanel FlowDirection="RightToLeft">
                     <TextBlock Text="הוספת אייטם לסביבה" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <local:ManualAddForm x:Name="AddForm"/>
+                    <local:ManualAddForm x:Name="AddForm" CompactNameRow="True"/>
                     <Button Content="הוסף ממה שפתוח" Command="{Binding AddFromOpenCommand}" Style="{StaticResource HomeToolbarButton}" HorizontalAlignment="Left" Margin="0,8,0,0" AutomationProperties.Name="Add from open items"/>
                   </StackPanel>
                 </Border>
