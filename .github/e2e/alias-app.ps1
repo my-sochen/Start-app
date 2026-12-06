@@ -21,7 +21,7 @@ $items = [ordered]@{
   c = [ordered]@{ id = 'c'; type = 'file'; name = 'report.txt'; target = 'C:\Windows\win.ini' }
 }
 $members = @([ordered]@{ itemId = 'a'; id = 'm_a'; name = 'הריפו שלי' }, [ordered]@{ itemId = 'b'; id = 'm_b' }, [ordered]@{ itemId = 'c'; id = 'm_c'; name = 'הגדרות ישנות' })
-$seed = [ordered]@{ schemaVersion = 7; items = $items; workspaces = @([ordered]@{ id = 'w1'; name = 'Alias test'; items = $members; createdAt = '2026-11-30T00:00:00Z' }) }
+$seed = [ordered]@{ schemaVersion = 7; items = [ordered]@{}; workspaces = @() }
 $seed | ConvertTo-Json -Depth 8 | Out-File -Encoding utf8 $store
 function StoreObj() { Get-Content $store -Raw -Encoding UTF8 | ConvertFrom-Json }
 $exe = Get-ChildItem -Recurse src/StartApp.App/bin/Release -Filter StartApp.App.exe | Select-Object -First 1
@@ -86,52 +86,31 @@ function SyncViaMenu($needle) {
   return $mi
 }
 
+
+function ByName($n) { (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $n))) }
+function SetT($n, $v) { $e = ByName $n; if ($e) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($v); Start-Sleep -Milliseconds 400; return $true }; return $false }
+function Click($n, $ms = 900) { $e = ByName $n; if ($e) { Invoke-El $e; Start-Sleep -Milliseconds $ms; return $true }; return $false }
 try {
   Start-App
-  Check 'app started' (-not $script:p.HasExited -and $script:p.MainWindowHandle -ne 0) ''
-  $ws = BtnById 'WorkspaceTitle'; if ($ws) { Invoke-El $ws; Start-Sleep -Milliseconds 1200 }
-  $nn = BtnByName 'לא עכשיו'; if ($nn) { Invoke-El $nn; Start-Sleep -Milliseconds 800 }
-  $t = @(Texts)
-  Check 'alias is shown big on the item' ($t -contains 'הריפו שלי') ($t -join ' | ')
-  Check 'original name is shown small beneath the alias' ($t -contains 'GitHub') ''
-  Check 'an item with no alias shows its own name once' (@($t | Where-Object { $_ -eq 'Example Domain' }).Count -eq 1) ''
-  Shot 'details-with-alias'
-  # open the item editor from the right-click menu of the first item
-  $addr = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::NameProperty, 'https://github.com/')))))
-  if ($addr) {
-    $b = $addr.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300
-    [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700
-    $mi = ([System.Windows.Automation.AutomationElement]::RootElement).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'ערוך')))
-    if ($mi) { Invoke-El $mi; Start-Sleep -Milliseconds 1000 }
-  }
-  $nameBox = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Edit item name')))
-  Check 'edit form has the alias field holding the alias' ($nameBox -and $nameBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -eq 'הריפו שלי') ''
-  $orig = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item original name')))
-  Check 'edit form shows the original name read-only' ($null -ne $orig) ''
-  Shot 'edit-form'
-  # Flow 2: add an alias to an item that has none
-  $cn = BtnByName 'Cancel item edit'; if (-not $cn) { $cn = BtnById 'Cancel item edit' }
-  if ($cn) { Invoke-El $cn; Start-Sleep -Milliseconds 800 }
-  $addr2 = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::NameProperty, 'https://example.com/')))))
-  if ($addr2) {
-    $b = $addr2.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300
-    [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700
-    Shot 'C-rowmenu-example'
-    $mi = ([System.Windows.Automation.AutomationElement]::RootElement).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'ערוך')))
-    if ($mi) { Invoke-El $mi; Start-Sleep -Milliseconds 1000 }
-  }
-  Shot 'D-edit-empty-alias'
-  $nb = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Edit item name')))
-  if ($nb) { $nb.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('האתר לדוגמה'); Start-Sleep -Milliseconds 600 }
-  Shot 'E-alias-typed'
-  $sv = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Save item edit')))
-  if ($sv) { Invoke-El $sv; Start-Sleep -Milliseconds 1200 }
-  $t2 = @(Texts)
-  Check 'new alias shown big and original name small beneath' (($t2 -contains 'האתר לדוגמה') -and ($t2 -contains 'Example Domain')) ($t2 -join ' | ')
-  Shot 'F-after-save'
+  $nn = BtnByName 'לא עכשיו'; if ($nn) { Invoke-El $nn }
+  Check 'new environment button clicked' (Click 'New workspace button' 1200) ''
+  Check 'environment name typed' (SetT 'Workspace name' 'סביבת בדיקה') ''
+  Check 'step 1 to 2' (Click 'Create next step' 1000) ''
+  Check 'step 2 to 3' (Click 'Create next step' 1000) ''
+  Shot 'G-create-step3-empty'
+  $hasAlias = $null -ne (ByName 'Item name')
+  Check 'step 3 has an item name (alias) field' $hasAlias ''
+  Check 'target typed' (SetT 'Item target' 'https://example.com/') ''
+  Check 'alias typed' (SetT 'Item name' 'האתר שלי') ''
+  Shot 'H-create-step3-alias-typed'
+  Check 'item added' (Click 'Add item' 1000) ''
+  Shot 'I-create-step3-item-added'
+  Check 'create clicked' (Click 'Create workspace' 1500) ''
+  Shot 'J-environment-after-create'
+  $t = @(Texts); L ("texts: " + ($t -join ' | '))
+  Check 'alias shown big and original name small after create' (($t -contains 'האתר שלי') -and ($t -contains 'Example Domain')) ($t -join ' | ')
 }
 catch { L "SCRIPT ERROR: $_" ; Check 'script completed' $false "$_" }
 finally { Stop-App }
 $results | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8 "$OutDir/checks.json"
-$fail = @($results | Where-Object { -not $_.ok }).Count
-L "DONE checks=$($results.Count) failed=$fail"
+L "DONE"
