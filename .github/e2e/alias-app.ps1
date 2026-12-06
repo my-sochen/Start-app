@@ -136,8 +136,9 @@ Step 'notice-partial' {
   Start-Sleep -Milliseconds 1500
   Clear-Ext
   Shot '10-ctw-opening-notice-partial' $false $false
+  $d = ByName 'Dismiss notification'; if ($d) { Invoke-El $d; Start-Sleep -Milliseconds 600 }
   $r = BtnByName 'תוצאות הפתיחה האחרונות'; if (-not $r) { $r = ByName 'תוצאות הפתיחה האחרונות' }
-  if ($r) { Invoke-El $r; Start-Sleep -Milliseconds 1200 }
+  if ($r) { Invoke-El $r; Start-Sleep -Milliseconds 1500 } else { L 'no results button' }
   Shot '11-ctw-opening-results' $false $false
 }
 
@@ -148,8 +149,8 @@ Step 'settings' {
   Shot '14-ctw-settings-top'
   $found = $false
   for ($i = 0; $i -lt 14; $i++) {
-    $e = ByName 'Install extension'
-    if ($e -and -not $e.Current.IsOffscreen) { $found = $true; break }
+    $e = BtnById 'InstallExtensionButton'
+    if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Y -gt 150 -and $e.Current.BoundingRectangle.Y -lt 480) { $found = $true; break }
     Wheel 450 300 1
   }
   L "extension button visible=$found"
