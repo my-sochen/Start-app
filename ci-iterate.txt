@@ -17,3 +17,4 @@ test stage run 2026-12-06 stop-before=none capture=no
 tests=all stop-before=none capture=no
 tests=all stop-before=none capture=no
 tests=all stop-before=none capture=yes
+tests=all stop-before=none capture=no
