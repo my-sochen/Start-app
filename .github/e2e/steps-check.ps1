@@ -62,6 +62,7 @@ function ToggleState($el){ try{ return $el.GetCurrentPattern([System.Windows.Aut
 function ChkBox($name){ foreach($w in AllWins){ $e=$w.FindFirst($TS::Descendants,(New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty,$CT::CheckBox)),(New-Object $PC($A::NameProperty,$name))))); if($e){ return $e } }; return $null }
 function ValOf2($e){ if(-not $e){ return '' }; try{ return $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }catch{ return '' } }
 function StepNow(){ if(Btn 'Create workspace'){ return 3 }; if(Btn 'Upload create image'){ return 2 }; if(NamedEdit 'Workspace name'){ return 1 }; return 0 }
+function ShowEl2($el){ try{ $walk=[System.Windows.Automation.TreeWalker]::ControlViewWalker; $anc=$walk.GetParent($el); $scr=$null; while($null -ne $anc){ try{ $sp=$anc.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if($sp.Current.VerticallyScrollable){ $scr=$sp; break } }catch{}; $anc=$walk.GetParent($anc) }; if($null -eq $scr){ return }; foreach($pct in 0,10,20,30,40,50,60,70,80,90,100){ $scr.SetScrollPercent(-1,$pct); Start-Sleep -Milliseconds 250; $r=$el.Current.BoundingRectangle; $w=(AppWin).Current.BoundingRectangle; if(-not $el.Current.IsOffscreen -and $r.Top -ge ($w.Top+140) -and $r.Bottom -le ($w.Bottom-70)){ break } } }catch{} }
 $ph='steps'
 try{
   $r=Launch-App; if($r -ne 'ok'){ Broke $ph 'launch' $r; throw 'no app' }
@@ -120,8 +121,8 @@ try{
       Start-Sleep -Milliseconds 300
       $nm=NamedEdit 'Item name'; $ow=NCombo 'Item open with'
       if($nm -and $ow){ $nmR=$nm.Current.BoundingRectangle; $owR=$ow.Current.BoundingRectangle; $sameRow=[math]::Abs($nmR.Y-$owR.Y) -lt 12; $sideBySide=($nmR.X -ge ($owR.X+$owR.Width)) -or ($owR.X -ge ($nmR.X+$nmR.Width)); if($sameRow -and $sideBySide){ Worked $ph 'details add form: name and open with share one row' "nameY=$($nmR.Y) openY=$($owR.Y)" } else { Broke $ph 'details add form: name and open with not on one row' "name=($($nmR.X),$($nmR.Y),$($nmR.Width)) open=($($owR.X),$($owR.Y),$($owR.Width))" } } else { Broke $ph 'details add form: name or open-with missing' "name=$([bool]$nm) open=$([bool]$ow)" }
-      try{ $nm.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() }catch{}
-      Start-Sleep -Milliseconds 500
+      ShowEl2 $nm
+      Start-Sleep -Milliseconds 400
       Shot 'details-add-form-row' | Out-Null
     } else { Broke $ph 'details add form did not open' '' }
     [void](GoHome $ph)
