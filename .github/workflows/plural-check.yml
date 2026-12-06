@@ -26,7 +26,7 @@ jobs:
     - name: Real-screen flow up to the single-item open
       shell: pwsh
       env:
-        E2E_STOP_BEFORE: '3b'
+        E2E_STOP_BEFORE: '3c'
       run: pwsh -NoProfile -File .github/e2e/plural-check.ps1
       continue-on-error: true
     - uses: actions/upload-artifact@v4
