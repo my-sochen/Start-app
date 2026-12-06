@@ -29,12 +29,61 @@ internal sealed class ActionMenu
         menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         menu.MaxHeight = Math.Max(120, _owner.ActualHeight - 16);
         menu.MaxWidth = Math.Max(120, _owner.ActualWidth - 16);
+        menu.Opened -= OnAnchoredMenuOpened; menu.Opened += OnAnchoredMenuOpened;
         return menu;
     }
 
     /// <summary>Every submenu opens flush against its own row, on the side its arrow points to (left in the RTL menus),
     /// top-aligned with the row (the popup's 4+1 px frame is offset away). WPF flips it to the other side only when the
     /// screen has no room.</summary>
+    private static void ResetSubmenuOffsets(object? sender, EventArgs e) { if (sender is System.Windows.Controls.Primitives.Popup p) { p.VerticalOffset = -5; } }
+
+    private static void OnAnchoredMenuOpened(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu { PlacementTarget: FrameworkElement target } menu || Window.GetWindow(target) is not { } owner) return;
+        menu.VerticalOffset = 2; menu.HorizontalOffset = 0;
+        Fit(owner, menu, target, v => menu.VerticalOffset += v, h => menu.HorizontalOffset += h);
+    }
+
+    /// <summary>The popup is its own screen window, so WPF only keeps it on the screen. Keep it inside the app window too:
+    /// a dropdown that would run past the bottom flips above its control, anything else is nudged back inside.</summary>
+    private static void Fit(Window owner, FrameworkElement content, FrameworkElement? flipAround, Action<double> addV, Action<double> addH)
+    {
+        content.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!content.IsVisible || content.ActualHeight <= 0) return;
+            Rect Box()
+            {
+                var a = owner.PointFromScreen(content.PointToScreen(new Point(0, 0)));
+                var b = owner.PointFromScreen(content.PointToScreen(new Point(content.ActualWidth, content.ActualHeight)));
+                return new Rect(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)), new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+            }
+            var r = Box(); double H = owner.ActualHeight, W = owner.ActualWidth, dy = 0, dx = 0;
+            if (r.Bottom > H - 8)
+            {
+                if (flipAround is not null)
+                {
+                    var t = owner.PointFromScreen(flipAround.PointToScreen(new Point(0, 0)));
+                    var flipped = t.Y - 2 - r.Height;
+                    dy = flipped >= 8 ? flipped - r.Top : (H - 8 - r.Bottom);
+                }
+                else dy = H - 8 - r.Bottom;
+            }
+            if (r.Top + dy < 8) dy = 8 - r.Top;
+            if (r.Left < 8) dx = 8 - r.Left; else if (r.Right > W - 8) dx = W - 8 - r.Right;
+            if (dy != 0) addV(dy);
+            if (dx != 0)
+            {
+                addH(dx);   // WPF mirrors horizontal offsets inside RTL popups: undo and apply the other way when it got worse
+                content.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var n = Box();
+                    if (Math.Abs(Math.Min(n.Left - 8, 0)) + Math.Abs(Math.Min(W - 8 - n.Right, 0)) > 0) addH(-2 * dx);
+                }), System.Windows.Threading.DispatcherPriority.Background);
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     internal static void OnAnchoredSubmenuOpened(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not MenuItem item || item.Template.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup popup) return;
@@ -44,6 +93,11 @@ internal sealed class ActionMenu
         var rtl = item.FlowDirection == FlowDirection.RightToLeft;
         popup.Placement = rtl ? System.Windows.Controls.Primitives.PlacementMode.Right : System.Windows.Controls.Primitives.PlacementMode.Left;
         popup.HorizontalOffset = rtl ? -2 : 2; popup.VerticalOffset = -5;
+        if (popup.Child is FrameworkElement child && Window.GetWindow(item) is { } owner)
+        {
+            popup.Closed -= ResetSubmenuOffsets; popup.Closed += ResetSubmenuOffsets;
+            Fit(owner, child, null, v => popup.VerticalOffset += v, h => popup.HorizontalOffset += h);
+        }
     }
 
     internal void AnchorRow(FrameworkElement host,ContextMenu menu)
