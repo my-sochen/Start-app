@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://my-sochen.github.io/Start-app/en/docs.html" rel="canonical"/>
-<meta content="Start-app: User guide for evaluation prototype, not stable version." name="description"/>
+<meta content="Start-app: User guide for the beta version." name="description"/>
 <meta content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/>
 <title>start app</title>
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -38,14 +38,14 @@
 <p class="eyebrow">User guide</p>
 <h1 tabindex="-1">guide Start-app</h1>
 <p class="lead"> Step by step: creating a workspace, adding items, capturing, launching and saving - with real screenshots of the application and with the limitations that are important to know. </p>
-<p class="pill">Evaluation prototype, not a stable release</p>
+<p class="pill">Beta version</p>
 </div>
 <div class="doc-layout">
 <aside aria-label="table of contents" class="sidebar" tabindex="0" id="toc">
 <label for="doc-search">Search the chapters of the guide</label><input autocomplete="off" id="doc-search" placeholder="For example: saving or capturing" type="search"/>
 <p aria-live="polite" class="search-status" id="search-status" role="status"></p>
 <nav aria-label="The chapters of the guide">
-<a href="#about">what is it Start-app</a><a href="#install">System and installation requirements</a><a href="#main-screen">The main screen: the environment view</a><a href="#create">Creating a new work environment</a><a href="#items">Adding items manually</a><a href="#capture">Capture: scanning, selection and duplication</a><a href="#edit">Editing environment and items</a><a href="#launch">Launch environment and tests before opening</a><a href="#limits">Known limitations</a><a href="#storage">Save and local storage</a><a href="#privacy">Privacy in a nutshell</a><a href="#faq">frequently asked questions</a>
+<a href="#about">what is it Start-app</a><a href="#install">System and installation requirements</a><a href="#main-screen">The main screen: the environment view</a><a href="#view-menu">The View menu</a><a href="#create">Creating a new work environment</a><a href="#items">Adding items manually</a><a href="#capture">Capture: scanning, selection and duplication</a><a href="#edit">Editing environment and items</a><a href="#launch">Launch environment and tests before opening</a><a href="#settings">Settings</a><a href="#limits">Known limitations</a><a href="#storage">Save and local storage</a><a href="#privacy">Privacy in a nutshell</a><a href="#faq">frequently asked questions</a>
 </nav>
 <p class="note">The search is local to the page. without sending the data.</p>
 </aside>
@@ -61,7 +61,7 @@
 <span class="doc-kicker">Getting started</span>
 <h2>System and installation requirements</h2>
 <p> The packaging target is Windows x64. There is no verified Mac or Linux version. </p>
-<p> Download availability is displayed <a href="index.html#download">on the home page</a> And updated automatically: when there is a verified prototype version there is a download link, along with the version number, file size and its sha256 for checking before installation. </p>
+<p> Download availability is displayed <a href="index.html#download">on the home page</a> and updates automatically: when a verified beta version exists, a download link appears there, along with the version number, file size and its sha256 for checking before installation. </p>
 <div class="doc-download">
 <button aria-describedby="docs-download-state" class="primary" data-download-cta="" data-verify="docs-verify-body" disabled="" type="button"><span data-cta-label>Download not available</span><bdi data-cta-version hidden></bdi></button>
 <p aria-live="polite" class="note" id="docs-download-state"> A downloadable version cannot be verified at this time. The download remains off. </p>
@@ -83,43 +83,90 @@
 <p data-layout-legacy-unqualified> The current project design is a package that includes its runtime, with no registration or sign-in, and data stored locally on the device. The properties of every package offered for download will be published and verified when it is approved.</p>
             <p data-layout-legacy-qualification hidden> The application includes its runtime environment, so there is no need to install .NET separately. No registration, account or login. The data is saved to a local file in<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
-<p data-layout-legacy-qualification hidden> What was tested: This prototype was built as a standalone Windows x64 application, and successfully started and shut down on a hosted Windows Server 2025 server. Not independently tested on home Windows 11, and there is no minimum Windows version commitment. There is no guarantee that security warnings or antivirus software alerts will not appear. </p>
+<p data-layout-legacy-qualification hidden> What was tested: this beta version was built as a self-contained Windows x64 application, and was launched and closed successfully on a hosted Windows Server 2025. It was not tested independently on home Windows 11, and there is no commitment to a minimum Windows version. There is no commitment that security warnings or antivirus alerts will not appear. </p>
 </section>
 <section class="doc-section" data-doc="" id="main-screen">
 <span class="doc-kicker">Screens</span>
 <h2>The main screen: the environment view</h2>
 <p> At the top of the screen is the list of environments. Each environment card shows its name, description, category, selected color and card image, creation time and last opened time. The last opened timestamp is updated when you launch an environment, not when you open an individual item. </p>
-<p> Each card has a "Launch" button and a "..." menu with additional actions. Below the list is a form for creating a new environment, and in the corner is an entry to the capture screen. </p>
-<figure class="shot">
-<img alt="The main screen with three environment cards, a color-coded card showing the last opened timestamp, and an environment creation form below" height="560" loading="lazy" src="../shots/doc-feat-24-create-form-design-controls.png" width="900"/>
-<figcaption> The main screen: environment cards, including a color designed card, and an environment creation form. </figcaption>
-</figure>
-</section>
+            <p>Clicking an environment card opens its details screen. Each card also has a "Launch" button and a "..." menu with additional actions. The "Home" button in the title bar returns to the environment view from any screen. From the "Options" menu you can enter capture, create a new environment and choose a default environment, and from the "Help" menu you can open the online guide in the browser. At the top of the screen you can search for an environment in the search box.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-24-create-form-design-controls.png"
+                alt="The main screen with the title bar, search box and environment cards, including a color-coded card with the last opened timestamp"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>The main screen: title bar, search and environment cards.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-28-help-menu.png"
+                alt="The &quot;Help&quot; menu open with the &quot;Online guide&quot; item"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>From the "Help" menu you can open the online guide in the browser.</figcaption>
+            </figure>
+          </section>
+          <section id="view-menu" class="doc-section" data-doc>
+            <span class="doc-kicker">Screens</span>
+            <h2>The View menu</h2>
+            <p>The "View" button in the title bar is active on the main screen only, and the menu is rebuilt on every open. The four rows - Card size, Sort, Filter and View template - open submenus on hover. A selection applies immediately, and a ✓ marks the active option in each dimension.</p>
+            <p>Card size: Small, Medium (default) or Large. Sort: Recent entries (default), by creation date, by item count, by launch count or alphabetically. Sorting reorders the cards but never hides a workspace.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-29-view-menu.png"
+                alt="The &quot;View&quot; menu open on the main screen with its four rows: Card size, Sort, Filter and View template"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>The "View" menu: size, sort, filter and template for the workspace list.</figcaption>
+            </figure>
+            <p>Filtering narrows the list to matching workspaces: by color (the base palette followed by the custom colors in use), by category, by content type (sites, programs, files or folders, and from there a specific item) or by free text in the "Contains..." field. A content type with no items is disabled. Several filters can combine: OR within one dimension, AND across dimensions.</p>
+            <p>Active filters appear as removable chips on the filter bar, with a live counter such as "Showing 2 of 6". When the only filter is a specific content item, the bar shortens to a single clear button. View choices are kept for the current run only.</p>
+          </section>
 <section class="doc-section" data-doc="" id="create">
 <span class="doc-kicker">Screens</span>
 <h2>Creating a new work environment</h2>
-<p> In the creation form, the name is required. The default category is "General", and you can choose a card color and image. The description is optional. After saving, a confirmation appears that the details have been saved. </p>
-<figure class="shot">
-<img alt="Complete environment creation form: name, description, category with default, color palette and image field, and a status line that details have been saved" height="560" loading="lazy" src="../shots/doc-feat-08-overview-after-guard.png" width="900"/>
-<figcaption> Environment creation form: name, description, category, color and image. </figcaption>
-</figure>
-<p> If you try to launch an environment that does not yet have items, a message appears directing you to the details of the environment to add items. </p>
-<figure class="shot">
-<img alt="An empty workspace message at launch, with a transition to the environment details" height="560" loading="lazy" src="../shots/doc-feat-11-empty-workspace-dialog.png" width="900"/>
-<figcaption> Launching an empty environment redirects to adding items. </figcaption>
-</figure>
-</section>
+            <p>Click the "+" button on the main screen to open the creation screen. The name is required, the default category is "General", and you can choose a card color and image. The description is optional.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard-top.png"
+                alt="Top of the environment creation screen: name, category, description, card color and background image"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Top of the creation screen: environment details and card design.</figcaption>
+            </figure>
+            <p>You can already add items to the environment in the creation screen, or create an empty environment and add items later. After creation you return to the main screen and the new environment appears in the list. The "Launch" button of an environment with no items is disabled until you add the first item.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard.png"
+                alt="The items area of the creation screen with two items and the Create environment button"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Items in the creation screen and the create button.</figcaption>
+            </figure>
+          </section>
 <section class="doc-section" data-doc="" id="items">
 <span class="doc-kicker">Screens</span>
 <h2>Adding items manually</h2>
 <p> In the environment details screen, add items of four types: site, file, folder and software. Each item can be given your own name and description. Local paths require a full Windows path, not a short software alias. </p>
-<figure class="shot">
-<img alt="Environment details screen without items, with a line for adding an item and selecting a type" height="560" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="900"/>
+            <p>In the add form you can choose a file or folder with the "Browse" button instead of typing a path, and set "Open with" - the program that will open the item.</p>
+            <figure class="shot">
+<img alt="Environment details screen without items, with a line for adding an item and selecting a type" height="728" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="1024"/>
 <figcaption> Environment details screen: the addition line and selecting the type of item. </figcaption>
 </figure>
 <p> The items are grouped on the screen by type: websites, folders, files and software. Each line has an edit button and an action menu. </p>
-<figure class="shot">
-<img alt="The four groups of items in full: websites, folders, files and software, with editing for each line" height="560" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="900"/>
+            <figure class="shot">
+<img alt="The four groups of items in full: websites, folders, files and software, with editing for each line" height="728" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="1024"/>
 <figcaption> The four groups of items: sites, folders, files and software. </figcaption>
 </figure>
 </section>
@@ -128,17 +175,17 @@
 <h2>Capture: scanning, selection and duplication</h2>
 <p> The capture scans what is open now: programs and Windows File Explorer, and in the browser the address bar. The browser source knows Chrome, Edge and Brave; There is currently no complete compatibility matrix for each browser and version. The scan may take up to 10 seconds. </p>
 <p> The results are displayed for selection before saving. You can create a new environment from them or add them to an existing environment - with a search that locates it. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="Capture Screen: Search for an existing environment alongside the list of items identified as currently open" height="560" loading="lazy" src="../shots/doc-cap-pick-workspace-search.png" width="900"/>
 <figcaption> An environment selection is present in the capture, next to the "open now" list. </figcaption>
 </figure>
 <p> When creating a new environment the items are checked by default. When adding to an existing environment: without markings the action is "Add all", and with markings - "Add selected". Duplications against what is already saved in the environment require approval. Side-by-side screen additions remain temporary until you click Save. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="The side-by-side capture screen before saving: added and unsaved items versus detected items" height="560" loading="lazy" src="../shots/doc-cap-side-by-side-staged.png" width="900"/>
 <figcaption> Side-by-Side Before Save: Nothing is saved until Save is clicked. </figcaption>
 </figure>
 <p> A captured site also saves the browser from which it was found, when it can be identified. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="A captured environment with six captured items, sites save the browser from which they were found" height="560" loading="lazy" src="../shots/doc-cap-created-from-capture-details.png" width="900"/>
 <figcaption> An environment created by capturing, including saving the source browser of each site. </figcaption>
 </figure>
@@ -146,19 +193,60 @@
 <section class="doc-section" data-doc="" id="edit">
 <span class="doc-kicker">Actions</span>
 <h2>Editing environment and items</h2>
-<p> The "..." menu of an environment card offers: View, Launch, Add Item, Format Card and Edit Category. </p>
-<figure class="shot">
-<img alt="Environment Card Actions Menu: View, Launch, Add Item, Design Card, Edit Category" height="560" loading="lazy" src="../shots/doc-feat-12-card-actions-menu.png" width="900"/>
-<figcaption>The action menu of an environment card.</figcaption>
-</figure>
+            <p>The "..." menu of an environment card offers: View, Launch, Add Item, Format Card, Edit Category, Set as Default and Delete Environment.</p>
+                        <figure class="shot">
+              <img
+                src="../shots/doc-feat-12-card-actions-menu.png"
+                alt="The action menu of an environment card: View, Launch, Add Item, Format Card, Edit Category, Set as Default, Delete Environment"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>The action menu of an environment card.</figcaption>
+            </figure>
+            <p>"Set as default" marks an environment that opens automatically when the computer starts. If another environment is already set as default, you are asked to confirm the replacement, and removing the default also asks for confirmation. You can also choose a default environment from the "Options" menu.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-27-env-picker.png"
+                alt="The default environment picker window with the list of environments"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Choosing a default environment from the "Options" menu.</figcaption>
+            </figure>
+            <p>"Delete environment", from the menu or from the details screen, deletes the environment and its items from the app. Before deletion, a confirmation appears with the environment name, and the action cannot be undone. The files, folders and sites themselves on the computer are not deleted.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-25-delete-workspace-confirm.png"
+                alt="Environment deletion confirmation with the environment name and a notice that the action is irreversible"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>An environment is deleted only after a confirmation that shows the environment name.</figcaption>
+            </figure>
+
 <p> When designing a card, choose a color and a background image. For each item, you can edit the name, description and address, copy an address, move it in the list or remove it from the current environment. "Open using" is saved to the item inside Start-app only, without changing default associations in Windows. </p>
-<figure class="shot">
-<img alt="Card design panel with color palette and background image selection" height="560" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="900"/>
+            <figure class="shot">
+<img alt="Card design panel with color palette and background image selection" height="728" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="1024"/>
 <figcaption>Card design: color and background image.</figcaption>
 </figure>
+            <p>Right-clicking an item row opens an action menu. "Edit address" opens a panel where you edit only the address: the "Save" button appears only after a change, and the "Copy" button copies the full address.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-26-address-edit-popup.png"
+                alt="Item address edit panel with an address field, a Copy button and a Save button"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Editing an item's address: saving only after a change, and copying with one click.</figcaption>
+            </figure>
+
 <p> Exiting editing with unsaved changes opens a warning: save and exit, exit without saving, or return to editing. </p>
-<figure class="shot">
-<img alt="Warning of unsaved changes with the save and exit or exit without saving options" height="560" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="900"/>
+            <figure class="shot">
+<img alt="Warning of unsaved changes with the save and exit or exit without saving options" height="728" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="1024"/>
 <figcaption>Exit warning with unsaved changes.</figcaption>
 </figure>
 </section>
@@ -166,12 +254,30 @@
 <span class="doc-kicker">Actions</span>
 <h2>Launch environment and tests before opening</h2>
 <p> The "run" command checks the items before opening and separates items that are ready, missing, unsupported, unavailable or need a decision. Items that require a decision do not receive a general bypass. Links open in http/https only, and software requires a full path. </p>
-<figure class="shot">
-<img alt="The decision panel before opening with warnings for each item, Open anyway and Cancel buttons, and clarification that nothing has been opened yet" height="560" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="900"/>
+            <figure class="shot">
+<img alt="The decision panel before opening with warnings for each item, Open anyway and Cancel buttons, and clarification that nothing has been opened yet" height="728" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="1024"/>
 <figcaption> Before opening: honest warnings for each item, and nothing is opened until approved. </figcaption>
 </figure>
 <p> After confirmation, the application sends Windows a request to open each item. It is important to understand what this means: a sent request is not proof that the desired window really opened. The app also cannot reliably tell if the exact item is already open, so re-opening may create duplicates. An item whose file is not found fails with a "file not found" message. </p>
 </section>
+          <section id="settings" class="doc-section" data-doc>
+            <span class="doc-kicker">Screens</span>
+            <h2>Settings</h2>
+            <p>The "Settings" button in the title bar opens the settings screen: update management and window behavior. Return to the main screen with the "Home" button.</p>
+            <p>System tray: "Keep running in the tray when the window is closed" is off by default. When it is on, closing the window hides it without losing the draft, and the icon near the clock opens the window, launches a workspace or allows a full exit. This setting does not change starting with Windows.</p>
+            <p>Start with Windows: "Run Start App when signing in to Windows" is off by default unless chosen during setup. "Choose workspace" sets which workspace opens at sign-in; the choice is shared with the set-as-default option in the menu and on cards. At sign-in only: programs, files and folders open after 10 seconds; sites open together with them if internet is detected, otherwise when the connection is detected and within 25 seconds at most, even without internet. Blocked or unavailable items are skipped and appear in the report. In the portable edition, moving the app to another location requires toggling the switch again.</p>
+            <p>Updates: the app checks for updates once per run, without interrupting, and shows a notice only when a version approved for distribution exists. You can also check manually with "Check for updates". When an update is available, "Update now" downloads and installs it inside the app; data and settings are kept, and skipping intermediate versions leads straight to the newest one. Without an internet connection the app keeps working as usual.</p>
+            <p>Language and appearance: the interface language, day and night mode and theme are shown disabled and will be implemented later.</p>
+            <p>The settings screen is taller than the window, so it scrolls. The two figures below show it in two parts: first the top (system tray, start with Windows and the start of updates), then the bottom after scrolling (updates, and language and appearance).</p>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings-top.png" alt="The settings screen, top part: system tray, start with Windows and the start of the updates section" width="1024" height="728" loading="lazy">
+<figcaption>The settings screen, top part: system tray and start with Windows.</figcaption>
+</figure>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings.png" alt="The settings screen, bottom part (after scrolling): updates, and language and appearance marked &quot;coming soon&quot;" width="1024" height="728" loading="lazy">
+<figcaption>The settings screen, bottom part: updates, and language and appearance.</figcaption>
+</figure>
+          </section>
 <section class="doc-section" data-doc="" id="limits">
 <span class="doc-kicker">Reliability</span>
 <h2>Known limitations</h2>
@@ -181,7 +287,6 @@
 <li> "already open" is not reliably known; Reopening may create duplicates. </li>
 <li> The capture may openly switch between tabs to read addresses. </li>
 <li> A partial capture result or an empty list does not mean that there is nothing open. </li>
-<li> There is no environment deletion operation in the interface; You can remove items from an environment, not delete an entire environment. </li>
 <li> "Share to another environment" may appear but is inactive. </li>
 </ul>
 </section>
