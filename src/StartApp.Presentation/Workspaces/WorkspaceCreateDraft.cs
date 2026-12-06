@@ -16,7 +16,10 @@ public sealed class WorkspaceCreateDraft
     public string? AdvancedColorToRemember { get; set; }
     public string Color { get; set; } = "";
     public string ImagePath { get; set; } = "";
-    public bool IsDirty => Name.Length > 0 || Description.Length > 0 || Category != Workspace.DefaultCategory || Color.Length > 0 || ImagePath.Length > 0 || Items.Count > 0;
+    /// <summary>Create-in-steps position (1 details, 2 card design, 3 items) and the "set as default" choice made in step 1.</summary>
+    public int Step { get; set; } = 1;
+    public bool MakeDefault { get; set; }
+    public bool IsDirty => Name.Length > 0 || Description.Length > 0 || Category != Workspace.DefaultCategory || Color.Length > 0 || ImagePath.Length > 0 || MakeDefault || Items.Count > 0;
     public Workspace Preview => new()
     {
         Name = string.IsNullOrWhiteSpace(Name) ? "פרויקט חדש" : Name,

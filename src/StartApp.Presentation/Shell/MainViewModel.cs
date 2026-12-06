@@ -182,7 +182,7 @@ public sealed partial class MainViewModel : ObservableBase
     public string NewWorkspaceColor { get => _workspaceCreate.Color; set { var text = value ?? ""; if (_workspaceCreate.Color != text) { _workspaceCreate.Color = text; _workspaceCreate.AdvancedColorToRemember = null; Raise(nameof(NewWorkspaceColor)); } Raise(nameof(CreateDirty)); Raise(nameof(CreatePreview)); RaiseCommands(); } }
     public string NewWorkspaceImagePath { get => _workspaceCreate.ImagePath; set { var text = value ?? ""; if (_workspaceCreate.ImagePath != text) { _workspaceCreate.ImagePath = text; Raise(nameof(NewWorkspaceImagePath)); } Raise(nameof(CreateDirty)); Raise(nameof(CreatePreview)); RaiseCommands(); } }
     // Keep host setter order and notifications on successful create/discard.
-    private void ResetCreateForm() { ClearCreateItems(); _workspaceCreate.AdvancedColorToRemember = null; NewName = ""; NewWorkspaceDescription = ""; NewWorkspaceCategory = Workspace.DefaultCategory; NewWorkspaceColor = ""; NewWorkspaceImagePath = ""; }
+    private void ResetCreateForm() { ClearCreateItems(); _workspaceCreate.AdvancedColorToRemember = null; NewName = ""; NewWorkspaceDescription = ""; NewWorkspaceCategory = Workspace.DefaultCategory; NewWorkspaceColor = ""; NewWorkspaceImagePath = ""; _workspaceCreate.MakeDefault = false; CreateStep = 1; Raise(nameof(NewWorkspaceIsDefault)); }
     public bool CreateDirty => _workspaceCreate.IsDirty;
     /// <summary>True while the open unsaved-exit dialog guards the create form rather than the details screen.</summary>
     public bool UnsavedForCreate { get => _unsavedExit.ForCreate; private set { if (_unsavedExit.ForCreate != value) { _unsavedExit.ForCreate = value; Raise(nameof(UnsavedForCreate)); } } }
@@ -366,7 +366,7 @@ public sealed partial class MainViewModel : ObservableBase
     {
         var n = NewName; var d = NewWorkspaceDescription; var cat = NewWorkspaceCategory;
         if (string.IsNullOrWhiteSpace(n) || Catalog.ValidateDescription(d) is not null) { FieldError("create", "הזינו שם לסביבה ותיאור באורך עד 500 תווים.", "Not created: invalid workspace fields"); return; }
-        var color = NewWorkspaceColor.Trim(); var image = NewWorkspaceImagePath.Trim();
+        var color = NewWorkspaceColor.Trim(); var image = NewWorkspaceImagePath.Trim(); var makeDefault = _workspaceCreate.MakeDefault;
         if (color.Length == 0) color = WorkspaceColors.Default;
         if (ValidateCreateDesign(color, image) is { } de) { FieldError("create", "בדקו את הצבע ואת נתיב התמונה. צבע יש להזין בצורה #RRGGBB ותמונה כנתיב מלא.", "Not created: " + de); return; }
         string? id = null;
@@ -376,6 +376,7 @@ public sealed partial class MainViewModel : ObservableBase
             InCreate = false;
             Selected = Workspaces.FirstOrDefault(w => w.Id == id);
             LoadDetails(); InDetails = false; // agreed 29.11: after צור סביבה the app returns to the main screen
+            if (makeDefault && id is { Length: > 0 }) SetDefaultWorkspace(id); // step 1 choice; an existing default asks for the usual replace confirmation
         }
     }
 
