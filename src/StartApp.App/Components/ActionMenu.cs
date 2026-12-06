@@ -40,8 +40,10 @@ internal sealed class ActionMenu
         if (e.OriginalSource is not MenuItem item || item.Template.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup popup) return;
         popup.CustomPopupPlacementCallback = null;
         popup.PlacementTarget = item;
-        popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Left;
-        popup.HorizontalOffset = 2; popup.VerticalOffset = -5;
+        // WPF mirrors Left/Right inside RTL elements, so Right on an RTL row lands on the physical left, where its arrow points.
+        var rtl = item.FlowDirection == FlowDirection.RightToLeft;
+        popup.Placement = rtl ? System.Windows.Controls.Primitives.PlacementMode.Right : System.Windows.Controls.Primitives.PlacementMode.Left;
+        popup.HorizontalOffset = rtl ? -2 : 2; popup.VerticalOffset = -5;
     }
 
     internal void AnchorRow(FrameworkElement host,ContextMenu menu)
