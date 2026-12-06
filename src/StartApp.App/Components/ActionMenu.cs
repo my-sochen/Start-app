@@ -20,47 +20,28 @@ internal sealed class ActionMenu
     {
         var menu = existing ?? new ContextMenu();
         menu.PlacementTarget = target;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+        // Native placement is flow-direction aware (the custom callback mirrored x inside RTL menus and sent the
+        // capture menu 550 px from its button): directly under the control, flipping above it when there is no room.
+        menu.CustomPopupPlacementCallback = null;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.HorizontalOffset = 0; menu.VerticalOffset = 2;
         menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         menu.MaxHeight = Math.Max(120, _owner.ActualHeight - 16);
         menu.MaxWidth = Math.Max(120, _owner.ActualWidth - 16);
-        menu.CustomPopupPlacementCallback = (popupSize, targetSize, _) =>
-        {
-            var origin = target.TransformToAncestor(_owner).Transform(new Point(0, 0));
-            var x = Math.Clamp(origin.X, 8, Math.Max(8, _owner.ActualWidth - popupSize.Width - 8));
-            var y = origin.Y + targetSize.Height + 2;
-            if (y + popupSize.Height > _owner.ActualHeight - 8) y = Math.Max(8, origin.Y - popupSize.Height - 2);
-            y = Math.Min(y, Math.Max(8, _owner.ActualHeight - 8 - popupSize.Height));
-            return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(x - origin.X, y - origin.Y), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
-        };
         return menu;
     }
 
-    private void OnAnchoredSubmenuOpened(object sender, RoutedEventArgs e)
+    /// <summary>Every submenu opens flush against its own row, on the side its arrow points to (left in the RTL menus),
+    /// top-aligned with the row (the popup's 4+1 px frame is offset away). WPF flips it to the other side only when the
+    /// screen has no room.</summary>
+    internal static void OnAnchoredSubmenuOpened(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not MenuItem item || item.Template.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup popup) return;
-        if (item.Tag as string == "saved-add-submenu")
-        {
-            popup.CustomPopupPlacementCallback = null;
-            popup.PlacementTarget = item;
-            popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Left;
-            popup.HorizontalOffset = 0; popup.VerticalOffset = 0;
-            return;
-        }
-        popup.MaxWidth = Math.Max(120, _owner.ActualWidth - 16);
-        popup.MaxHeight = Math.Max(120, _owner.ActualHeight - 16);
+        popup.CustomPopupPlacementCallback = null;
         popup.PlacementTarget = item;
-        popup.CustomPopupPlacementCallback = (size, targetSize, _) =>
-        {
-            var origin = _owner.PointFromScreen(item.PointToScreen(new Point(0, 0)));
-            var x = origin.X + targetSize.Width - 2;
-            if (x + size.Width > _owner.ActualWidth - 8) x = origin.X - size.Width + 2;
-            x = Math.Clamp(x, 8, Math.Max(8, _owner.ActualWidth - size.Width - 8));
-            var y = Math.Clamp(origin.Y - 5, 8, Math.Max(8, _owner.ActualHeight - size.Height - 8));
-            return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(x - origin.X, y - origin.Y), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
-        };
-        popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+        popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Left;
+        popup.HorizontalOffset = 2; popup.VerticalOffset = -5;
     }
 
     internal void AnchorRow(FrameworkElement host,ContextMenu menu)
@@ -68,6 +49,8 @@ internal sealed class ActionMenu
         // Keep row identity separate from window commands across the popup boundary.
         menu.PlacementTarget = host;
         menu.DataContext = host.DataContext;
+        menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
+        menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         // Do not anchor below the whole expanded editor or a partly scrolled-out row.
         // Compute the final popup origin inside the owner, then express it relative to the host.
         var origin = host.TransformToAncestor(_owner).Transform(new Point(0, 0));

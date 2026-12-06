@@ -145,6 +145,14 @@ public partial class MainWindow : Window
             if (vm.InCreate) Dispatcher.BeginInvoke(new Action(() => CreateView.FocusName()));
         }
 
+        // Right-click, Shift+F10 and the Menu key on a button that owns a menu open it under that button, like a click.
+        private void ButtonMenu_Opening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Button { ContextMenu: { } menu } button) return;
+            e.Handled = true;
+            NewAnchoredMenu(button, menu).IsOpen = true;
+        }
+
         private void CaptureMenu_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { ContextMenu: { } menu } button)
