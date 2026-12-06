@@ -27,6 +27,7 @@ function StoreObj() { Get-Content $store -Raw -Encoding UTF8 | ConvertFrom-Json 
 $exe = Get-ChildItem -Recurse src/StartApp.App/bin/Release -Filter StartApp.App.exe | Select-Object -First 1
 $script:shot = 0
 function Shot($tag) {
+  try { $d = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'לא עכשיו'))); if ($d) { $ip = $d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $ip.Invoke(); Start-Sleep -Milliseconds 800; L 'dismissed notice' } } catch { L "dismiss failed: $_" }
   $script:p.Refresh(); $h = $script:p.MainWindowHandle; if ($h -eq 0) { return }
   [void][SW]::SetCursorPos(5, 5); Start-Sleep -Milliseconds 300
   $r = New-Object SW+R; [void][SW]::GetWindowRect($h, [ref]$r); $w = $r.Rt - $r.L; $hh = $r.B - $r.T; if ($w -le 0 -or $hh -le 0) { return }
