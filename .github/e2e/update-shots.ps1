@@ -78,6 +78,24 @@ Step 'popup' {
   }
   Shot '12-ctw-update-settings-available' $false $false
 }
+
+Remove-Item Env:CTW_SHOT_UPDATE -ErrorAction SilentlyContinue
+Add-Type -AssemblyName System.Windows.Forms
+Step 'verify' {
+  Start-App; Dismiss
+  Shot 'v1-home' $false $false
+  [void](RightClickText 'דוגמה'); Start-Sleep -Milliseconds 700
+  Shot 'v2-home-rightclick' $true $false
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+  $c = ByName 'Capture'; if ($c) { try { $c.SetFocus() } catch {}; Start-Sleep -Milliseconds 400; [System.Windows.Forms.SendKeys]::SendWait('+{F10}'); Start-Sleep -Milliseconds 800 } else { L 'no capture btn' }
+  Shot 'v3-home-shiftf10' $true $false
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+  $d = ByName 'הצגת פרטים ←'; if (-not $d) { $d = BtnByName 'הצגת פרטים ←' }; if ($d) { MouseClick $d; Start-Sleep -Milliseconds 1200 } else { L 'no details btn' }
+  Shot 'v4-details' $false $false
+  $h = ByName 'בית'; if ($h) { MouseClick $h; Start-Sleep -Milliseconds 900 }
+  $c = ByName 'Capture'; if ($c) { MouseClick $c; Start-Sleep -Milliseconds 900 }
+  Shot 'v5-capture-menu' $true $false
+}
 Stop-App
 Get-ChildItem "$OutDir/shots" | ForEach-Object { L ("file " + $_.Name + " " + $_.Length) }
 L 'DONE'
