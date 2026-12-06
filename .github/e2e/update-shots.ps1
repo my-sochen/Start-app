@@ -68,7 +68,7 @@ Step 'popup' {
   [void](WaitText 'עדכון חדש זמין' 20)
   Start-Sleep -Milliseconds 800
   Shot '13-ctw-update-popup' $false $false
-  Dismiss
+  $dm = RootByName 'Dismiss update and continue'; if ($dm) { Invoke-El $dm } else { L 'no dismiss' }
   Start-Sleep -Milliseconds 500
   $n = ByName 'הגדרות'; if ($n) { Invoke-El $n; Start-Sleep -Milliseconds 1200 } else { L 'no settings button' }
   for ($i = 0; $i -lt 30; $i++) {
