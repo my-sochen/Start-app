@@ -16,7 +16,7 @@ function Win() { $A::RootElement.FindFirst($TS::Children, (New-Object $PC($A::Pr
 function Texts() { $w = Win; if (-not $w) { return @() }; @($w.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Text))) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
 function BtnByName($name) { $w = Win; if (-not $w) { return $null }; $w.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $name))))) }
 function BtnById($id) { $w = Win; if (-not $w) { return $null }; $w.FindFirst($TS::Descendants, (New-Object $PC($A::AutomationIdProperty, $id))) }
-function Invoke-El($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Invoke-El($e) { try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { $b = $e.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300; [SW]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero) } }
 function WaitText($needle, $secs) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $secs) { if (@(Texts) | Where-Object { $_ -like "*$needle*" }) { return [math]::Round($sw.Elapsed.TotalSeconds, 1) }; Start-Sleep -Milliseconds 250 }; return $null }
 function Start-App() {
   $script:p = Start-Process -FilePath $exe.FullName -PassThru
@@ -139,7 +139,7 @@ Step 'notice-partial' {
 
 # ---------- Phase C: settings ----------
 Step 'settings' {
-  $n = BtnByName 'הגדרות'; if ($n) { try { Invoke-El $n } catch { MouseClick $n }; Start-Sleep -Milliseconds 1200 } else { L 'no settings button' }
+  $n = ByName 'הגדרות'; if ($n) { Invoke-El $n; Start-Sleep -Milliseconds 1200 } else { L 'no settings button' }
   Dismiss
   Shot '14-ctw-settings-top'
   $found = $false

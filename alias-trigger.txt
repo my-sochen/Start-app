@@ -4,3 +4,4 @@ test stage run 2026-12-03
 beta shots 1
 beta shots 1b
 beta shots 2
+beta shots 3
