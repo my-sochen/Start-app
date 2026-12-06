@@ -107,6 +107,26 @@ try {
   $orig = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Item original name')))
   Check 'edit form shows the original name read-only' ($null -ne $orig) ''
   Shot 'edit-form'
+  # Flow 2: add an alias to an item that has none
+  $cn = BtnByName 'Cancel item edit'; if (-not $cn) { $cn = BtnById 'Cancel item edit' }
+  if ($cn) { Invoke-El $cn; Start-Sleep -Milliseconds 800 }
+  $addr2 = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::NameProperty, 'https://example.com/')))))
+  if ($addr2) {
+    $b = $addr2.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300
+    [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 700
+    Shot 'C-rowmenu-example'
+    $mi = ([System.Windows.Automation.AutomationElement]::RootElement).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'ערוך')))
+    if ($mi) { Invoke-El $mi; Start-Sleep -Milliseconds 1000 }
+  }
+  Shot 'D-edit-empty-alias'
+  $nb = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Edit item name')))
+  if ($nb) { $nb.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('האתר לדוגמה'); Start-Sleep -Milliseconds 600 }
+  Shot 'E-alias-typed'
+  $sv = (Win).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, 'Save item edit')))
+  if ($sv) { Invoke-El $sv; Start-Sleep -Milliseconds 1200 }
+  $t2 = @(Texts)
+  Check 'new alias shown big and original name small beneath' (($t2 -contains 'האתר לדוגמה') -and ($t2 -contains 'Example Domain')) ($t2 -join ' | ')
+  Shot 'F-after-save'
 }
 catch { L "SCRIPT ERROR: $_" ; Check 'script completed' $false "$_" }
 finally { Stop-App }
