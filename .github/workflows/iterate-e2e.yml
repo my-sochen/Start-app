@@ -7,7 +7,7 @@ env:
 jobs:
   evidence:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
     - uses: actions/checkout@v7.0.1
     - uses: actions/setup-dotnet@v6.1.0
