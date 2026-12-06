@@ -192,7 +192,6 @@
             <RowDefinition Height="38"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <!-- App identity and tabs at left; caption controls at right. -->
         <Border Grid.Row="0" Background="#E9ECF2" BorderBrush="#E2E6EC" BorderThickness="0,0,0,1">
@@ -241,21 +240,6 @@
                         AutomationProperties.Name="Settings"/>
             </StackPanel>
             </Grid>
-        </Border>
-        <Border Grid.Row="3" Height="37" Padding="18,8" Background="#EEF1F6" BorderBrush="#DCE0E7" BorderThickness="0,1,0,0"
-                Visibility="{Binding InCreate, Converter={StaticResource NotB2V}}">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Right" FontSize="11" Foreground="#566173" VerticalAlignment="Center" FlowDirection="RightToLeft">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="לחיצה ימנית לפעולות נוספות · Shift+F10 מקלדת"/><Style.Triggers>
-                        <DataTrigger Binding="{Binding InDetails}" Value="True"><Setter Property="Text" Value="המסך מציג טיוטת שינוי בשם הסביבה · שמור פרטים שומר את השינוי"/></DataTrigger>
-                        <DataTrigger Binding="{Binding InAllItems}" Value="True"><Setter Property="Text" Value="רשימת אייטמים כללית · לחיצה על שם משגרת · לחיצה ימנית לפעולות"/></DataTrigger>
-<DataTrigger Binding="{Binding CaptureOpen}" Value="True"><Setter Property="Text" Value="סגירת הלכידה מאפסת את רשימת הסריקה בלבד. שינויים שלא נשמרו דורשים החלטה."/></DataTrigger>
-                    </Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
-                <Button DockPanel.Dock="Left" Content="פתח הורדה רשמית" Command="{Binding Updates.DownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}" Padding="8,2"
-                        Visibility="{Binding Updates.UpdateAvailable, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource B2V}}" AutomationProperties.Name="Open official download"/>
-
-            </DockPanel>
         </Border>
         <Grid Grid.Row="2">
             <Grid.RowDefinitions>
