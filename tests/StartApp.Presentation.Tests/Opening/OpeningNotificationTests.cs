@@ -39,6 +39,6 @@ public class OpeningNotificationTests
     [Fact] public async Task OpeningNoticeWordingSaysHowManyItemsWereSentAndHowManyDidNotOpen()
     {
         using var repo=Repo();var vm=new MainViewModel(repo,new NotImplementedLauncher());vm.NewName="w";vm.CreateAndOpenDetails();vm.NewTarget="C:\\a.txt";vm.AddItemCommand.Execute(null);
-        vm.OpenItemCommand.Execute(vm.Items.Single());await vm.OpenTask;Assert.DoesNotContain("בקשות פתיחה",vm.ToastMessage);Assert.Contains("פריטים",vm.ToastMessage);
+        vm.OpenItemCommand.Execute(vm.Items.Single());await vm.OpenTask;Assert.DoesNotContain("בקשות פתיחה",vm.ToastMessage);Assert.Contains("מתוך פריט אחד",vm.ToastMessage);Assert.DoesNotContain("1 פריטים",vm.ToastMessage);
     }
 }
