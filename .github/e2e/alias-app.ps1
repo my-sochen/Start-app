@@ -49,6 +49,8 @@ function Click($n, $ms = 900) { $e = ByName $n; if ($e) { Invoke-El $e; Start-Sl
 function Wheel($x, $y, $n) { [void][SW]::SetCursorPos($x, $y); for ($k = 0; $k -lt $n; $k++) { [SW]::mouse_event(0x0800, 0, 0, [uint32]4294966696, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }; Start-Sleep -Milliseconds 400 }
 function WheelUp($x, $y, $n) { [void][SW]::SetCursorPos($x, $y); for ($k = 0; $k -lt $n; $k++) { [SW]::mouse_event(0x0800, 0, 0, [uint32]600, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }; Start-Sleep -Milliseconds 400 }
 function RightClickText($t) { $e = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::NameProperty, $t))))); if (-not $e) { return $false }; $b = $e.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300; [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 800; return $true }
+function MouseClick($e) { $b = $e.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300; [SW]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 900 }
+function LaunchFromPicker() { $all = (Win).FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, 'שגר'))))); $best = $null; foreach ($x in $all) { if (-not $best -or $x.Current.BoundingRectangle.Y -gt $best.Current.BoundingRectangle.Y) { $best = $x } }; if ($best) { L ('picker launch at y=' + $best.Current.BoundingRectangle.Y); Invoke-El $best } else { L 'no picker launch button' } }
 function Step($name, [scriptblock]$b) { try { & $b; L "STEP ok $name" } catch { L "STEP FAIL $name :: $_" } }
 function Seed($items, $members, $wsName) { $seed = [ordered]@{ schemaVersion = 7; items = $items; workspaces = @([ordered]@{ id = 'w1'; name = $wsName; items = $members; createdAt = '2026-12-01T00:00:00Z' }) }; ($seed | ConvertTo-Json -Depth 8) }
 
@@ -76,7 +78,7 @@ Step 'A' {
 Step 'categories' {
   [void](Click 'אופציות' 900)
   Shot '07-ctw-categories-menu' $true
-  $mi = RootByName 'קטגוריות'; if ($mi) { try { Invoke-El $mi } catch { $mi.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } }
+  $mi = RootByName 'קטגוריות'; if ($mi) { MouseClick $mi }
   Start-Sleep -Milliseconds 1200
   [void](SetT 'New category name' 'לימודים'); [void](Click 'Add category' 900)
   Shot '08-ctw-categories-editor'
@@ -93,7 +95,7 @@ Step 'alias' {
   Shot '06-ctw-item-alias-card'
 }
 Step 'viewmenu' {
-  $home = BtnByName 'בית'; if ($home) { Invoke-El $home; Start-Sleep -Milliseconds 900 }
+  $hb = BtnByName 'בית'; if ($hb) { Invoke-El $hb; Start-Sleep -Milliseconds 900 }
   [void](Click 'תצוגה' 900)
   $mi = RootByName 'מיון'; if (-not $mi) { $mi = RootByName 'תבנית תצוגה' }
   if ($mi) { $b = $mi.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 1500 }
@@ -111,7 +113,9 @@ Reset-Store (Seed $items $ok 'דוגמה')
 Step 'notice-all' {
   Start-App; Dismiss
   $b = BtnByName 'שגר'; if (-not $b) { throw 'no launch button' }
-  Invoke-El $b; Start-Sleep -Seconds 4
+  Invoke-El $b; Start-Sleep -Seconds 2
+  LaunchFromPicker
+  Start-Sleep -Seconds 4
   Shot '09-ctw-opening-notice-all' $false $false
 }
 Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -124,7 +128,9 @@ Reset-Store (Seed $items2 $part 'דוגמה')
 Step 'notice-partial' {
   Start-App; Dismiss
   $b = BtnByName 'שגר'; if (-not $b) { throw 'no launch button' }
-  Invoke-El $b; Start-Sleep -Seconds 4
+  Invoke-El $b; Start-Sleep -Seconds 2
+  LaunchFromPicker
+  Start-Sleep -Seconds 4
   Shot '10-ctw-opening-notice-partial' $false $false
   $r = BtnByName 'תוצאות הפתיחה האחרונות'; if (-not $r) { $r = ByName 'תוצאות הפתיחה האחרונות' }
   if ($r) { Invoke-El $r; Start-Sleep -Milliseconds 1200 }
@@ -133,7 +139,7 @@ Step 'notice-partial' {
 
 # ---------- Phase C: settings ----------
 Step 'settings' {
-  $n = ByName 'הגדרות'; if ($n) { Invoke-El $n; Start-Sleep -Milliseconds 1200 }
+  $n = BtnByName 'הגדרות'; if ($n) { try { Invoke-El $n } catch { MouseClick $n }; Start-Sleep -Milliseconds 1200 } else { L 'no settings button' }
   Dismiss
   Shot '14-ctw-settings-top'
   $found = $false
