@@ -105,8 +105,12 @@ try {
   Shot 'H-create-step3-alias-typed'
   Check 'item added' (Click 'Add item' 1000) ''
   Shot 'I-create-step3-item-added'
+  [void][SW]::SetCursorPos(600, 300); for ($k=0; $k -lt 6; $k++) { [SW]::mouse_event(0x0800,0,0,[uint32]4294966696,[UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep -Milliseconds 500
+  Shot 'I2-create-step3-list-of-added-items'
   Check 'create clicked' (Click 'Create workspace' 1500) ''
   Shot 'J-environment-after-create'
+  $ws = BtnById 'WorkspaceTitle'; if ($ws) { Invoke-El $ws; Start-Sleep -Milliseconds 1200 }
+  Shot 'K-environment-details'
   $t = @(Texts); L ("texts: " + ($t -join ' | '))
   Check 'alias shown big and original name small after create' (($t -contains 'האתר שלי') -and ($t -contains 'Example Domain')) ($t -join ' | ')
 }
