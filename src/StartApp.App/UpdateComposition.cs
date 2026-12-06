@@ -13,11 +13,11 @@ internal static class UpdateComposition
     // Phase 2: the production composition wires the package transport and the updates work
     // root, so עדכן עכשיו downloads, verifies and installs in-app (never silent, never a browser).
     private sealed class ShotSource : IApprovedUpdateSource
-    { public Task<ApprovedUpdate?> ReadAsync(CancellationToken t) => Task.FromResult<ApprovedUpdate?>(new("0.1.0-beta.2", new string('a', 40), new string('b', 64), "1/2/3/4", "installer-v1")); }
-    internal static UpdateViewModel Create() => Environment.GetEnvironmentVariable("CTW_SHOT_UPDATE") == "1"
+    { public System.Threading.Tasks.Task<ApprovedUpdate?> ReadAsync(System.Threading.CancellationToken t) => System.Threading.Tasks.Task.FromResult<ApprovedUpdate?>(new("0.1.0-beta.2", new string('a', 40), new string('b', 64), "1/2/3/4", "installer-v1")); }
+    internal static UpdateViewModel Create() => System.Environment.GetEnvironmentVariable("CTW_SHOT_UPDATE") == "1"
         ? new UpdateViewModel(new ShotSource(), "0.1.0-beta.1", _ => { }, revalidateBeforeDownload: false,
             packageTransport: new GitHubReleasePackageTransport(GitHubReleasePackageTransport.CreateTransport()),
-            updateWorkRoot: System.IO.Path.Combine(Path.GetTempPath(), "ctw-shot-updates"))
+            updateWorkRoot: System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ctw-shot-updates"))
         : CreateReal();
     private static UpdateViewModel CreateReal() => CreateWithMainNoticeTransport(MainBetaNoticeSource.CreateTransport(),
         uri => { using var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true}); },
