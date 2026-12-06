@@ -12,7 +12,7 @@ Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; pu
 $A = [System.Windows.Automation.AutomationElement]; $CT = [System.Windows.Automation.ControlType]; $PC = [System.Windows.Automation.PropertyCondition]; $TS = [System.Windows.Automation.TreeScope]
 
 
-$storeDir = Join-Path $env:LOCALAPPDATA 'StartApp'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
+$storeDir = Join-Path $env:LOCALAPPDATA 'CTWLauncher'; if (Test-Path $storeDir) { Remove-Item -Recurse -Force $storeDir }
 New-Item -ItemType Directory -Force $storeDir | Out-Null
 $store = Join-Path $storeDir 'store.json'
 $items = [ordered]@{
