@@ -506,7 +506,9 @@ try {
   while ($tsw.Elapsed.TotalSeconds -lt 20) { $hit = @(Texts) | Where-Object { $_ -like '*נשלחה בקשת פתיחה*' } | Select-Object -First 1; if ($hit) { $toastTxt = $hit; break }; Start-Sleep -Milliseconds 200 }
   $toastTxt | Out-File diag/toast-text.txt -Encoding utf8
   Assert 'toast shows the singular not-opened wording' ($toastTxt -like '*פריט אחד לא נפתח*' -and $toastTxt -notlike '*1 לא נפתחו*') $toastTxt
+  [void][W]::SetWindowPos($p.MainWindowHandle, [IntPtr]::New(-1), 0, 0, 0, 0, 0x13); Start-Sleep -Milliseconds 700
   Shot 'not-opened-toast-singular'
+  [void][W]::SetWindowPos($p.MainWindowHandle, [IntPtr]::New(-2), 0, 0, 0, 0, 0x13)
   $c = ClickBtn 'Last opening results' 1000; Assert 'results explicitly opened' ($c -eq 'ok') $c
   Assert 'report honestly says request sent' (WaitText 'בקשת הפתיחה נשלחה' 30) ((Texts) -join ' | ')
   Assert 'report includes missing target and skip reason' ((WaitText 'missing.txt' 10) -and (WaitText 'לא נמצא בכתובת השמורה' 10)) ((Texts) -join ' | ')
