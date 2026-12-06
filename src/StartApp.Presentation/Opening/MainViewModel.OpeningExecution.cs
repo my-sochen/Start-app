@@ -179,6 +179,19 @@ public sealed partial class MainViewModel
 
     /// <summary>Starts items one after another on a background worker (Process.Start can block). Cancel stops FURTHER items only: requests already sent cannot be undone
     /// and are reported. A start call that is blocked in the OS cannot be interrupted; only the single launch worker is ever held by it.</summary>
+    /// <summary>"נשלחה בקשת פתיחה ל-3 פריטים", and "לפריט אחד" for exactly one item.</summary>
+    public static string OpenRequestSentText(int sent) => sent == 1 ? "נשלחה בקשת פתיחה לפריט אחד" : $"נשלחה בקשת פתיחה ל-{sent} פריטים";
+
+    /// <summary>"נשלחה בקשת פתיחה ל-3 מתוך 4 פריטים", with "פריט אחד" in place of "1 פריטים" on either side of "מתוך".</summary>
+    public static string OpenRequestSentOfText(int sent, int total)
+    {
+        var totalText = total == 1 ? "פריט אחד" : $"{total} פריטים";
+        return sent == 1 ? $"נשלחה בקשת פתיחה לפריט אחד מתוך {totalText}" : $"נשלחה בקשת פתיחה ל-{sent} מתוך {totalText}";
+    }
+
+    /// <summary>Hebrew singular/plural for the count of items that were not opened: one item is "פריט אחד לא נפתח", more is "N לא נפתחו".</summary>
+    public static string NotOpenedText(int count) => count == 1 ? "פריט אחד לא נפתח" : $"{count} לא נפתחו";
+
     private async Task LaunchAsync(List<(Item Item, LaunchConfig? Launch, PreflightFinding Finding, OpenState Dup)> plan, HashSet<int>? declined = null, Func<Item, CancellationToken, Task>? beforeLaunch = null)
     {
         var cts = _openOperation.BeginLaunch(); IsLaunching = true;
@@ -190,8 +203,8 @@ public sealed partial class MainViewModel
         IsLaunching = false; Raise(nameof(HasLastOpeningResults));
         var hasProblems = results.Any(r => r.IsProblem);
         if (!stampSaved)
-            ShowToast($"נשלחה בקשת פתיחה ל-{sent} פריטים, אך זמן הפתיחה האחרונה לא נשמר. בדקו הרשאות ונסו לשמור שוב.", true, ToastTechnicalDetails, opening: true);
-        else ShowToast(hasProblems ? $"נשלחה בקשת פתיחה ל-{sent} מתוך {plan.Count} פריטים. {plan.Count - sent} לא נפתחו. לפירוט לכל פריט לחצו על \"תוצאות הפתיחה\"." : $"נשלחה בקשת פתיחה ל-{sent} פריטים.", hasProblems, opening: true);
+            ShowToast($"{OpenRequestSentText(sent)}, אך זמן הפתיחה האחרונה לא נשמר. בדקו הרשאות ונסו לשמור שוב.", true, ToastTechnicalDetails, opening: true);
+        else ShowToast(hasProblems ? $"{OpenRequestSentOfText(sent, plan.Count)}. {NotOpenedText(plan.Count - sent)}. לפירוט לכל פריט לחצו על \"תוצאות הפתיחה\"." : $"{OpenRequestSentText(sent)}.", hasProblems, opening: true);
         if (fault != null) ExceptionDispatchInfo.Capture(fault).Throw();
     }
 
