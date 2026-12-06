@@ -14,7 +14,7 @@
         <DockPanel Margin="0,0,0,20"><Button Content="×" DockPanel.Dock="Right" Click="Close_Click" Style="{StaticResource QuietTextButton}" Width="24" Height="24" AutomationProperties.Name="Close update notice"/><TextBlock Text="עדכון חדש זמין" FontSize="24" FontWeight="SemiBold" Foreground="#222833"/></DockPanel>
         <StackPanel Grid.Row="1">
             <local:VersionDisplayText DisplayText="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-            <TextBlock Text="אפשר לעדכן עכשיו או לסגור ולהמשיך לעבוד. ההתקנה ידנית לאחר ההורדה."
+            <TextBlock Text="אפשר לעדכן עכשיו או לסגור ולהמשיך לעבוד. ההתקנה מתבצעת בתוך האפליקציה, אחרי לחיצה."
                        TextWrapping="Wrap"/>
         </StackPanel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,24,0,0">
