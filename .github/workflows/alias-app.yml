@@ -1,7 +1,7 @@
 name: alias-app
 on:
   push:
-    branches: [feat/alias, test]
+    branches: [feat/alias, test, shots/alias-view]
     paths: ['alias-trigger.txt']
 permissions:
   contents: read
