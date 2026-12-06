@@ -15,6 +15,7 @@ public sealed partial class MainViewModel
     private void InitWorkspaceCreateCommands()
     {
         CreateWorkspaceCommand = Cmd(_ => Create(), _ => !ReadOnly && !string.IsNullOrWhiteSpace(NewName));
+        InitCreateStepCommands();
     }
 
     private void InitWorkspaceCreateDesignCommands()

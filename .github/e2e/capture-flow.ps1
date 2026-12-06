@@ -135,6 +135,7 @@ function ContextAnchors($name) {
   return @()
 }
 function ClickBtn($name, $settle = 900) {
+  if ($name -eq 'Create workspace') { CreateStepTo 3 }
   if ($name -eq 'Back') { $name = 'Home' }
   if ($name -like 'Remove added *') { return RemoveStagedRow ($name.Substring(13)) $settle }
   if ($name -in @('Workspace actions','Item actions','Staged item actions')) { return OpenContextEl (@(ContextAnchors $name) | Select-Object -First 1) $settle }
@@ -142,14 +143,23 @@ function ClickBtn($name, $settle = 900) {
   if (-not $b) { return "button '$name' not found" }; if (-not $b.Current.IsEnabled) { return "button '$name' stayed disabled" }
   $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds $settle; return 'ok'
 }
+# New environment is created in three steps (1 details, 2 card design, 3 items).
+function CreateStepNow() { if (Btn 'Create workspace') { return 3 }; if (Btn 'Upload create image') { return 2 }; return 1 }
+function CreateStepTo($n) {
+  for ($i = 0; $i -lt 4; $i++) {
+    $at = CreateStepNow; if ($at -eq $n) { return }
+    if ($at -lt $n) { $b = Btn 'Create next step' } else { $b = Btn 'Create previous step' }
+    if (-not $b) { return }; [void]$b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
+  }
+}
 function OpenCreateScreen() {
-  if (Btn 'Create workspace') { return }
+  if ((Btn 'Create workspace') -or (Btn 'Create next step')) { return }
   $b = Btn 'New workspace button'
   if (-not $b) { throw 'New workspace button missing from home' }
   $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   $deadline = [Diagnostics.Stopwatch]::StartNew()
-  while ($deadline.Elapsed.TotalSeconds -lt 10 -and -not (Btn 'Create workspace')) { Start-Sleep -Milliseconds 100 }
-  if (-not (Btn 'Create workspace')) { throw 'Dedicated create screen did not open' }
+  while ($deadline.Elapsed.TotalSeconds -lt 10 -and -not ((Btn 'Create workspace') -or (Btn 'Create next step'))) { Start-Sleep -Milliseconds 100 }
+  if (-not ((Btn 'Create workspace') -or (Btn 'Create next step'))) { throw 'Dedicated create screen did not open' }
 }
 function StateVisible($name, $seconds) {
   $clock=[Diagnostics.Stopwatch]::StartNew()

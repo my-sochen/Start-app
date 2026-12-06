@@ -3,6 +3,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:StartApp.App"
  Background="#F7F8FB" Foreground="#222833" FlowDirection="RightToLeft">
  <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="StepVisible"/>
+  <local:InverseBooleanToVisibilityConverter x:Key="StepHidden"/>
   <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource DetailsLabel}"/>
   <Style x:Key="FieldInput" TargetType="TextBox" BasedOn="{StaticResource DetailsInput}"/>
   <Style x:Key="FieldCombo" TargetType="ComboBox" BasedOn="{StaticResource DetailsCombo}"/>
@@ -20,9 +22,13 @@
       <TextBlock Text="אפשר להתחיל גם מסביבה ריקה ולהוסיף אייטמים בהמשך." Foreground="#626B79" FontSize="13" Margin="0,5,0,0"/>
      </StackPanel>
     </DockPanel>
-    <Grid Margin="0,24,0,0">
+    <StackPanel Orientation="Horizontal" Margin="0,16,0,0" AutomationProperties.Name="Create steps">
+     <TextBlock Text="{Binding CreateStepTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#2F5FC4" AutomationProperties.Name="Create step title"/>
+    </StackPanel>
+    <Grid Margin="0,14,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <StackPanel Grid.Column="0">
+      <StackPanel Visibility="{Binding CreateStep1Visible, Converter={StaticResource StepVisible}}">
       <TextBlock Text="שם הסביבה · חובה" Style="{StaticResource FieldLabel}"/>
       <TextBox x:Name="NameInput" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldInput}" AutomationProperties.Name="Workspace name"/>
       <Grid Margin="0,18,0,0">
@@ -33,7 +39,9 @@
         <TextBox Text="{Binding NewWorkspaceDescription, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldInput}" MaxLength="500" AutomationProperties.Name="Workspace description"/>
        </Grid></StackPanel>
       </Grid>
-      <Border BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,25,0,0">
+      <CheckBox Content="הגדר כסביבת ברירת מחדל" IsChecked="{Binding NewWorkspaceIsDefault}" FlowDirection="RightToLeft" HorizontalAlignment="Right" Margin="0,22,0,0" AutomationProperties.Name="Create set as default"/>
+      </StackPanel>
+      <Border BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,25,0,0" Visibility="{Binding CreateStep2Visible, Converter={StaticResource StepVisible}}">
        <DockPanel>
         <Border DockPanel.Dock="Top" Background="#F0F3F8" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1" Padding="14,6"><TextBlock Text="עיצוב הכרטיס · לא חובה" FontSize="12"/></Border>
         <StackPanel Margin="18">
@@ -49,11 +57,11 @@
         </StackPanel>
        </DockPanel>
       </Border>
-      <Border BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,25,0,22">
+      <Border BorderBrush="#DCE1E9" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,25,0,22" Visibility="{Binding CreateStep3Visible, Converter={StaticResource StepVisible}}">
        <DockPanel>
         <Border DockPanel.Dock="Top" Background="#F0F3F8" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1" Padding="14,6"><TextBlock Text="אייטמים בסביבה · לא חובה" FontSize="12"/></Border>
         <StackPanel Margin="18">
-         <local:ManualAddForm x:Name="CreateAddForm"/>
+         <local:ManualAddForm x:Name="CreateAddForm" CompactNameRow="True"/>
          <TextBlock Text="עדיין לא נוספו אייטמים. אפשר ליצור גם סביבה ריקה." Foreground="#626B79" FontSize="12" Margin="0,14,0,0">
           <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasCreateItems}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>
@@ -79,8 +87,10 @@
       <TextBlock Text="{Binding CreateError}" Foreground="#9B3030" TextWrapping="Wrap">
        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
       </TextBlock>
-      <StackPanel Orientation="Horizontal">
-       <Button Content="צור סביבה" Command="{Binding CreateWorkspaceCommand}" Style="{StaticResource DialogPrimaryButton}" MinHeight="38" Padding="16,8" AutomationProperties.Name="Create workspace"/>
+      <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+       <Button Content="הבא" Command="{Binding CreateNextStepCommand}" Visibility="{Binding CreateStep3Visible, Converter={StaticResource StepHidden}}" Style="{StaticResource DialogPrimaryButton}" MinHeight="38" Padding="16,8" AutomationProperties.Name="Create next step"/>
+       <Button Content="צור סביבה" Command="{Binding CreateWorkspaceCommand}" Visibility="{Binding CreateStep3Visible, Converter={StaticResource StepVisible}}" Style="{StaticResource DialogPrimaryButton}" MinHeight="38" Padding="16,8" AutomationProperties.Name="Create workspace"/>
+       <Button Content="הקודם" Command="{Binding CreateBackStepCommand}" Visibility="{Binding CreateStep1Visible, Converter={StaticResource StepHidden}}" Style="{StaticResource HomeToolbarButton}" MinHeight="38" Padding="16,8" Margin="10,0,0,0" AutomationProperties.Name="Create previous step"/>
       </StackPanel>
      </StackPanel>
      <Grid Grid.Column="2" Background="#F0F3F8">

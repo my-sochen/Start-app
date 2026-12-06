@@ -65,6 +65,8 @@ public class FeatureCommandOwnershipTests
             "ToastDetailsCommand",
             "CopyTechnicalDetailsCommand",
             "CreateWorkspaceCommand",
+            "CreateNextStepCommand",
+            "CreateBackStepCommand",
             "OpenDetailsCommand",
             "OpenWorkspaceForCommand",
             "AddItemToCommand",

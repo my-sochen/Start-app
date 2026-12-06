@@ -7,6 +7,12 @@ namespace StartApp.App;
 public partial class ManualAddForm : StackPanel
 {
     public ManualAddForm() => InitializeComponent();
+
+    /// <summary>When true, the name field and the open-with field share one row, like the item edit window. Default keeps the stacked layout.</summary>
+    public static readonly DependencyProperty CompactNameRowProperty = DependencyProperty.Register(
+        nameof(CompactNameRow), typeof(bool), typeof(ManualAddForm), new PropertyMetadata(false));
+    public bool CompactNameRow { get => (bool)GetValue(CompactNameRowProperty); set => SetValue(CompactNameRowProperty, value); }
+
     public void FocusTarget() => TargetBox.Focus();
 
     /// <summary>עיון: the standard Windows file or folder dialog. The picked path goes into the target field.</summary>

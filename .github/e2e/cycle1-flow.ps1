@@ -67,14 +67,23 @@ function ActiveAppWindow() {
   }
   return $win
 }
+# New environment is created in three steps (1 details, 2 card design, 3 items). Step is read from which controls are visible.
+function CreateStepNow() { if (Btn 'Create workspace') { return 3 }; if (Btn 'Upload create image') { return 2 }; return 1 }
+function CreateStepTo($n) {
+  for ($i = 0; $i -lt 4; $i++) {
+    $at = CreateStepNow; if ($at -eq $n) { return }
+    if ($at -lt $n) { $b = Btn 'Create next step' } else { $b = Btn 'Create previous step' }
+    if (-not $b) { return }; [void]$b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
+  }
+}
 function OpenCreateScreen() {
-  if (Btn 'Create workspace') { return }
+  if ((Btn 'Create workspace') -or (Btn 'Create next step')) { return }
   $b = Btn 'New workspace button'
   if (-not $b) { throw 'New workspace button missing from home' }
   $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   $deadline = [Diagnostics.Stopwatch]::StartNew()
-  while ($deadline.Elapsed.TotalSeconds -lt 10 -and -not (Btn 'Create workspace')) { Start-Sleep -Milliseconds 100 }
-  if (-not (Btn 'Create workspace')) { throw 'Dedicated create screen did not open' }
+  while ($deadline.Elapsed.TotalSeconds -lt 10 -and -not ((Btn 'Create workspace') -or (Btn 'Create next step'))) { Start-Sleep -Milliseconds 100 }
+  if (-not ((Btn 'Create workspace') -or (Btn 'Create next step'))) { throw 'Dedicated create screen did not open' }
 }
 function EnsureDetailsAddForm() {
   if (NamedEdit 'Item target') { return }
@@ -110,6 +119,7 @@ function ContextAnchors($name) {
   return @()
 }
 function ClickBtn($name, $settle = 900) {
+  if ($name -eq 'Create workspace') { CreateStepTo 3 }
   if ($name -eq 'Back') { $name = 'Home' }
   if ($name -eq 'Global environment') {
     $o = Btn 'Options menu'; if (-not $o) { return 'Options menu missing' }; [void](InvokeEl $o 'options'); Start-Sleep -Milliseconds 300
@@ -2977,27 +2987,32 @@ public static class WinCap {
   # The new creation UI deliberately offers palette/native picker only, not raw color/path inputs.
   # Invalid raw values remain covered by CreateFormDesignTests, not simulated as unreachable UI actions.
   $storeBeforePalette = StoreJson
+  CreateStepTo 2
   $sw = Btn '#E6CE9A'; Assert 'current create palette gold swatch exists' ($null -ne $sw) ''
   [void](InvokeEl $sw 'create palette gold'); Start-Sleep -Milliseconds 400
   Assert 'palette remains a draft until explicit creation' ((StoreJson) -eq $storeBeforePalette) ''
   # app-close guard: TRUE design-only input (palette color only, NO name) is unsaved and guarded; cancelling
   # the close keeps editing with the design values intact, then the name is restored for the rest of the flow
+  CreateStepTo 1
   SetText (NamedEdit 'Workspace name') ''
   $null = $p.CloseMainWindow()
   Assert 'app-close guard shown for design-only create input (color only, no name)' (WaitText 'יש שינויים שלא נשמרו' 10) ((Texts) -join ' | ')
   Shot 'create-design-unsaved-guard'
   $c = ClickBtn 'Back to editing' 600; Assert 'guard cancelled, keep editing' ($c -eq 'ok') $c
-  Assert 'cancelled close keeps create screen and empty name' ($null -ne (Btn 'Create workspace') -and (ValOf (NamedEdit 'Workspace name')) -eq '') ''
+  Assert 'cancelled close keeps create screen and empty name' ($null -ne (Btn 'Create next step') -and (ValOf (NamedEdit 'Workspace name')) -eq '') ''
   SetText (NamedEdit 'Workspace name') 'E2E designed'
   Assert 'name restored after the design-only guard cycle' ((ValOf (NamedEdit 'Workspace name')) -eq 'E2E designed') ''
   # native picker CANCEL from an empty path: nothing is set, the other typed values are kept
+  CreateStepTo 2
   $preP = @(FindPickers); Assert 'no picker already open before the create-image picker' ($preP.Count -eq 0) (AppWindowDump)
   $upC = Btn 'Upload create image'; Assert 'upload create image button present' ($null -ne $upC) ''
   [void](InvokeEl $upC 'upload create image (empty cancel flow)')
   $openedP = $false; for ($t = 0; $t -lt 20 -and -not $openedP; $t++) { Start-Sleep -Milliseconds 200; if (@(FindPickers).Count -ge 1) { $openedP = $true } }
   Assert 'native picker opened from the create form' $openedP (AppWindowDump)
   Close-OwnedPickers 'create-image picker cancelled from an empty path'
+  CreateStepTo 1
   Assert 'cancel preserves create draft and saved store' ((ValOf (NamedEdit 'Workspace name')) -eq 'E2E designed' -and (StoreJson) -eq $storeBeforePalette) ''
+  CreateStepTo 2
   # The new create screen has no typed path or remove-image control. Picker cancellation
   # is checked above; existing-image cancellation/removal remains tested in the design popup.
   # native picker ACCEPT through the NEW shared creation handler: the SAME vetted native-drive protocol as the
@@ -3159,6 +3174,7 @@ public static class WinCap {
   # items added while creating (agreed 2026-11-26): staged on the create screen, saved with the environment
   OpenCreateScreen
   SetText (NamedEdit 'Workspace name') 'E2E create items'
+  CreateStepTo 3
   $ciTarget = NamedEdit 'Item target'; Assert 'create screen has the add-item form' ($null -ne $ciTarget) ''
   [void](SetType 'Link'); SetText $ciTarget 'ftp://example.com/x'; $c = ClickBtn 'Add item' 600; Assert 'add invalid site clicked' ($c -eq 'ok') $c
   Start-Sleep -Milliseconds 400; Assert 'invalid site is refused on the create screen' ((HelpOf 'Item target error') -like '*כתובת אתר חייבת להתחיל*') (HelpOf 'Item target error')
