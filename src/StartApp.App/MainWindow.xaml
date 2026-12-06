@@ -252,7 +252,7 @@
 <DataTrigger Binding="{Binding CaptureOpen}" Value="True"><Setter Property="Text" Value="סגירת הלכידה מאפסת את רשימת הסריקה בלבד. שינויים שלא נשמרו דורשים החלטה."/></DataTrigger>
                     </Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>
-                <Button DockPanel.Dock="Left" Content="פתח הורדה רשמית" Command="{Binding Updates.DownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}" Padding="8,2"
+                <Button DockPanel.Dock="Left" Content="עדכן עכשיו" Command="{Binding Updates.DownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}" Padding="8,2"
                         Visibility="{Binding Updates.UpdateAvailable, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource B2V}}" AutomationProperties.Name="Open official download"/>
 
             </DockPanel>
