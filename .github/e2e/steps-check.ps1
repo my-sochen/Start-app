@@ -116,6 +116,8 @@ try{
     if(-not (NamedEdit 'Item target')){ $ab=Btn 'הוסף אייטם'; if(-not $ab){ $ab=Btn '+ הוסף אייטם' }; if($ab){ try{ $ab.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }catch{}; Start-Sleep -Milliseconds 700 } }
     if(NamedEdit 'Item target'){
       [void](SetType 'Link'); Start-Sleep -Milliseconds 300
+      try{ $tc=NCombo 'Item type'; if($tc){ $tc.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } }catch{}
+      Start-Sleep -Milliseconds 300
       $nm=NamedEdit 'Item name'; $ow=NCombo 'Item open with'
       if($nm -and $ow){ $nmR=$nm.Current.BoundingRectangle; $owR=$ow.Current.BoundingRectangle; $sameRow=[math]::Abs($nmR.Y-$owR.Y) -lt 12; $sideBySide=($nmR.X -ge ($owR.X+$owR.Width)) -or ($owR.X -ge ($nmR.X+$nmR.Width)); if($sameRow -and $sideBySide){ Worked $ph 'details add form: name and open with share one row' "nameY=$($nmR.Y) openY=$($owR.Y)" } else { Broke $ph 'details add form: name and open with not on one row' "name=($($nmR.X),$($nmR.Y),$($nmR.Width)) open=($($owR.X),$($owR.Y),$($owR.Width))" } } else { Broke $ph 'details add form: name or open-with missing' "name=$([bool]$nm) open=$([bool]$ow)" }
       try{ $nm.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() }catch{}
