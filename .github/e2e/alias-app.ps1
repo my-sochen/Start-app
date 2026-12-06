@@ -51,6 +51,7 @@ function WheelUp($x, $y, $n) { [void][SW]::SetCursorPos($x, $y); for ($k = 0; $k
 function RightClickText($t) { $e = (Win).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::NameProperty, $t))))); if (-not $e) { return $false }; $b = $e.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300; [SW]::mouse_event(0x0008,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0010,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 800; return $true }
 function MouseClick($e) { $b = $e.Current.BoundingRectangle; [void][SW]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)); Start-Sleep -Milliseconds 300; [SW]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); [SW]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 900 }
 function LaunchFromPicker() { $b = ByName 'Confirm opening selection'; if ($b) { Invoke-El $b } else { L 'no picker launch button' } }
+function Clear-Ext() { Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; try { (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() } } catch {}; Start-Sleep -Milliseconds 700; try { (Win).SetFocus() } catch {}; Start-Sleep -Milliseconds 300 }
 function Step($name, [scriptblock]$b) { try { & $b; L "STEP ok $name" } catch { L "STEP FAIL $name :: $_" } }
 function Seed($items, $members, $wsName) { $seed = [ordered]@{ schemaVersion = 7; items = $items; workspaces = @([ordered]@{ id = 'w1'; name = $wsName; items = $members; createdAt = '2026-12-01T00:00:00Z' }) }; ($seed | ConvertTo-Json -Depth 8) }
 
@@ -116,7 +117,8 @@ Step 'notice-all' {
   $b = BtnByName 'שגר'; if (-not $b) { throw 'no launch button' }
   Invoke-El $b; Start-Sleep -Seconds 2
   LaunchFromPicker
-  Start-Sleep -Seconds 4
+  Start-Sleep -Milliseconds 1500
+  Clear-Ext
   Shot '09-ctw-opening-notice-all' $false $false
 }
 Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -131,7 +133,8 @@ Step 'notice-partial' {
   $b = BtnByName 'שגר'; if (-not $b) { throw 'no launch button' }
   Invoke-El $b; Start-Sleep -Seconds 2
   LaunchFromPicker
-  Start-Sleep -Seconds 4
+  Start-Sleep -Milliseconds 1500
+  Clear-Ext
   Shot '10-ctw-opening-notice-partial' $false $false
   $r = BtnByName 'תוצאות הפתיחה האחרונות'; if (-not $r) { $r = ByName 'תוצאות הפתיחה האחרונות' }
   if ($r) { Invoke-El $r; Start-Sleep -Milliseconds 1200 }
