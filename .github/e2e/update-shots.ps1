@@ -81,6 +81,8 @@ Step 'popup' {
 
 Remove-Item Env:CTW_SHOT_UPDATE -ErrorAction SilentlyContinue
 Add-Type -AssemblyName System.Windows.Forms
+Start-Sleep -Seconds 3
+Reset-Store (Seed $items $ok 'דוגמה')
 Step 'verify' {
   Start-App; Dismiss
   Shot 'v1-home' $false $false
