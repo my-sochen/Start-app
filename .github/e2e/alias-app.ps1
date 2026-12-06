@@ -144,6 +144,7 @@ Step 'notice-partial' {
 
 # ---------- Phase C: settings ----------
 Step 'settings' {
+  $cb = ByName 'Close last opening results'; if ($cb) { Invoke-El $cb; Start-Sleep -Milliseconds 700 }
   $n = ByName 'הגדרות'; if ($n) { Invoke-El $n; Start-Sleep -Milliseconds 1200 } else { L 'no settings button' }
   Dismiss
   Shot '14-ctw-settings-top'

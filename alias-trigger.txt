@@ -8,3 +8,4 @@ beta shots 3
 beta shots 4
 beta shots 5
 beta shots 6
+beta shots 7
