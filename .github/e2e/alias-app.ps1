@@ -89,6 +89,7 @@ try {
   Start-App
   Check 'app started' (-not $script:p.HasExited -and $script:p.MainWindowHandle -ne 0) ''
   $ws = BtnById 'WorkspaceTitle'; if ($ws) { Invoke-El $ws; Start-Sleep -Milliseconds 1200 }
+  $nn = BtnByName 'לא עכשיו'; if ($nn) { Invoke-El $nn; Start-Sleep -Milliseconds 800 }
   $t = @(Texts)
   Check 'alias is shown big on the item' ($t -contains 'הריפו שלי') ($t -join ' | ')
   Check 'original name is shown small beneath the alias' ($t -contains 'GitHub') ''
