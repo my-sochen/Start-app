@@ -61,7 +61,7 @@
        <DockPanel>
         <Border DockPanel.Dock="Top" Background="#F0F3F8" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1" Padding="14,6"><TextBlock Text="אייטמים בסביבה · לא חובה" FontSize="12"/></Border>
         <StackPanel Margin="18">
-         <local:ManualAddForm x:Name="CreateAddForm"/>
+         <local:ManualAddForm x:Name="CreateAddForm" CompactNameRow="True"/>
          <TextBlock Text="עדיין לא נוספו אייטמים. אפשר ליצור גם סביבה ריקה." Foreground="#626B79" FontSize="12" Margin="0,14,0,0">
           <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasCreateItems}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>

@@ -95,7 +95,10 @@ try{
   if((StepNow) -eq 3){ Worked $ph 'second next opens step 3 (create button shown)' '' } else { Broke $ph 'step 3 not shown' "step=$(StepNow)" }
   if(Btn 'Create next step'){ Broke $ph 'step 3 still shows a next button' '' } else { Worked $ph 'step 3 has no next button' '' }
   $tg=NamedEdit 'Item target'
-  if($tg){ [void](SetType 'Link'); SetText $tg 'https://example.com/' | Out-Null; [void](TryClick 'Add item' 700); Worked $ph 'step 3 add-item form works' '' } else { Broke $ph 'step 3 has no add-item form' '' }
+  if($tg){ [void](SetType 'Link'); SetText $tg 'https://example.com/' | Out-Null
+    $nm=NamedEdit 'Item name'; $ow=NCombo 'Item open with'
+    if($nm -and $ow){ $nmR=$nm.Current.BoundingRectangle; $owR=$ow.Current.BoundingRectangle; $sameRow=[math]::Abs($nmR.Y-$owR.Y) -lt 12; $sideBySide=($nmR.X -ge ($owR.X+$owR.Width)) -or ($owR.X -ge ($nmR.X+$nmR.Width)); if($sameRow -and $sideBySide){ Worked $ph 'name and open with share one row' "nameY=$($nmR.Y) openY=$($owR.Y)" } else { Broke $ph 'name and open with not on one row' "name=($($nmR.X),$($nmR.Y),$($nmR.Width)) open=($($owR.X),$($owR.Y),$($owR.Width))" } } else { Broke $ph 'name or open-with field missing on step 3' "name=$([bool]$nm) open=$([bool]$ow)" }
+    [void](TryClick 'Add item' 700); Worked $ph 'step 3 add-item form works' '' } else { Broke $ph 'step 3 has no add-item form' '' }
   Shot 'step3-items' | Out-Null
   $before=@(Texts) -join ' | '
   [void](TryClick 'Create workspace' 1500)
