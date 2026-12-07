@@ -145,6 +145,14 @@ public partial class MainWindow : Window
             if (vm.InCreate) Dispatcher.BeginInvoke(new Action(() => CreateView.FocusName()));
         }
 
+        // Right-click, Shift+F10 and the Menu key on a button that owns a menu open it under that button, like a click.
+        private void ButtonMenu_Opening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Button { ContextMenu: { } menu } button) return;
+            e.Handled = true;
+            NewAnchoredMenu(button, menu, ActionMenu.FromMouse(e)).IsOpen = true;
+        }
+
         private void CaptureMenu_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { ContextMenu: { } menu } button)
@@ -216,9 +224,9 @@ public partial class MainWindow : Window
                 ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
         }
         if (host.DataContext is ItemRow detail && DataContext is MainViewModel viewModel && viewModel.AllItemFromDetail(detail) is { } allRow && FindItemActionButton(host) is { } anchor)
-        { e.Handled = true; ShowItemActions(anchor, allRow, detail); return; }
+        { e.Handled = true; ShowItemActions(anchor, allRow, detail, ActionMenu.FromMouse(e)); return; }
         if (host.DataContext is StartApp.Core.Workspace ws && DataContext is MainViewModel vm2) FillCategorySubmenu(menu, ws, vm2);
-        Menus.AnchorRow(host,menu);
+        Menus.AnchorRow(host,menu,ActionMenu.FromMouse(e));
 
     }
 

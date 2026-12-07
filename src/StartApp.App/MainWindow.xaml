@@ -226,7 +226,7 @@
                         AutomationProperties.Name="View menu">
                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource TitleBarTab}"><Setter Property="Cursor" Value="Hand"/><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#9AA3B2"/><Setter Property="Cursor" Value="Arrow"/></Trigger></Style.Triggers></Style></Button.Style>
                 </Button>
-                <Button Cursor="Hand" Content="עזרה" Click="HelpMenu_Click" Padding="12,0"
+                <Button Cursor="Hand" Content="עזרה" Click="HelpMenu_Click" ContextMenuOpening="ButtonMenu_Opening" Padding="12,0"
                         Style="{StaticResource TitleBarTab}" PreviewMouseLeftButtonDown="CaptionTab_MouseDown" PreviewKeyDown="CaptionTab_KeyDown" LostKeyboardFocus="CaptionTab_LostKeyboardFocus" WindowChrome.IsHitTestVisibleInChrome="True"
                         AutomationProperties.Name="Help menu">
                     <Button.ContextMenu>
@@ -253,7 +253,7 @@
                 <Grid DockPanel.Dock="Top" Margin="4,0,4,16" Height="44">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Width="44" Height="44" ClipToBounds="True" VerticalAlignment="Center" Padding="0" Style="{StaticResource CaptureToolbarButton}" Margin="0,0,10,0" AutomationProperties.Name="Capture"
-                                Click="CaptureMenu_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                                Click="CaptureMenu_Click" ContextMenuOpening="ButtonMenu_Opening" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                             <Viewbox Width="34" Height="34" IsHitTestVisible="False" FlowDirection="LeftToRight"><local:CaptureHoverIcon/></Viewbox>
                             <Button.ContextMenu>
                                 <ContextMenu>

@@ -32,7 +32,7 @@
      <GroupStyle.HeaderTemplate><DataTemplate><Border Background="#F0F3F8" BorderBrush="#DCE1E9" BorderThickness="0,0,0,1" Padding="14,6"><TextBlock FontSize="12" Foreground="#414856"><Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource GroupLabel}}"/><Run Text=" · "/><Run Text="{Binding ItemCount, Mode=OneWay}"/></TextBlock></Border></DataTemplate></GroupStyle.HeaderTemplate>
     </GroupStyle></ListView.GroupStyle>
     <ListView.ItemTemplate><DataTemplate>
-     <Border BorderBrush="#EEF1F6" BorderThickness="0,0,0,1" Padding="14,5" MinHeight="49" FlowDirection="LeftToRight" ContextMenuOpening="ItemContextOpening">
+     <Border Background="Transparent" BorderBrush="#EEF1F6" BorderThickness="0,0,0,1" Padding="14,5" MinHeight="49" FlowDirection="LeftToRight" ContextMenuOpening="ItemContextOpening">
       <Border.ContextMenu><ContextMenu><MenuItem Header="פעולות"/></ContextMenu></Border.ContextMenu>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="350"/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
        <TextBlock Text="{Binding Target}" ToolTip="{Binding Target}" TextTrimming="CharacterEllipsis" Foreground="#667388" FontFamily="Arial" FontSize="12" FlowDirection="LeftToRight" VerticalAlignment="Center" TextAlignment="Left"/>

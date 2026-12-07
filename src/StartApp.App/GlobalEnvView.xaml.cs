@@ -10,6 +10,6 @@ public partial class GlobalEnvView : UserControl
     private void SavedGlobalContextOpening(object sender, ContextMenuEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: MainViewModel.GlobalEntryRow row } host && Window.GetWindow(this) is MainWindow window && DataContext is MainViewModel vm)
-        { e.Handled = true; window.ShowSavedTransferActions(host, vm.SavedTransferFromGlobal(row)); }
+        { e.Handled = true; window.ShowSavedTransferActions(host, vm.SavedTransferFromGlobal(row), ActionMenu.FromMouse(e)); }
     }
 }
