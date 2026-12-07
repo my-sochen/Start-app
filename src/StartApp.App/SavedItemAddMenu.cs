@@ -6,10 +6,10 @@ namespace StartApp.App;
 
 public partial class MainWindow
 {
-    internal void ShowSavedTransferActions(FrameworkElement anchor, SavedItemTransfer? source)
+    internal void ShowSavedTransferActions(FrameworkElement anchor, SavedItemTransfer? source, bool atMouse = false)
     {
         if (DataContext is not MainViewModel vm) return;
-        var menu = NewAnchoredMenu(anchor); menu.MinWidth = 190; menu.FlowDirection = FlowDirection.RightToLeft;
+        var menu = NewAnchoredMenu(anchor, null, atMouse); menu.MinWidth = 190; menu.FlowDirection = FlowDirection.RightToLeft;
         menu.Items.Add(BuildSavedItemAddMenu(vm, source)); menu.IsOpen = true;
     }
     private MenuItem BuildSavedItemAddMenu(MainViewModel vm, SavedItemTransfer? source)

@@ -21,3 +21,6 @@ tests=all stop-before=none capture=no
 tests=all stop-before=none capture=yes
 tests=all stop-before=none capture=no
 tests=all stop-before=none capture=no
+tests=all stop-before=none capture=no
+tests=all stop-before=none capture=no
+tests=all stop-before=none capture=no

@@ -16,58 +16,120 @@ internal sealed class ActionMenu
     /// bottom-left like the approved menu mocks, flipping above the button or clamping inside the window when
     /// it would otherwise overflow. Programmatic IsOpen opens used the MousePoint default before, so a
     /// keyboard/UIA open detached the menu to the cursor instead of the button.</summary>
-    internal ContextMenu Anchor(FrameworkElement target, ContextMenu? existing = null)
+    /// <summary>True when the context menu was asked for by a mouse right-click (keyboard opens report -1).</summary>
+    internal static bool FromMouse(ContextMenuEventArgs e) => e.CursorLeft >= 0 && e.CursorTop >= 0;
+
+    internal ContextMenu Anchor(FrameworkElement target, ContextMenu? existing = null, bool atMouse = false)
     {
         var menu = existing ?? new ContextMenu();
         menu.PlacementTarget = target;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+        // Native placement is flow-direction aware (the custom callback mirrored x inside RTL menus and sent the
+        // capture menu 550 px from its button): directly under the control, flipping above it when there is no room.
+        menu.CustomPopupPlacementCallback = null;
+        menu.Placement = atMouse ? System.Windows.Controls.Primitives.PlacementMode.MousePoint : System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.HorizontalOffset = 0; menu.VerticalOffset = atMouse ? 0 : 2;
+        if (atMouse) menu.Resources["atMouse"] = true; else menu.Resources.Remove("atMouse");
         menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         menu.MaxHeight = Math.Max(120, _owner.ActualHeight - 16);
         menu.MaxWidth = Math.Max(120, _owner.ActualWidth - 16);
-        menu.CustomPopupPlacementCallback = (popupSize, targetSize, _) =>
-        {
-            var origin = target.TransformToAncestor(_owner).Transform(new Point(0, 0));
-            var x = Math.Clamp(origin.X, 8, Math.Max(8, _owner.ActualWidth - popupSize.Width - 8));
-            var y = origin.Y + targetSize.Height + 2;
-            if (y + popupSize.Height > _owner.ActualHeight - 8) y = Math.Max(8, origin.Y - popupSize.Height - 2);
-            y = Math.Min(y, Math.Max(8, _owner.ActualHeight - 8 - popupSize.Height));
-            return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(x - origin.X, y - origin.Y), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
-        };
+        menu.Opened -= OnAnchoredMenuOpened; menu.Opened += OnAnchoredMenuOpened;
         return menu;
     }
 
-    private void OnAnchoredSubmenuOpened(object sender, RoutedEventArgs e)
+    /// <summary>Every submenu opens flush against its own row, on the side its arrow points to (left in the RTL menus),
+    /// top-aligned with the row (the popup's 4+1 px frame is offset away). WPF flips it to the other side only when the
+    /// screen has no room.</summary>
+    private static void ResetSubmenuOffsets(object? sender, EventArgs e) { if (sender is System.Windows.Controls.Primitives.Popup p) { p.VerticalOffset = -5; } }
+
+    private static void OnAnchoredMenuOpened(object? sender, RoutedEventArgs e)
     {
-        if (e.OriginalSource is not MenuItem item || item.Template.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup popup) return;
-        if (item.Tag as string == "saved-add-submenu")
-        {
-            popup.CustomPopupPlacementCallback = null;
-            popup.PlacementTarget = item;
-            popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Left;
-            popup.HorizontalOffset = 0; popup.VerticalOffset = 0;
-            return;
-        }
-        popup.MaxWidth = Math.Max(120, _owner.ActualWidth - 16);
-        popup.MaxHeight = Math.Max(120, _owner.ActualHeight - 16);
-        popup.PlacementTarget = item;
-        popup.CustomPopupPlacementCallback = (size, targetSize, _) =>
-        {
-            var origin = _owner.PointFromScreen(item.PointToScreen(new Point(0, 0)));
-            var x = origin.X + targetSize.Width - 2;
-            if (x + size.Width > _owner.ActualWidth - 8) x = origin.X - size.Width + 2;
-            x = Math.Clamp(x, 8, Math.Max(8, _owner.ActualWidth - size.Width - 8));
-            var y = Math.Clamp(origin.Y - 5, 8, Math.Max(8, _owner.ActualHeight - size.Height - 8));
-            return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(x - origin.X, y - origin.Y), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
-        };
-        popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+        if (sender is not ContextMenu { PlacementTarget: FrameworkElement target } menu || Window.GetWindow(target) is not { } owner) return;
+        var atMouse = menu.Resources.Contains("atMouse");
+        menu.VerticalOffset = atMouse ? 0 : 2; menu.HorizontalOffset = 0;
+        Fit(owner, menu, atMouse ? null : target, v => menu.VerticalOffset += v, h => menu.HorizontalOffset += h, atMouse);
     }
 
-    internal void AnchorRow(FrameworkElement host,ContextMenu menu)
+    /// <summary>The popup is its own screen window, so WPF only keeps it on the screen. Keep it inside the app window too:
+    /// a dropdown that would run past the bottom flips above its control, anything else is nudged back inside.</summary>
+    private static void Fit(Window owner, FrameworkElement content, FrameworkElement? flipAround, Action<double> addV, Action<double> addH, bool atMouse = false)
     {
+        content.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!content.IsVisible || content.ActualHeight <= 0) return;
+            Rect Box()
+            {
+                var a = owner.PointFromScreen(content.PointToScreen(new Point(0, 0)));
+                var b = owner.PointFromScreen(content.PointToScreen(new Point(content.ActualWidth, content.ActualHeight)));
+                return new Rect(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)), new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+            }
+            var r = Box(); double H = owner.ActualHeight, W = owner.ActualWidth, dy = 0, dx = 0;
+            if (r.Bottom > H - 8)
+            {
+                if (flipAround is not null)
+                {
+                    var t = owner.PointFromScreen(flipAround.PointToScreen(new Point(0, 0)));
+                    var flipped = t.Y - 2 - r.Height;
+                    dy = flipped >= 8 ? flipped - r.Top : (H - 8 - r.Bottom);
+                }
+                else if (atMouse && r.Top - r.Height >= 8) dy = -r.Height;   // like a native menu: opens upward from the click
+                else dy = H - 8 - r.Bottom;
+            }
+            if (r.Top + dy < 8) dy = 8 - r.Top;
+            if (r.Left < 8) dx = 8 - r.Left; else if (r.Right > W - 8) dx = W - 8 - r.Right;
+            if (dy != 0) addV(dy);
+            if (dx != 0)
+            {
+                addH(dx);   // WPF mirrors horizontal offsets inside RTL popups: undo and apply the other way when it got worse
+                content.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var n = Box();
+                    if (Math.Abs(Math.Min(n.Left - 8, 0)) + Math.Abs(Math.Min(W - 8 - n.Right, 0)) > 0) addH(-2 * dx);
+                }), System.Windows.Threading.DispatcherPriority.Background);
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    internal static void OnAnchoredSubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not MenuItem item || item.Template.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup popup) return;
+        popup.CustomPopupPlacementCallback = null;
+        popup.PlacementTarget = item;
+        // WPF mirrors Left/Right inside RTL elements, so Right on an RTL row lands on the physical left, where its arrow points.
+        var rtl = item.FlowDirection == FlowDirection.RightToLeft;
+        popup.Placement = rtl ? System.Windows.Controls.Primitives.PlacementMode.Right : System.Windows.Controls.Primitives.PlacementMode.Left;
+        popup.HorizontalOffset = rtl ? -2 : 2; popup.VerticalOffset = -5;
+        if (popup.Child is FrameworkElement child && Window.GetWindow(item) is { } owner)
+        {
+            popup.Closed -= ResetSubmenuOffsets; popup.Closed += ResetSubmenuOffsets;
+            Fit(owner, child, null, v => popup.VerticalOffset += v, h => popup.HorizontalOffset += h);
+        }
+    }
+
+    internal void AnchorRow(FrameworkElement host,ContextMenu menu,bool atMouse = false)
+    {
+        if (atMouse)
+        {
+            // Right-click: the menu opens at the click, inside the app window (same as a native menu).
+            menu.PlacementTarget = host;
+            menu.DataContext = host.DataContext;
+            menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
+            menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
+            menu.CustomPopupPlacementCallback = null;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            menu.HorizontalOffset = 0; menu.VerticalOffset = 0;
+            menu.Resources["atMouse"] = true;
+            menu.MaxHeight = Math.Max(0, _owner.ActualHeight - 16);
+            menu.MaxWidth = Math.Max(0, _owner.ActualWidth - 16);
+            menu.Opened -= OnAnchoredMenuOpened; menu.Opened += OnAnchoredMenuOpened;
+            return;
+        }
+        menu.Resources.Remove("atMouse");
         // Keep row identity separate from window commands across the popup boundary.
         menu.PlacementTarget = host;
         menu.DataContext = host.DataContext;
+        menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
+        menu.AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnchoredSubmenuOpened));
         // Do not anchor below the whole expanded editor or a partly scrolled-out row.
         // Compute the final popup origin inside the owner, then express it relative to the host.
         var origin = host.TransformToAncestor(_owner).Transform(new Point(0, 0));
