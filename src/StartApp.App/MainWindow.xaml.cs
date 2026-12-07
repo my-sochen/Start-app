@@ -150,7 +150,7 @@ public partial class MainWindow : Window
         {
             if (sender is not Button { ContextMenu: { } menu } button) return;
             e.Handled = true;
-            NewAnchoredMenu(button, menu).IsOpen = true;
+            NewAnchoredMenu(button, menu, ActionMenu.FromMouse(e)).IsOpen = true;
         }
 
         private void CaptureMenu_Click(object sender, RoutedEventArgs e)
@@ -224,9 +224,9 @@ public partial class MainWindow : Window
                 ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
         }
         if (host.DataContext is ItemRow detail && DataContext is MainViewModel viewModel && viewModel.AllItemFromDetail(detail) is { } allRow && FindItemActionButton(host) is { } anchor)
-        { e.Handled = true; ShowItemActions(anchor, allRow, detail); return; }
+        { e.Handled = true; ShowItemActions(anchor, allRow, detail, ActionMenu.FromMouse(e)); return; }
         if (host.DataContext is StartApp.Core.Workspace ws && DataContext is MainViewModel vm2) FillCategorySubmenu(menu, ws, vm2);
-        Menus.AnchorRow(host,menu);
+        Menus.AnchorRow(host,menu,ActionMenu.FromMouse(e));
 
     }
 

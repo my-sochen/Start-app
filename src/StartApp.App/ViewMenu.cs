@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     private ActionMenu? _actionMenu;
     private ActionMenu Menus => _actionMenu ??= new ActionMenu(this);
-    private ContextMenu NewAnchoredMenu(FrameworkElement target,ContextMenu? existing=null) => Menus.Anchor(target,existing);
+    private ContextMenu NewAnchoredMenu(FrameworkElement target,ContextMenu? existing=null,bool atMouse=false) => Menus.Anchor(target,existing,atMouse);
 
     private void ViewMenu_Click(object sender, RoutedEventArgs e)
     {

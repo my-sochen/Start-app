@@ -12,7 +12,7 @@ public partial class AllItemsView : UserControl
     private void ItemContextOpening(object sender, ContextMenuEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: MainViewModel.AllItemRow row } element && Window.GetWindow(this) is MainWindow window && FindButton(element) is { } button)
-        { e.Handled = true; window.ShowAllItemActions(button, row); }
+        { e.Handled = true; window.ShowAllItemActions(button, row, ActionMenu.FromMouse(e)); }
     }
     private static Button? FindButton(DependencyObject root)
     {
@@ -24,7 +24,7 @@ public partial class AllItemsView : UserControl
 }
 public partial class MainWindow
 {
-    internal void ShowAllItemActions(Button target, MainViewModel.AllItemRow row) => ShowItemActions(target, row, null);
+    internal void ShowAllItemActions(Button target, MainViewModel.AllItemRow row, bool atMouse = false) => ShowItemActions(target, row, null, atMouse);
     private bool? ShowItemDialog(Window dialog)
     {
         dialog.Owner = this;
@@ -38,10 +38,10 @@ public partial class MainWindow
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) if (FindItemActionButton(VisualTreeHelper.GetChild(root, i)) is { } child) return child;
         return null;
     }
-    private void ShowItemActions(Button target, MainViewModel.AllItemRow row, ItemRow? detail)
+    private void ShowItemActions(Button target, MainViewModel.AllItemRow row, ItemRow? detail, bool atMouse = false)
     {
         if (DataContext is not MainViewModel vm) return;
-        var menu = NewAnchoredMenu(target); menu.MinWidth = 190; menu.FlowDirection = FlowDirection.RightToLeft;
+        var menu = NewAnchoredMenu(target, null, atMouse); menu.MinWidth = 190; menu.FlowDirection = FlowDirection.RightToLeft;
         menu.Items.Add(new MenuItem { Header = "פתח", Command = detail is null ? vm.OpenAllItemCommand : vm.OpenItemCommand, CommandParameter = detail is null ? row : detail });
         if (!row.MixedTypes && MainViewModel.HasContainingFolder(row.Type))
             menu.Items.Add(new MenuItem { Header = "הצג בתיקייה", Command = vm.ShowInFolderCommand, CommandParameter = detail is null ? row : detail });
