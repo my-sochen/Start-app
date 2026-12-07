@@ -70,7 +70,7 @@ public class MenuBindingSourceTests
         Assert.DoesNotContain("Header=\"שיתוף לסביבה אחרת\" IsEnabled=\"False\"", xaml);
         var code=File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindViewPath())!,"MainWindow.xaml.cs"));
         Assert.Contains("if (source is TextBox) return;",code);
-        Assert.Contains("ShowItemActions(anchor, allRow, detail)",code);
+        Assert.Contains("ShowItemActions(anchor, allRow, detail, ActionMenu.FromMouse(e))",code);
         var actions=File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindViewPath())!,"AllItemsView.xaml.cs"));
         Assert.Contains("vm.AddItemToEnvironments(row, ids)",actions);
         Assert.Contains("menu.Items.Add(BuildSavedItemAddMenu(vm, source))",actions);
