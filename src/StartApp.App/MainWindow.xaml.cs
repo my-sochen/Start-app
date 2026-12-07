@@ -87,7 +87,8 @@ public partial class MainWindow : Window
         base.OnStateChanged(e);
         if (MaximizeWindowButton is not null)
         {
-            MaximizeWindowButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+            MaximizeGlyph.Visibility = WindowState == WindowState.Maximized ? Visibility.Collapsed : Visibility.Visible;
+            RestoreGlyph.Visibility = WindowState == WindowState.Maximized ? Visibility.Visible : Visibility.Collapsed;
             System.Windows.Automation.AutomationProperties.SetName(MaximizeWindowButton,
                 WindowState == WindowState.Maximized ? "Restore window" : "Maximize window");
         }
