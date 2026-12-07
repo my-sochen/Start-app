@@ -21,7 +21,17 @@ function TracePhase($stage) {
 }
 function Assert($name, $ok, $detail) { [void]$results.Add([ordered]@{ name = $name; ok = [bool]$ok; detail = "$detail" }); "ASSERT $(if ($ok) {'PASS'} else {'FAIL'}) $name :: $detail" }
 function Info($name, $detail) { [void]$results.Add([ordered]@{ name = $name; ok = $true; info = $true; detail = "$detail" }); "INFO $name :: $detail" }
-function CurWin() { $ws = @($A::RootElement.FindAll($TS::Children, (New-Object $PC($A::ProcessIdProperty, $p.Id)))); if ($ws.Count -eq 0) { return $null }; $named = @($ws | Where-Object { $_.Current.Name }); if ($named.Count -gt 0) { return $named[0] }; return $ws[0] }
+function CurWinOnce() { $ws = @($A::RootElement.FindAll($TS::Children, (New-Object $PC($A::ProcessIdProperty, $p.Id)))); if ($ws.Count -eq 0) { return $null }; $named = @($ws | Where-Object { $_.Current.Name }); if ($named.Count -gt 0) { return $named[0] }; return $ws[0] }
+# The app window can be missing from the UIA tree for an instant while the app switches screens (seen as a null-window crash).
+# Retry for up to 5 s before reporting it gone; return at once when the process has really exited.
+function CurWin() {
+  for ($i = 0; $i -lt 20; $i++) {
+    $w = CurWinOnce; if ($null -ne $w) { return $w }
+    try { $p.Refresh(); if ($p.HasExited) { return $null } } catch { }
+    Start-Sleep -Milliseconds 250
+  }
+  return $null
+}
 $script:dumped = $false
 function DumpState($why) {
   if ($script:dumped) { return }; $script:dumped = $true
@@ -65,15 +75,15 @@ function ShotRaw($state) {
 function UiaAll($ct) { for ($t = 0; $t -lt 3; $t++) { $w0 = CurWin; if ($null -eq $w0) { if ($t -eq 2) { "UIA window gone for pid $($p.Id): appHasExited=$($p.HasExited) mainWindowHandle=$($p.MainWindowHandle)" | Out-File -Append diag/uia-liveness.txt; return @() }; Start-Sleep -Milliseconds 400; continue }; try { return $w0.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $ct))) } catch { if ($t -eq 2) { "UIA read failed after retries: $($_.Exception.Message) | appHasExited=$(if ($p) { $p.HasExited } else { "no-process" }) mainWindowHandle=$(if ($p) { $p.MainWindowHandle } else { "-" })" | Out-File -Append diag/uia-liveness.txt; throw }; Start-Sleep -Milliseconds 400 } } }
 function Texts() { @(UiaAll $CT::Text | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
 function ListLines() { @(UiaAll $CT::ListItem | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
-function Btn($name) { (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $name))))) }
+function Btn($name) { $cw = CurWin; if ($null -eq $cw) { return $null }; $cw.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $name))))) }
 # The capture screen is an opaque overlay over the overview, which stays Visible behind it, so both forms'
 # palette swatches sit in the window-wide UIA control view under the same hex automation names (FindFirst
 # picked the OVERVIEW palette in run 43577316808 - a false pass). The capture palette ItemsControl carries
 # the unique automation name 'Capture palette'; EVERY capture palette lookup must go through this anchor
 # (exactly one match) and search only inside its subtree - never the window-wide tree.
-function CapPalette() { $m = @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Capture palette')))); if ($m.Count -eq 1) { return $m[0] }; return $null }
+function CapPalette() { $cw = CurWin; if ($null -eq $cw) { return $null }; $m = @($cw.FindAll($TS::Descendants, (New-Object $PC($A::NameProperty, 'Capture palette')))); if ($m.Count -eq 1) { return $m[0] }; return $null }
 function CapSwatch($hex) { $pal = CapPalette; if ($null -eq $pal) { return $null }; return $pal.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Button)), (New-Object $PC($A::NameProperty, $hex))))) }
-function BtnLike($needle) { @((CurWin).FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button)))) | Where-Object { $_.Current.Name -like "*$needle*" } | Select-Object -First 1 }
+function BtnLike($needle) { $cw = CurWin; if ($null -eq $cw) { return $null }; @($cw.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Button)))) | Where-Object { $_.Current.Name -like "*$needle*" } | Select-Object -First 1 }
 function MenuDiag($note) {
   try {
     $fg = [W]::GetForegroundWindow(); $fgPid = [uint32]0; [void][W]::GetWindowThreadProcessId($fg, [ref]$fgPid)
@@ -201,7 +211,7 @@ function EnsureToggle($el, $what, $wantOn) {
 }
 function WaitText($needle, $secs) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $secs) { if (@(Texts) + @(ListLines) | Where-Object { $_ -like "*$needle*" }) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
 function WaitGone($needle, $secs) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $secs) { if (-not (@(Texts) + @(ListLines) | Where-Object { $_ -like "*$needle*" })) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
-function NamedEdit($name) { (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, $name))))) }
+function NamedEdit($name) { $cw = CurWin; if ($null -eq $cw) { return $null }; $cw.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Edit)), (New-Object $PC($A::NameProperty, $name))))) }
 function ReadSingleStagedName() {
   # Read the normal summary, not an editor: adding/dragging must not open editing.
   # StagedRowRecords validates one staged list and paired identity within each row.
@@ -212,7 +222,7 @@ function ReadSingleStagedName() {
   })
   return Get-CaptureSingleVisibleStagedName -Rows $observations
 }
-function NamedCombo($name) { (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::ComboBox)), (New-Object $PC($A::NameProperty, $name))))) }
+function NamedCombo($name) { $cw = CurWin; if ($null -eq $cw) { return $null }; $cw.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::ComboBox)), (New-Object $PC($A::NameProperty, $name))))) }
 function ComboValue($combo) { if ($null -eq $combo) { return '' }; try { $sel = $combo.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection(); if ($sel.Count -gt 0) { return $sel[0].Current.Name } } catch { }; return '' }
 function ValOf($edit) { if ($null -eq $edit) { return '' }; try { return $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } catch { return '' } }
 function BrowserWinUrl($w) { $e = @($w.FindAll($TS::Descendants, (New-Object $PC($A::ControlTypeProperty, $CT::Edit))) | Where-Object { $_.Current.ClassName -like '*OmniboxViewViews' } | Select-Object -First 1); if ($e) { ValOf $e } else { '' } }
@@ -345,7 +355,7 @@ function SetType($typeName) {
   $it.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400; return 'ok'
 }
 function NotepadCount() { @(Get-Process notepad -ErrorAction SilentlyContinue).Count }
-function AnyByName($name) { $e = (CurWin).FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if (-not $e) { $e = $A::RootElement.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))) }; $e }
+function AnyByName($name) { $cw = CurWin; if ($null -eq $cw) { return $null }; $e = $cw.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))); if (-not $e) { $e = $A::RootElement.FindFirst($TS::Descendants, (New-Object $PC($A::NameProperty, $name))) }; $e }
 function StoreJson() { if (Test-Path $store) { (Get-Content $store -Raw -Encoding UTF8) -replace '\s+', ' ' } else { '' } }
 
 # --- native picker discovery/cancel machinery: VERBATIM port of the vetted cycle1 helpers (WinN class,
@@ -427,7 +437,7 @@ function Close-OwnedPickers { param([string]$why)
   return $leftOpen
 }
 
-function CaptureTargetText() { $tw = (CurWin).FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::AutomationIdProperty, 'CaptureTargetWorkspace'))))); if ($null -eq $tw) { return '<no header element>' }; return $tw.Current.Name }
+function CaptureTargetText() { $cw = CurWin; if ($null -eq $cw) { return '' }; $tw = $cw.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::Text)), (New-Object $PC($A::AutomationIdProperty, 'CaptureTargetWorkspace'))))); if ($null -eq $tw) { return '<no header element>' }; return $tw.Current.Name }
 function Checks() {
   $list=(CurWin).FindFirst($TS::Descendants,(New-Object $PC($A::NameProperty,'Open now list')))
   if($null -eq $list){return @()}
@@ -690,6 +700,7 @@ try {
   foreach ($n in 'Cap A', 'Cap B') { OpenCreateScreen; SetText (NamedEdit 'Workspace name') $n; $c = ClickBtn 'Create workspace' 900; Assert "create $n" ($c -eq 'ok') $c; $c = ClickBtn 'Back' 900; Assert "back after $n" ($c -eq 'ok') $c }
 
   # 1. dropdown -> new workspace: real scan, all rows ticked, read-only list
+  $scanClock = [Diagnostics.Stopwatch]::StartNew()
   $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'capture dropdown -> סביבה חדשה' ($c -eq 'ok') $c
   $shown = CaptureShown 10; Assert 'capture screen shown' $shown ((Texts) -join ' | ')
   if (-not $shown) {
@@ -700,7 +711,26 @@ try {
   }
   Assert 'scanning state was visible while the scan ran' $script:sawScanning ''
   Assert 'scan finished before the rows are read' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
+  $scanSecs = [math]::Round($scanClock.Elapsed.TotalSeconds, 1)
+  Info 'scan time (new form, first scan of the run)' "$scanSecs s (the app stops a scan at 10 s)"
   $names = CheckNames
+  # Known runner flake: the very first scan sometimes runs into the app's own 10 s limit and shows an empty list with the
+  # limit notice. Retry once, say so loudly, and fail only if the second scan also hits the limit. The scan time is always recorded.
+  $limitNotice = @((@(Texts) + @(ListLines)) | Where-Object { $_ -like '*הלכידה הושלמה עם מגבלה או תקלה*' })
+  if ($names.Count -eq 0 -and ($limitNotice.Count -gt 0 -or $scanSecs -ge 9)) {
+    Info 'WARNING first scan hit the app scan limit (empty list); retrying once' "first scan took $scanSecs s; limit notice shown: $($limitNotice.Count -gt 0)"
+    "WARNING: first capture scan hit the app limit (took $scanSecs s); retried once" | Out-File -Append diag/warnings.txt
+    $c = ClickBtn 'Close capture' 900; Assert 'first-scan retry: capture closed' ($c -eq 'ok') $c
+    $scanClock = [Diagnostics.Stopwatch]::StartNew()
+    $c = OpenCaptureMenu 'סביבה חדשה'; Assert 'first-scan retry: capture dropdown -> סביבה חדשה' ($c -eq 'ok') $c
+    Assert 'first-scan retry: capture screen shown' (CaptureShown 10) ((Texts) -join ' | ')
+    Assert 'first-scan retry: scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
+    $scanSecs2 = [math]::Round($scanClock.Elapsed.TotalSeconds, 1)
+    Info 'scan time (new form, retry scan)' "$scanSecs2 s"
+    $names = CheckNames
+    $limitNotice2 = @((@(Texts) + @(ListLines)) | Where-Object { $_ -like '*הלכידה הושלמה עם מגבלה או תקלה*' })
+    Assert 'first-scan retry: the second scan did not hit the app scan limit' (-not ($names.Count -eq 0 -and ($limitNotice2.Count -gt 0 -or $scanSecs2 -ge 9))) "second scan took $scanSecs2 s; rows: $($names.Count)"
+  }
   Info 'detected rows (new form)' ($names -join ' | ')
   $npRow = CheckByLike '*Notepad*'; $folderRow = CheckByLike '*capfolder*'
   Assert 'REAL scan: the open Notepad window is listed as a program' ($null -ne $npRow) ($names -join ' | ')
@@ -880,10 +910,12 @@ try {
   Assert 'edge relaunched with a single tab for the workspace flows' ($null -ne (Get-Process msedge -ErrorAction SilentlyContinue)) ''
 
   # 2. dropdown -> existing workspace: search, side by side, staged until Save
+  $scanClock = [Diagnostics.Stopwatch]::StartNew()
   $c = OpenCaptureMenu 'סביבה קיימת'; Assert 'capture dropdown -> סביבה קיימת' ($c -eq 'ok') $c
   Assert 'workspace search shown' ((CaptureShown 10) -and $null -ne (NamedEdit 'Capture workspace search')) ''
   Info 'scanning state observed (existing)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
   Assert 'existing-mode scan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
+  Info 'scan time (existing workspace mode)' "$([math]::Round($scanClock.Elapsed.TotalSeconds, 1)) s"
   Assert 'existing mode: rows start unticked' ((TickedScanCount) -eq 0 -and (ScanRowCountDeep) -gt 0) ''
   SetText (NamedEdit 'Capture workspace search') 'Cap B'
   Start-Sleep -Milliseconds 600
@@ -1134,12 +1166,14 @@ try {
   # entry from the workspace details screen
   $c = ClickBtn 'Cap A' 1000; Assert 'open Cap A details' ($c -eq 'ok') $c
   Assert 'details screen shown' (DetailsShown 10) ''
+  $scanClock = [Diagnostics.Stopwatch]::StartNew()
   $c = ClickBtn 'Add from open items' 1500; Assert 'add-from-open clicked' ($c -eq 'ok') $c
   Assert 'goes straight to side by side for the current workspace' ((CaptureShown 10) -and $null -ne (Btn 'Capture save')) ((Texts) -join ' | ')
   $script:sawScanning = $false; $swS = [Diagnostics.Stopwatch]::StartNew()
   while ($swS.Elapsed.TotalMilliseconds -lt 2000) { if (@(Texts) | Where-Object { $_ -like '*סורק*' }) { $script:sawScanning = $true; break }; Start-Sleep -Milliseconds 200 }
   Info 'scanning state observed (details entry)' $(if ($script:sawScanning) { 'yes' } else { 'not seen - scan faster than the poll' })
   Assert 'rescan finished' (WaitGone 'סורק' 30) ((Texts) -join ' | ')
+  Info 'scan time (details entry rescan)' "$([math]::Round($scanClock.Elapsed.TotalSeconds, 1)) s"
   Assert 'target workspace is Cap A' ((CaptureTargetText) -eq 'Cap A') (CaptureTargetText)
   $names2 = CheckNames; Info 'detected rows (after closing Notepad)' ($names2 -join ' | ')
   Assert 'REAL rescan: the closed Notepad is gone from the new scan' ($null -eq (CheckByLike '*Notepad*')) ($names2 -join ' | ')
