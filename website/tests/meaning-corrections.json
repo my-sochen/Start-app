@@ -1,52 +1,52 @@
 {
   "sources": [
     "בראש המסך נמצאת רשימת הסביבות. בכל כרטיס סביבה רואים שם, תיאור, קטגוריה, צבע ותמונת כרטיס שבחרתם, זמן יצירה ופתיחה אחרונה. חותמת הפתיחה האחרונה מתעדכנת בשיגור סביבה, לא בפתיחת אייטם בודד.",
-    "לכל כרטיס כפתור \"שגר\" ותפריט \"...\" עם פעולות נוספות. מתחת לרשימה נמצא טופס יצירת סביבה חדשה, ובפינה כניסה למסך הלכידה.",
-    "בטופס היצירה שם הוא שדה חובה. קטגוריית ברירת המחדל היא \"כללי\", ואפשר לבחור צבע ותמונת כרטיס. התיאור הוא שדה רשות. אחרי השמירה מופיע אישור שהפרטים נשמרו.",
-    "המסך הראשי עם שלושה כרטיסי סביבה, כרטיס מסומן בצבע עם חותמת פתיחה אחרונה, וטופס יצירת סביבה מתחת"
+    "לחיצה על כרטיס סביבה פותחת את מסך הפרטים שלה. לכל כרטיס גם כפתור \"שגר\" ותפריט \"...\" עם פעולות נוספות. כפתור \"בית\" בשורת הכותרת חוזר לתצוגת הסביבות מכל מסך. מתפריט \"אופציות\" נכנסים ללכידה, יוצרים סביבה חדשה ובוחרים סביבת ברירת מחדל, ומתפריט \"עזרה\" פותחים את המדריך המקוון בדפדפן. בראש המסך אפשר לחפש סביבה בתיבת החיפוש.",
+    "לוחצים על כפתור \"+\" במסך הראשי כדי לפתוח את מסך היצירה. שם הוא שדה חובה, קטגוריית ברירת המחדל היא \"כללי\", ואפשר לבחור צבע ותמונת כרטיס. התיאור הוא שדה רשות.",
+    "המסך הראשי עם שורת הכותרת, תיבת חיפוש וכרטיסי סביבה, כולל כרטיס מסומן בצבע עם חותמת פתיחה אחרונה"
   ],
   "expected": {
     "en": [
       "At the top of the screen is the list of environments. Each environment card shows its name, description, category, selected color and card image, creation time and last opened time. The last opened timestamp is updated when you launch an environment, not when you open an individual item.",
-      "Each card has a \"Launch\" button and a \"...\" menu with additional actions. Below the list is a form for creating a new environment, and in the corner is an entry to the capture screen.",
-      "In the creation form, the name is required. The default category is \"General\", and you can choose a card color and image. The description is optional. After saving, a confirmation appears that the details have been saved.",
-      "The main screen with three environment cards, a color-coded card showing the last opened timestamp, and an environment creation form below"
+      "Clicking an environment card opens its details screen. Each card also has a \"Launch\" button and a \"...\" menu with additional actions. The \"Home\" button in the title bar returns to the environment view from any screen. From the \"Options\" menu you can enter capture, create a new environment and choose a default environment, and from the \"Help\" menu you can open the online guide in the browser. At the top of the screen you can search for an environment in the search box.",
+      "Click the \"+\" button on the main screen to open the creation screen. The name is required, the default category is \"General\", and you can choose a card color and image. The description is optional.",
+      "The main screen with the title bar, search box and environment cards, including a color-coded card with the last opened timestamp"
     ],
     "ru": [
       "В верхней части экрана находится список сред. На каждой карточке среды указаны название, описание, категория, выбранные цвет и изображение карточки, время создания и последнего открытия. Время последнего открытия обновляется при запуске среды, а не при открытии отдельного элемента.",
-      "На каждой карточке есть кнопка «Запустить» и меню «...» с дополнительными действиями. Под списком находится форма создания новой среды, а в углу - переход к экрану захвата.",
-      "В форме создания название обязательно. Категория по умолчанию - «Общие». Можно выбрать цвет и изображение карточки. Описание необязательно. После сохранения появляется подтверждение, что данные сохранены.",
-      "Главный экран с тремя карточками сред, цветной карточкой со временем последнего открытия и формой создания среды внизу"
+      "Нажатие на карточку среды открывает экран её деталей. На каждой карточке также есть кнопка «Запустить» и меню «...» с дополнительными действиями. Кнопка «Домой» в строке заголовка возвращает к списку сред с любого экрана. Из меню «Опции» можно перейти к захвату, создать новую среду и выбрать среду по умолчанию, а из меню «Справка» - открыть онлайн-руководство в браузере. В верхней части экрана можно найти среду в поле поиска.",
+      "Нажмите кнопку «+» на главном экране, чтобы открыть экран создания. Название обязательно, категория по умолчанию - «Общие», можно выбрать цвет и изображение карточки. Описание необязательно.",
+      "Главный экран со строкой заголовка, полем поиска и карточками сред, включая цветную карточку со временем последнего открытия"
     ],
     "zh-CN": [
       "屏幕顶部是环境列表。每张环境卡片显示名称、描述、类别、所选的卡片颜色和图片、创建时间以及上次打开时间。上次打开时间在启动环境时更新，而不是在打开单个项目时更新。",
-      "每张卡片都有一个“启动”按钮和一个包含更多操作的“...”菜单。列表下方是创建新环境的表单，角落里有进入捕获界面的入口。",
-      "在创建表单中，名称为必填项。默认类别为“常规”，您可以选择卡片颜色和图片。描述为选填项。保存后，会显示详细信息已保存的确认消息。",
-      "主界面显示三张环境卡片，其中一张彩色卡片标有上次打开时间，下方是环境创建表单"
+      "点击环境卡片可打开其详情界面。每张卡片还有一个“启动”按钮和一个包含更多操作的“...”菜单。标题栏中的“主页”按钮可从任何界面返回环境视图。从“选项”菜单可以进入捕获、创建新环境并选择默认环境，从“帮助”菜单可以在浏览器中打开在线指南。在界面顶部可以在搜索框中搜索环境。",
+      "点击主界面上的“+”按钮打开创建界面。名称为必填项，默认类别为“常规”，您可以选择卡片颜色和图片。描述为选填项。",
+      "主界面显示标题栏、搜索框和环境卡片，其中一张彩色卡片标有上次打开时间"
     ],
     "ja": [
       "画面上部には環境の一覧があります。各環境カードには、名前、説明、カテゴリ、選択したカードの色と画像、作成日時、最終オープン日時が表示されます。最終オープン日時は、個別のアイテムを開いたときではなく、環境を起動したときに更新されます。",
-      "各カードには「起動」ボタンと、その他の操作を含む「...」メニューがあります。一覧の下には新しい環境を作成するフォームがあり、画面の隅からキャプチャ画面に移動できます。",
-      "作成フォームでは名前は必須です。デフォルトのカテゴリは「一般」で、カードの色と画像を選択できます。説明は任意です。保存すると、詳細が保存されたことを示す確認メッセージが表示されます。",
-      "3つの環境カード、最終オープン日時を表示する色付きカード、その下に環境作成フォームがあるメイン画面"
+      "環境カードをクリックすると詳細画面が開きます。各カードには「起動」ボタンと、その他の操作を含む「...」メニューもあります。タイトルバーの「ホーム」ボタンは、どの画面からでも環境ビューに戻ります。「オプション」メニューからはキャプチャへの移動、新しい環境の作成、デフォルト環境の選択ができ、「ヘルプ」メニューからはブラウザでオンラインガイドを開けます。画面上部の検索ボックスで環境を検索できます。",
+      "メイン画面の「+」ボタンをクリックして作成画面を開きます。名前は必須で、デフォルトのカテゴリは「一般」です。カードの色と画像を選択できます。説明は任意です。",
+      "タイトルバー、検索ボックス、環境カードを含むメイン画面。色付きカードには最終オープン日時が表示されています"
     ],
     "fr": [
       "La liste des environnements se trouve en haut de l'écran. Chaque carte affiche le nom, la description, la catégorie, la couleur et l'image choisies, la date de création et la dernière ouverture. La date de dernière ouverture est mise à jour au lancement d'un environnement, et non à l'ouverture d'un élément individuel.",
-      "Chaque carte possède un bouton « Lancer » et un menu « ... » proposant des actions supplémentaires. Sous la liste se trouve un formulaire de création d’un nouvel environnement. Un accès à l’écran de capture se trouve dans le coin.",
-      "Dans le formulaire de création, le nom est obligatoire. La catégorie par défaut est « Général » et vous pouvez choisir une couleur et une image pour la carte. La description est facultative. Après l’enregistrement, un message confirme que les informations ont été enregistrées.",
-      "Écran principal avec trois cartes d’environnement, une carte colorée indiquant la date de dernière ouverture et un formulaire de création d’environnement en dessous"
+      "Cliquer sur une carte d'environnement ouvre son écran de détails. Chaque carte possède aussi un bouton « Lancer » et un menu « ... » avec des actions supplémentaires. Le bouton « Accueil » de la barre de titre revient à la vue des environnements depuis n'importe quel écran. Le menu « Options » permet d'accéder à la capture, de créer un nouvel environnement et de choisir un environnement par défaut, et le menu « Aide » ouvre le guide en ligne dans le navigateur. En haut de l'écran, un champ de recherche permet de trouver un environnement.",
+      "Cliquez sur le bouton « + » de l'écran principal pour ouvrir l'écran de création. Le nom est obligatoire, la catégorie par défaut est « Général » et vous pouvez choisir une couleur et une image pour la carte. La description est facultative.",
+      "L'écran principal avec la barre de titre, le champ de recherche et les cartes d'environnement, dont une carte colorée indiquant la date de dernière ouverture"
     ],
     "es": [
       "En la parte superior de la pantalla se encuentra la lista de entornos. Cada tarjeta muestra el nombre, la descripción, la categoría, el color y la imagen elegidos, la fecha de creación y la última apertura. La fecha de última apertura se actualiza al iniciar un entorno, no al abrir un elemento individual.",
-      "Cada tarjeta tiene un botón \"Iniciar\" y un menú \"...\" con acciones adicionales. Debajo de la lista hay un formulario para crear un nuevo entorno y en la esquina hay un acceso a la pantalla de captura.",
-      "En el formulario de creación, el nombre es obligatorio. La categoría predeterminada es \"General\" y puede elegir el color y la imagen de la tarjeta. La descripción es opcional. Después de guardar, aparece una confirmación de que los datos se han guardado.",
-      "Pantalla principal con tres tarjetas de entorno, una tarjeta de color con la fecha de última apertura y un formulario de creación de entorno debajo"
+      "Al hacer clic en una tarjeta de entorno se abre su pantalla de detalles. Cada tarjeta también tiene un botón \"Iniciar\" y un menú \"...\" con acciones adicionales. El botón \"Inicio\" de la barra de título vuelve a la vista de entornos desde cualquier pantalla. Desde el menú \"Opciones\" se accede a la captura, se crea un nuevo entorno y se elige un entorno predeterminado, y desde el menú \"Ayuda\" se abre la guía en línea en el navegador. En la parte superior de la pantalla se puede buscar un entorno en el cuadro de búsqueda.",
+      "Haga clic en el botón \"+\" de la pantalla principal para abrir la pantalla de creación. El nombre es obligatorio, la categoría predeterminada es \"General\" y puede elegir el color y la imagen de la tarjeta. La descripción es opcional.",
+      "La pantalla principal con la barra de título, el cuadro de búsqueda y las tarjetas de entorno, incluida una tarjeta de color con la fecha de última apertura"
     ],
     "de": [
       "Oben auf dem Bildschirm befindet sich die Liste der Umgebungen. Jede Umgebungskarte zeigt den Namen, die Beschreibung, die Kategorie, die gewählte Farbe und das Kartenbild sowie den Erstellungszeitpunkt und den Zeitpunkt des letzten Öffnens. Der Zeitpunkt des letzten Öffnens wird beim Starten einer Umgebung aktualisiert, nicht beim Öffnen eines einzelnen Elements.",
-      "Jede Karte hat eine Schaltfläche „Starten“ und ein Menü „...“ mit weiteren Aktionen. Unter der Liste befindet sich ein Formular zum Erstellen einer neuen Umgebung. In der Ecke führt ein Zugang zur Erfassungsansicht.",
-      "Im Erstellungsformular ist der Name erforderlich. Die Standardkategorie ist „Allgemein“. Sie können eine Kartenfarbe und ein Bild auswählen. Die Beschreibung ist optional. Nach dem Speichern erscheint eine Bestätigung, dass die Angaben gespeichert wurden.",
-      "Hauptbildschirm mit drei Umgebungskarten, einer farbigen Karte mit dem Zeitpunkt des letzten Öffnens und einem Formular zum Erstellen einer Umgebung darunter"
+      "Ein Klick auf eine Umgebungskarte öffnet ihre Detailansicht. Jede Karte hat außerdem eine Schaltfläche „Starten“ und ein Menü „...“ mit weiteren Aktionen. Die Schaltfläche „Startseite“ in der Titelleiste kehrt von jedem Bildschirm zur Umgebungsansicht zurück. Über das Menü „Optionen“ gelangen Sie zur Erfassung, erstellen eine neue Umgebung und wählen eine Standardumgebung, und über das Menü „Hilfe“ öffnen Sie die Online-Anleitung im Browser. Oben auf dem Bildschirm können Sie im Suchfeld nach einer Umgebung suchen.",
+      "Klicken Sie auf die Schaltfläche „+“ auf dem Hauptbildschirm, um den Erstellungsbildschirm zu öffnen. Der Name ist erforderlich, die Standardkategorie ist „Allgemein“, und Sie können eine Kartenfarbe und ein Bild auswählen. Die Beschreibung ist optional.",
+      "Der Hauptbildschirm mit Titelleiste, Suchfeld und Umgebungskarten, darunter eine farbige Karte mit dem Zeitpunkt des letzten Öffnens"
     ]
   }
 }

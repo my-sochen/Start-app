@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://my-sochen.github.io/Start-app/zh-Hans/docs.html" rel="canonical"/>
-<meta content="Start-app：评估原型的用户指南，不是稳定版本。" name="description"/>
+<meta content="Start-app：测试版用户指南。" name="description"/>
 <meta content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/>
 <title>start app</title>
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -38,14 +38,14 @@
 <p class="eyebrow">用户指南</p>
 <h1 tabindex="-1">指导 Start-app</h1>
 <p class="lead"> 一步一步：创建工作区、添加项目、捕获、启动和保存 - 使用应用程序的真实屏幕截图以及需要了解的重要限制。 </p>
-<p class="pill">评估原型，不是稳定版本</p>
+<p class="pill">测试版</p>
 </div>
 <div class="doc-layout">
 <aside aria-label="目录" class="sidebar" tabindex="0" id="toc">
 <label for="doc-search">搜索指南的章节</label><input autocomplete="off" id="doc-search" placeholder="例如：保存或捕获" type="search"/>
 <p aria-live="polite" class="search-status" id="search-status" role="status"></p>
 <nav aria-label="指南的章节">
-<a href="#about">这是什么 Start-app</a><a href="#install">系统和安装要求</a><a href="#main-screen">主屏幕：环境视图</a><a href="#create">创造新的工作环境</a><a href="#items">手动添加项目</a><a href="#capture">捕捉：扫描、选择和复制</a><a href="#edit">编辑环境和项目</a><a href="#launch">开通前启动环境及测试</a><a href="#limits">已知的限制</a><a href="#storage">保存和本地存储</a><a href="#privacy">简而言之，隐私</a><a href="#faq">常见问题</a>
+<a href="#about">这是什么 Start-app</a><a href="#install">系统和安装要求</a><a href="#main-screen">主屏幕：环境视图</a><a href="#view-menu">视图菜单</a><a href="#create">创造新的工作环境</a><a href="#items">手动添加项目</a><a href="#capture">捕捉：扫描、选择和复制</a><a href="#edit">编辑环境和项目</a><a href="#launch">开通前启动环境及测试</a><a href="#settings">设置</a><a href="#limits">已知的限制</a><a href="#storage">保存和本地存储</a><a href="#privacy">简而言之，隐私</a><a href="#faq">常见问题</a>
 </nav>
 <p class="note">搜索是页面本地的。而不发送数据。</p>
 </aside>
@@ -61,7 +61,7 @@
 <span class="doc-kicker">开始</span>
 <h2>系统和安装要求</h2>
 <p> 打包目标是Windows x64。没有经过验证的 Mac 或 Linux 版本。 </p>
-<p> 显示下载可用性 <a href="index.html#download">在主页上</a> 并自动更新：当有经过验证的原型版本时，会有一个下载链接，以及版本号、文件大小及其 sha256，供安装前检查。 </p>
+<p> 显示下载可用性 <a href="index.html#download">在主页上</a> 并自动更新：当存在经过验证的测试版时，会显示下载链接以及版本号、文件大小和 sha256，以便在安装前进行检查。 </p>
 <div class="doc-download">
 <button aria-describedby="docs-download-state" class="primary" data-download-cta="" data-verify="docs-verify-body" disabled="" type="button"><span data-cta-label>无法下载</span><bdi data-cta-version hidden></bdi></button>
 <p aria-live="polite" class="note" id="docs-download-state"> 目前无法验证可下载版本。下载保持关闭状态。 </p>
@@ -83,43 +83,90 @@
 <p data-layout-legacy-unqualified> 当前项目的设计是一个包含其运行时的软件包，无需注册或登录，数据本地存储在设备上。每个提供下载的软件包的属性将在其获得批准时公布并验证。</p>
             <p data-layout-legacy-qualification hidden> 该应用程序包含其运行时环境，因此无需单独安装.NET。无需注册、帐户或登录。数据保存到本地文件中<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
-<p data-layout-legacy-qualification hidden> 测试内容：此原型是作为独立的 Windows x64 应用程序构建的，并在托管的 Windows Server 2025 服务器上成功启动和关闭。未在家用 Windows 11 上进行独立测试，并且没有最低 Windows 版本承诺。不保证不会出现安全警告或防病毒软件警报。 </p>
+<p data-layout-legacy-qualification hidden> 已测试内容：此测试版构建为独立的 Windows x64 应用程序，并在托管的 Windows Server 2025 上成功启动和关闭。未在家庭版 Windows 11 上独立测试，且不承诺最低 Windows 版本。不承诺不会出现安全警告或防病毒软件警报。 </p>
 </section>
 <section class="doc-section" data-doc="" id="main-screen">
 <span class="doc-kicker">界面</span>
 <h2>主屏幕：环境视图</h2>
 <p> 屏幕顶部是环境列表。每张环境卡片显示名称、描述、类别、所选的卡片颜色和图片、创建时间以及上次打开时间。上次打开时间在启动环境时更新，而不是在打开单个项目时更新。 </p>
-<p> 每张卡片都有一个“启动”按钮和一个包含更多操作的“...”菜单。列表下方是创建新环境的表单，角落里有进入捕获界面的入口。 </p>
-<figure class="shot">
-<img alt="主界面显示三张环境卡片，其中一张彩色卡片标有上次打开时间，下方是环境创建表单" height="560" loading="lazy" src="../shots/doc-feat-24-create-form-design-controls.png" width="900"/>
-<figcaption> 主屏：环境卡片，包括颜色设计卡片和环境创建表单。 </figcaption>
-</figure>
-</section>
+            <p>点击环境卡片可打开其详情界面。每张卡片还有一个“启动”按钮和一个包含更多操作的“...”菜单。标题栏中的“主页”按钮可从任何界面返回环境视图。从“选项”菜单可以进入捕获、创建新环境并选择默认环境，从“帮助”菜单可以在浏览器中打开在线指南。在界面顶部可以在搜索框中搜索环境。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-24-create-form-design-controls.png"
+                alt="主界面显示标题栏、搜索框和环境卡片，其中一张彩色卡片标有上次打开时间"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>主界面：标题栏、搜索和环境卡片。</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-28-help-menu.png"
+                alt="打开的“帮助”菜单，其中显示“在线指南”项"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>从“帮助”菜单可以在浏览器中打开在线指南。</figcaption>
+            </figure>
+          </section>
+          <section id="view-menu" class="doc-section" data-doc>
+            <span class="doc-kicker">界面</span>
+            <h2>视图菜单</h2>
+            <p>标题栏中的"视图"按钮仅在主界面可用，菜单每次打开时都会重新构建。四行——卡片大小、排序、筛选和视图模板——在悬停时展开子菜单。选择立即生效，✓ 标记每个维度中的当前选项。</p>
+            <p>卡片大小：小、中（默认）或大。排序：最近条目（默认）、按创建日期、按项目数量、按启动次数或按字母顺序。排序只重新排列卡片，不会隐藏任何环境。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-29-view-menu.png"
+                alt="主界面上打开的&quot;视图&quot;菜单，包含四行：卡片大小、排序、筛选和视图模板"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>"视图"菜单：环境列表的大小、排序、筛选和模板。</figcaption>
+            </figure>
+            <p>筛选将列表缩小到匹配的环境：按颜色（基础色板，随后是正在使用的自定义颜色）、按类别、按内容类型（网站、程序、文件或文件夹，并可进一步选择具体项目），或在"包含..."字段中输入任意文本。没有项目的内容类型会被禁用。多个筛选可以组合：同一维度内为"或"，不同维度之间为"且"。</p>
+            <p>活动的筛选以可移除的标签显示在筛选栏上，并带有实时计数，如"显示 2/6"。当唯一的筛选是某个具体内容项目时，筛选栏会简化为一个清除按钮。视图选择仅保留在本次运行期间。</p>
+          </section>
 <section class="doc-section" data-doc="" id="create">
 <span class="doc-kicker">界面</span>
 <h2>创造新的工作环境</h2>
-<p> 在创建表单中，名称为必填项。默认类别为“常规”，您可以选择卡片颜色和图片。描述为选填项。保存后，会显示详细信息已保存的确认消息。 </p>
-<figure class="shot">
-<img alt="完整的环境创建表单：名称、描述、默认类别、调色板和图像字段以及已保存详细信息的状态行" height="560" loading="lazy" src="../shots/doc-feat-08-overview-after-guard.png" width="900"/>
-<figcaption> 环境创建形式：名称、描述、类别、颜色和图像。 </figcaption>
-</figure>
-<p> 如果您尝试启动尚无项目的环境，则会显示一条消息，引导您查看环境的详细信息以添加项目。 </p>
-<figure class="shot">
-<img alt="启动时显示空工作区消息，并过渡到环境详细信息" height="560" loading="lazy" src="../shots/doc-feat-11-empty-workspace-dialog.png" width="900"/>
-<figcaption> 启动空环境会重定向到添加项目。 </figcaption>
-</figure>
-</section>
+            <p>点击主界面上的“+”按钮打开创建界面。名称为必填项，默认类别为“常规”，您可以选择卡片颜色和图片。描述为选填项。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard-top.png"
+                alt="环境创建界面顶部：名称、类别、描述、卡片颜色和背景图片"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>创建界面顶部：环境详情和卡片设计。</figcaption>
+            </figure>
+            <p>您可以在创建界面中就向环境添加项目，也可以先创建空环境，之后再添加项目。创建后返回主界面，新环境会显示在列表中。没有项目的环境的“启动”按钮处于禁用状态，直到添加第一个项目。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard.png"
+                alt="创建界面的项目区域，包含两个项目和“创建环境”按钮"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>创建界面中的项目和创建按钮。</figcaption>
+            </figure>
+          </section>
 <section class="doc-section" data-doc="" id="items">
 <span class="doc-kicker">界面</span>
 <h2>手动添加项目</h2>
 <p> 在环境详细信息屏幕中，添加四种类型的项目：站点、文件、文件夹和软件。每个项目都可以指定您自己的名称和描述。本地路径需要完整的 Windows 路径，而不是简短的软件别名。 </p>
-<figure class="shot">
-<img alt="没有项目的环境详细信息屏幕，有一行用于添加项目和选择类型" height="560" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="900"/>
+            <p>在添加表单中，您可以使用“浏览”按钮选择文件或文件夹，而无需输入路径，还可以设置“打开方式”，即用于打开该项目的程序。</p>
+            <figure class="shot">
+<img alt="没有项目的环境详细信息屏幕，有一行用于添加项目和选择类型" height="728" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="1024"/>
 <figcaption> 环境详细信息屏幕：添加行和选择项目类型。 </figcaption>
 </figure>
 <p> 屏幕上的项目按类型分组：网站、文件夹、文件和软件。每行都有一个编辑按钮和一个操作菜单。 </p>
-<figure class="shot">
-<img alt="完整的四组项目：网站、文件夹、文件和软件，每行均可编辑" height="560" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="900"/>
+            <figure class="shot">
+<img alt="完整的四组项目：网站、文件夹、文件和软件，每行均可编辑" height="728" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="1024"/>
 <figcaption> 四组项目：站点、文件夹、文件和软件。 </figcaption>
 </figure>
 </section>
@@ -128,17 +175,17 @@
 <h2>捕捉：扫描、选择和复制</h2>
 <p> 捕获扫描当前打开的内容：程序和 Windows 文件资源管理器，以及浏览器中的地址栏。浏览器来源有Chrome、Edge和Brave；目前还没有针对每个浏览器和版本的完整兼容性矩阵。扫描最多可能需要 10 秒。 </p>
 <p> 保存前会显示结果以供选择。您可以从它们创建新环境或将它们添加到现有环境 - 通过搜索找到它。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="捕获屏幕：搜索现有环境以及标识为当前打开的项目列表" height="560" loading="lazy" src="../shots/doc-cap-pick-workspace-search.png" width="900"/>
 <figcaption> 捕获中存在环境选择，位于“立即打开”列表旁边。 </figcaption>
 </figure>
 <p> 创建新环境时，默认情况下会选中这些项目。添加到现有环境时：不带标记的操作为“添加全部”，带标记的操作为“添加选定的”。对环境中已保存的内容进行复制需要获得批准。并排屏幕添加内容将保持临时状态，直到您单击“保存”。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="保存前的并排捕获屏幕：已添加和未保存的项目与检测到的项目" height="560" loading="lazy" src="../shots/doc-cap-side-by-side-staged.png" width="900"/>
 <figcaption> 保存前并排：单击“保存”之前不会保存任何内容。 </figcaption>
 </figure>
 <p> 当可以识别捕获的站点时，它还会保存找到它的浏览器。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="具有六个捕获项目的捕获环境，站点保存发现它们的浏览器" height="560" loading="lazy" src="../shots/doc-cap-created-from-capture-details.png" width="900"/>
 <figcaption> 通过捕获创建的环境，包括保存每个站点的源浏览器。 </figcaption>
 </figure>
@@ -146,19 +193,60 @@
 <section class="doc-section" data-doc="" id="edit">
 <span class="doc-kicker">运营</span>
 <h2>编辑环境和项目</h2>
-<p> 环境卡的“...”菜单提供：查看、启动、添加项目、格式化卡和编辑类别。 </p>
-<figure class="shot">
-<img alt="环境卡操作菜单：查看、启动、添加项目、设计卡、编辑类别" height="560" loading="lazy" src="../shots/doc-feat-12-card-actions-menu.png" width="900"/>
-<figcaption>环境卡的操作菜单。</figcaption>
-</figure>
+            <p>环境卡的“...”菜单提供：查看、启动、添加项目、格式化卡、编辑类别、设为默认和删除环境。</p>
+                        <figure class="shot">
+              <img
+                src="../shots/doc-feat-12-card-actions-menu.png"
+                alt="环境卡的操作菜单：查看、启动、添加项目、格式化卡、编辑类别、设为默认、删除环境"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>环境卡的操作菜单。</figcaption>
+            </figure>
+            <p>“设为默认”标记在电脑启动时自动打开的环境。如果另一个环境已设为默认，则需要确认替换；移除默认环境也需要确认。您也可以从“选项”菜单中选择默认环境。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-27-env-picker.png"
+                alt="默认环境选择窗口，显示环境列表"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>从“选项”菜单中选择默认环境。</figcaption>
+            </figure>
+            <p>“删除环境”（从菜单或详情界面）会从应用中删除该环境及其项目。删除前会显示带有环境名称的确认，且操作无法撤销。电脑上的文件、文件夹和网站本身不会被删除。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-25-delete-workspace-confirm.png"
+                alt="环境删除确认，显示环境名称并提示操作不可逆"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>只有在显示环境名称的确认之后才会删除环境。</figcaption>
+            </figure>
+
 <p> 设计卡片时，选择颜色和背景图像。对于每个项目，您可以编辑名称、描述和地址、复制地址、将其移动到列表中或将其从当前环境中删除。 “打开使用”保存到项目里面 Start-app 仅，而不更改 Windows 中的默认关联。 </p>
-<figure class="shot">
-<img alt="具有调色板和背景图像选择的卡片设计面板" height="560" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="900"/>
+            <figure class="shot">
+<img alt="具有调色板和背景图像选择的卡片设计面板" height="728" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="1024"/>
 <figcaption>卡片设计：颜色和背景图像。</figcaption>
 </figure>
+            <p>右键单击项目行会打开操作菜单。“编辑地址”打开一个仅编辑地址的面板：“保存”按钮仅在更改后出现，“复制”按钮复制完整地址。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-26-address-edit-popup.png"
+                alt="项目地址编辑面板，包含地址输入框、“复制”按钮和“保存”按钮"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>编辑项目地址：仅在更改后才能保存，一键复制。</figcaption>
+            </figure>
+
 <p> 退出编辑且未保存更改会打开警告：保存并退出、退出而不保存或返回编辑。 </p>
-<figure class="shot">
-<img alt="使用“保存并退出”或“不保存退出”选项警告未保存的更改" height="560" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="900"/>
+            <figure class="shot">
+<img alt="使用“保存并退出”或“不保存退出”选项警告未保存的更改" height="728" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="1024"/>
 <figcaption>未保存更改时退出警告。</figcaption>
 </figure>
 </section>
@@ -166,12 +254,30 @@
 <span class="doc-kicker">运营</span>
 <h2>开通前启动环境及测试</h2>
 <p> “运行”命令在打开之前检查项目，并区分已准备好、缺失、不受支持、不可用或需要决定的项目。需要做出决定的项目不会获得一般旁路。链接仅以 http/https 打开，软件需要完整路径。 </p>
-<figure class="shot">
-<img alt="打开之前的决策面板，其中包含每个项目的警告、“仍然打开”和“取消”按钮，并澄清尚未打开任何内容" height="560" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="900"/>
+            <figure class="shot">
+<img alt="打开之前的决策面板，其中包含每个项目的警告、“仍然打开”和“取消”按钮，并澄清尚未打开任何内容" height="728" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="1024"/>
 <figcaption> 打开之前：对每件物品发出诚实的警告，在获得批准之前不得打开任何物品。 </figcaption>
 </figure>
 <p> 确认后，应用程序向 Windows 发送打开每个项目的请求。理解这意味着什么很重要：发送的请求并不能证明所需的窗口确实打开了。该应用程序也无法可靠地判断确切的项目是否已打开，因此重新打开可能会创建重复项。未找到文件的项目会失败，并显示“未找到文件”消息。 </p>
 </section>
+          <section id="settings" class="doc-section" data-doc>
+            <span class="doc-kicker">界面</span>
+            <h2>设置</h2>
+            <p>标题栏中的"设置"按钮打开设置界面：更新管理和窗口行为。使用"主页"按钮返回主界面。</p>
+            <p>系统托盘："关闭窗口时继续在托盘中运行"默认关闭。启用后，关闭窗口只会将其隐藏而不会丢失草稿，时钟旁的图标可以打开窗口、启动环境或完全退出。此设置不影响随 Windows 启动。</p>
+            <p>随 Windows 启动："登录 Windows 时运行 Start App"默认关闭，除非在安装时选择。"选择环境"决定登录时打开哪个环境；该选择与菜单和卡片上的设为默认选项共享。仅在登录时：程序、文件和文件夹在 10 秒后打开；如果检测到互联网，网站会一起打开，否则在检测到连接后打开，最长不超过 25 秒，即使没有互联网。被阻止或不可用的项目会被跳过并显示在报告中。便携版中，将应用移动到其他位置后需要重新打开该开关。</p>
+            <p>更新：应用每次启动时检查一次更新，不会打扰使用，只有在存在已批准发布的版本时才显示通知。也可以使用"检查更新"按钮手动检查。有更新时，"立即更新"会在应用内下载并安装；数据和设置都会保留，跳过中间版本会直接更新到最新版。没有互联网连接时，应用照常工作。</p>
+            <p>语言和外观：界面语言、日间和夜间模式以及主题目前显示为禁用状态，将在以后实现。</p>
+            <p>设置界面比窗口更高，因此可以滚动。下面的两张图分两部分展示：先是上半部分（系统托盘、随 Windows 启动以及更新的开头），然后是滚动后的下半部分（更新，以及语言与外观）。</p>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings-top.png" alt="设置界面上半部分：系统托盘、随 Windows 启动以及更新部分的开头" width="1024" height="728" loading="lazy">
+<figcaption>设置界面上半部分：系统托盘和随 Windows 启动。</figcaption>
+</figure>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings.png" alt="设置界面下半部分（滚动后）：更新，以及标注为“稍后实现”的语言与外观" width="1024" height="728" loading="lazy">
+<figcaption>设置界面下半部分：更新，以及语言与外观。</figcaption>
+</figure>
+          </section>
 <section class="doc-section" data-doc="" id="limits">
 <span class="doc-kicker">可靠性</span>
 <h2>已知的限制</h2>
@@ -181,7 +287,6 @@
 <li> “已经开放”无法可靠得知；重新打开可能会产生重复。 </li>
 <li> 捕获可以在选项卡之间公开切换以读取地址。 </li>
 <li> 部分捕获结果或空列表并不意味着没有任何打开的内容。 </li>
-<li> 界面中无环境删除操作；您可以从环境中删除项目，但不能删除整个环境。 </li>
 <li> “共享到另一个环境”可能会出现，但处于非活动状态。 </li>
 </ul>
 </section>

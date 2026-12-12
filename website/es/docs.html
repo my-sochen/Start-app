@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://my-sochen.github.io/Start-app/es/docs.html" rel="canonical"/>
-<meta content="Start-app: Guía de usuario para prototipo de evaluación, versión no estable." name="description"/>
+<meta content="Start-app: Guía de usuario de la versión beta." name="description"/>
 <meta content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/>
 <title>start app</title>
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -38,14 +38,14 @@
 <p class="eyebrow">guía de usuario</p>
 <h1 tabindex="-1">guía Start-app</h1>
 <p class="lead"> Paso a paso: crear un espacio de trabajo, agregar elementos, capturar, iniciar y guardar, con capturas de pantalla reales de la aplicación y con las limitaciones que es importante conocer. </p>
-<p class="pill">Un prototipo de evaluación, no una versión estable</p>
+<p class="pill">Versión beta</p>
 </div>
 <div class="doc-layout">
 <aside aria-label="Tabla de contenido" class="sidebar" tabindex="0" id="toc">
 <label for="doc-search">Buscar los capítulos de la guía.</label><input autocomplete="off" id="doc-search" placeholder="Por ejemplo: guardar o capturar" type="search"/>
 <p aria-live="polite" class="search-status" id="search-status" role="status"></p>
 <nav aria-label="Los capítulos de la guía.">
-<a href="#about">¿qué es? Start-app</a><a href="#install">Requisitos del sistema y de instalación.</a><a href="#main-screen">La pantalla principal: la vista del entorno.</a><a href="#create">Creando un nuevo ambiente de trabajo</a><a href="#items">Agregar elementos manualmente</a><a href="#capture">Captura: escaneo, selección y duplicación</a><a href="#edit">Editar entorno y elementos</a><a href="#launch">Entorno de lanzamiento y pruebas antes de abrir.</a><a href="#limits">Limitaciones conocidas</a><a href="#storage">Guardar y almacenamiento local</a><a href="#privacy">Privacidad en pocas palabras</a><a href="#faq">preguntas frecuentes</a>
+<a href="#about">¿qué es? Start-app</a><a href="#install">Requisitos del sistema y de instalación.</a><a href="#main-screen">La pantalla principal: la vista del entorno.</a><a href="#view-menu">Menú Vista</a><a href="#create">Creando un nuevo ambiente de trabajo</a><a href="#items">Agregar elementos manualmente</a><a href="#capture">Captura: escaneo, selección y duplicación</a><a href="#edit">Editar entorno y elementos</a><a href="#launch">Entorno de lanzamiento y pruebas antes de abrir.</a><a href="#settings">Configuración</a><a href="#limits">Limitaciones conocidas</a><a href="#storage">Guardar y almacenamiento local</a><a href="#privacy">Privacidad en pocas palabras</a><a href="#faq">preguntas frecuentes</a>
 </nav>
 <p class="note">La búsqueda es local a la página. sin enviar los datos.</p>
 </aside>
@@ -61,7 +61,7 @@
 <span class="doc-kicker">comenzar</span>
 <h2>Requisitos del sistema y de instalación.</h2>
 <p> El destino del paquete es Windows x64. No existe una versión verificada para Mac o Linux. </p>
-<p> Se muestra la disponibilidad de descarga. <a href="index.html#download">en la pagina de inicio</a> Y se actualiza automáticamente: cuando hay una versión del prototipo verificada, hay un enlace de descarga, junto con el número de versión, el tamaño del archivo y su sha256 para verificar antes de la instalación. </p>
+<p> Se muestra la disponibilidad de descarga. <a href="index.html#download">en la pagina de inicio</a> y se actualiza automáticamente: cuando existe una versión beta verificada, allí aparece un enlace de descarga, junto con el número de versión, el tamaño del archivo y su sha256 para comprobación antes de la instalación. </p>
 <div class="doc-download">
 <button aria-describedby="docs-download-state" class="primary" data-download-cta="" data-verify="docs-verify-body" disabled="" type="button"><span data-cta-label>Descarga no disponible</span><bdi data-cta-version hidden></bdi></button>
 <p aria-live="polite" class="note" id="docs-download-state"> No se puede verificar una versión descargable en este momento. La descarga permanece desactivada. </p>
@@ -83,43 +83,90 @@
 <p data-layout-legacy-unqualified> El diseño actual del proyecto es un paquete que incluye su entorno de ejecución, sin registro ni inicio de sesión, y con datos guardados localmente en el dispositivo. Las propiedades de cada paquete ofrecido para descarga se publicarán y verificarán cuando se apruebe.</p>
             <p data-layout-legacy-qualification hidden> La aplicación incluye su entorno de ejecución, por lo que no es necesario instalar .NET por separado. Sin registro, cuenta o inicio de sesión. Los datos se guardan en un archivo local en<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
-<p data-layout-legacy-qualification hidden> Qué se probó: este prototipo se creó como una aplicación Windows x64 independiente y se inició y cerró con éxito en un servidor Windows Server 2025 alojado. No se ha probado de forma independiente en Windows 11 doméstico y no existe un compromiso de versión mínima de Windows. No hay garantía de que no aparezcan advertencias de seguridad o alertas de software antivirus. </p>
+<p data-layout-legacy-qualification hidden> Qué se probó: esta versión beta se compiló como una aplicación Windows x64 autocontenida, y se inició y cerró correctamente en un Windows Server 2025 alojado. No se probó de forma independiente en Windows 11 doméstico, y no hay compromiso sobre una versión mínima de Windows. No hay garantía de que no aparezcan advertencias de seguridad ni alertas de antivirus. </p>
 </section>
 <section class="doc-section" data-doc="" id="main-screen">
 <span class="doc-kicker">Pantallas</span>
 <h2>La pantalla principal: la vista del entorno.</h2>
 <p> En la parte superior de la pantalla se encuentra la lista de entornos. Cada tarjeta muestra el nombre, la descripción, la categoría, el color y la imagen elegidos, la fecha de creación y la última apertura. La fecha de última apertura se actualiza al iniciar un entorno, no al abrir un elemento individual. </p>
-<p> Cada tarjeta tiene un botón "Iniciar" y un menú "..." con acciones adicionales. Debajo de la lista hay un formulario para crear un nuevo entorno y en la esquina hay un acceso a la pantalla de captura. </p>
-<figure class="shot">
-<img alt="Pantalla principal con tres tarjetas de entorno, una tarjeta de color con la fecha de última apertura y un formulario de creación de entorno debajo" height="560" loading="lazy" src="../shots/doc-feat-24-create-form-design-controls.png" width="900"/>
-<figcaption> La pantalla principal: tarjetas de entorno, incluida una tarjeta diseñada en color y un formulario de creación de entorno. </figcaption>
-</figure>
-</section>
+            <p>Al hacer clic en una tarjeta de entorno se abre su pantalla de detalles. Cada tarjeta también tiene un botón "Iniciar" y un menú "..." con acciones adicionales. El botón "Inicio" de la barra de título vuelve a la vista de entornos desde cualquier pantalla. Desde el menú "Opciones" se accede a la captura, se crea un nuevo entorno y se elige un entorno predeterminado, y desde el menú "Ayuda" se abre la guía en línea en el navegador. En la parte superior de la pantalla se puede buscar un entorno en el cuadro de búsqueda.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-24-create-form-design-controls.png"
+                alt="La pantalla principal con la barra de título, el cuadro de búsqueda y las tarjetas de entorno, incluida una tarjeta de color con la fecha de última apertura"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>La pantalla principal: barra de título, búsqueda y tarjetas de entorno.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-28-help-menu.png"
+                alt="El menú &quot;Ayuda&quot; abierto con el elemento &quot;Guía en línea&quot;"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Desde el menú "Ayuda" se abre la guía en línea en el navegador.</figcaption>
+            </figure>
+          </section>
+          <section id="view-menu" class="doc-section" data-doc>
+            <span class="doc-kicker">Pantallas</span>
+            <h2>Menú Vista</h2>
+            <p>El botón "Vista" de la barra de título solo está activo en la pantalla principal, y el menú se reconstruye en cada apertura. Las cuatro filas - Tamaño de tarjetas, Orden, Filtro y Plantilla de vista - abren submenús al pasar el cursor. La selección se aplica de inmediato y una ✓ marca la opción activa en cada dimensión.</p>
+            <p>Tamaño de tarjetas: Pequeño, Mediano (predeterminado) o Grande. Orden: Entradas recientes (predeterminado), por fecha de creación, por cantidad de elementos, por cantidad de lanzamientos o alfabéticamente. Ordenar reorganiza las tarjetas pero nunca oculta un entorno.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-29-view-menu.png"
+                alt="El menú &quot;Vista&quot; abierto en la pantalla principal con sus cuatro filas: Tamaño de tarjetas, Orden, Filtro y Plantilla de vista"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>El menú "Vista": tamaño, orden, filtro y plantilla para la lista de entornos.</figcaption>
+            </figure>
+            <p>El filtro reduce la lista a los entornos que coinciden: por color (la paleta base y después los colores personalizados en uso), por categoría, por tipo de contenido (sitios, programas, archivos o carpetas, y dentro un elemento concreto) o por texto libre en el campo "Contiene...". Un tipo de contenido sin elementos queda deshabilitado. Se pueden combinar varios filtros: O dentro de la misma dimensión, Y entre dimensiones.</p>
+            <p>Los filtros activos aparecen como etiquetas extraíbles en la barra de filtros, con un contador en vivo como "Mostrando 2 de 6". Cuando el único filtro es un elemento de contenido concreto, la barra se reduce a un solo botón de limpieza. Las opciones de vista se conservan solo durante la sesión actual.</p>
+          </section>
 <section class="doc-section" data-doc="" id="create">
 <span class="doc-kicker">Pantallas</span>
 <h2>Creando un nuevo ambiente de trabajo</h2>
-<p> En el formulario de creación, el nombre es obligatorio. La categoría predeterminada es "General" y puede elegir el color y la imagen de la tarjeta. La descripción es opcional. Después de guardar, aparece una confirmación de que los datos se han guardado. </p>
-<figure class="shot">
-<img alt="Formulario completo de creación de entorno: nombre, descripción, categoría con valor predeterminado, paleta de colores y campo de imagen, y una línea de estado que indica que se han guardado los detalles." height="560" loading="lazy" src="../shots/doc-feat-08-overview-after-guard.png" width="900"/>
-<figcaption> Formulario de creación del entorno: nombre, descripción, categoría, color e imagen. </figcaption>
-</figure>
-<p> Si intenta iniciar un entorno que aún no tiene elementos, aparece un mensaje que le dirige a los detalles del entorno para agregar elementos. </p>
-<figure class="shot">
-<img alt="Un mensaje de espacio de trabajo vacío en el lanzamiento, con una transición a los detalles del entorno." height="560" loading="lazy" src="../shots/doc-feat-11-empty-workspace-dialog.png" width="900"/>
-<figcaption> Al iniciar un entorno vacío se redirige a agregar elementos. </figcaption>
-</figure>
-</section>
+            <p>Haga clic en el botón "+" de la pantalla principal para abrir la pantalla de creación. El nombre es obligatorio, la categoría predeterminada es "General" y puede elegir el color y la imagen de la tarjeta. La descripción es opcional.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard-top.png"
+                alt="Parte superior de la pantalla de creación de entorno: nombre, categoría, descripción, color de la tarjeta e imagen de fondo"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Parte superior de la pantalla de creación: detalles del entorno y diseño de la tarjeta.</figcaption>
+            </figure>
+            <p>Ya puede agregar elementos al entorno en la pantalla de creación, o crear un entorno vacío y agregar elementos más tarde. Después de la creación, vuelve a la pantalla principal y el nuevo entorno aparece en la lista. El botón "Iniciar" de un entorno sin elementos está deshabilitado hasta que agregue el primer elemento.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard.png"
+                alt="El área de elementos de la pantalla de creación con dos elementos y el botón Crear entorno"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Elementos en la pantalla de creación y el botón de crear.</figcaption>
+            </figure>
+          </section>
 <section class="doc-section" data-doc="" id="items">
 <span class="doc-kicker">Pantallas</span>
 <h2>Agregar elementos manualmente</h2>
 <p> En la pantalla de detalles del entorno, agregue elementos de cuatro tipos: sitio, archivo, carpeta y software. A cada artículo se le puede dar su propio nombre y descripción. Las rutas locales requieren una ruta completa de Windows, no un alias corto de software. </p>
-<figure class="shot">
-<img alt="Pantalla de detalles del entorno sin elementos, con una línea para agregar un elemento y seleccionar un tipo" height="560" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="900"/>
+            <p>En el formulario de adición puede elegir un archivo o carpeta con el botón "Examinar" en lugar de escribir una ruta, y definir "Abrir con", el programa que abrirá el elemento.</p>
+            <figure class="shot">
+<img alt="Pantalla de detalles del entorno sin elementos, con una línea para agregar un elemento y seleccionar un tipo" height="728" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="1024"/>
 <figcaption> Pantalla de detalles del entorno: la línea de adición y selección del tipo de elemento. </figcaption>
 </figure>
 <p> Los elementos se agrupan en la pantalla por tipo: sitios web, carpetas, archivos y software. Cada línea tiene un botón de edición y un menú de acciones. </p>
-<figure class="shot">
-<img alt="Los cuatro grupos de elementos al completo: sitios web, carpetas, archivos y software, con edición para cada línea" height="560" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="900"/>
+            <figure class="shot">
+<img alt="Los cuatro grupos de elementos al completo: sitios web, carpetas, archivos y software, con edición para cada línea" height="728" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="1024"/>
 <figcaption> Los cuatro grupos de elementos: sitios, carpetas, archivos y software. </figcaption>
 </figure>
 </section>
@@ -128,17 +175,17 @@
 <h2>Captura: escaneo, selección y duplicación</h2>
 <p> La captura escanea lo que está abierto ahora: programas y Explorador de archivos de Windows, y en el navegador la barra de direcciones. La fuente del navegador conoce Chrome, Edge y Brave; Actualmente no existe una matriz de compatibilidad completa para cada navegador y versión. El escaneo puede tardar hasta 10 segundos. </p>
 <p> Los resultados se muestran para su selección antes de guardarlos. Puede crear un nuevo entorno a partir de ellos o agregarlos a un entorno existente, con una búsqueda que lo ubique. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="Capturar pantalla: busque un entorno existente junto con la lista de elementos identificados como abiertos actualmente" height="560" loading="lazy" src="../shots/doc-cap-pick-workspace-search.png" width="900"/>
 <figcaption> Hay una selección de entorno presente en la captura, junto a la lista "abrir ahora". </figcaption>
 </figure>
 <p> Al crear un nuevo entorno, los elementos se marcan de forma predeterminada. Al agregar a un entorno existente: sin marcas, la acción es "Agregar todo", y con marcas, "Agregar seleccionados". Las duplicaciones con respecto a lo que ya está guardado en el entorno requieren aprobación. Las adiciones de pantalla en paralelo permanecen temporales hasta que haga clic en Guardar. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="La pantalla de captura de lado a lado antes de guardar: elementos agregados y no guardados versus elementos detectados" height="560" loading="lazy" src="../shots/doc-cap-side-by-side-staged.png" width="900"/>
 <figcaption> Lado a lado antes de guardar: no se guarda nada hasta que se hace clic en Guardar. </figcaption>
 </figure>
 <p> Un sitio capturado también guarda el navegador desde el que se encontró, cuando se puede identificar. </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="Un entorno capturado con seis elementos capturados, los sitios guardan el navegador desde el que fueron encontrados" height="560" loading="lazy" src="../shots/doc-cap-created-from-capture-details.png" width="900"/>
 <figcaption> Un entorno creado mediante la captura, incluido el almacenamiento del navegador de origen de cada sitio. </figcaption>
 </figure>
@@ -146,19 +193,60 @@
 <section class="doc-section" data-doc="" id="edit">
 <span class="doc-kicker">operaciones</span>
 <h2>Editar entorno y elementos</h2>
-<p> El menú "..." de una tarjeta de entorno ofrece: Ver, Iniciar, Agregar elemento, Formatear tarjeta y Editar categoría. </p>
-<figure class="shot">
-<img alt="Menú de acciones de la tarjeta de entorno: Ver, Iniciar, Agregar elemento, Diseñar tarjeta, Editar categoría" height="560" loading="lazy" src="../shots/doc-feat-12-card-actions-menu.png" width="900"/>
-<figcaption>El menú de acciones de una tarjeta de entorno.</figcaption>
-</figure>
+            <p>El menú "..." de una tarjeta de entorno ofrece: Ver, Iniciar, Agregar elemento, Formatear tarjeta, Editar categoría, Establecer como predeterminado y Eliminar entorno.</p>
+                        <figure class="shot">
+              <img
+                src="../shots/doc-feat-12-card-actions-menu.png"
+                alt="El menú de acciones de una tarjeta de entorno: Ver, Iniciar, Agregar elemento, Formatear tarjeta, Editar categoría, Establecer como predeterminado, Eliminar entorno"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>El menú de acciones de una tarjeta de entorno.</figcaption>
+            </figure>
+            <p>"Establecer como predeterminado" marca un entorno que se abre automáticamente al iniciar el equipo. Si otro entorno ya está establecido como predeterminado, se le pedirá confirmar el reemplazo, y quitar el predeterminado también requiere confirmación. También puede elegir un entorno predeterminado en el menú "Opciones".</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-27-env-picker.png"
+                alt="La ventana de selección del entorno predeterminado con la lista de entornos"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Elección de un entorno predeterminado en el menú "Opciones".</figcaption>
+            </figure>
+            <p>"Eliminar entorno", desde el menú o desde la pantalla de detalles, elimina el entorno y sus elementos de la aplicación. Antes de la eliminación aparece una confirmación con el nombre del entorno, y la acción no se puede deshacer. Los archivos, carpetas y sitios en sí del equipo no se eliminan.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-25-delete-workspace-confirm.png"
+                alt="Confirmación de eliminación de entorno con el nombre del entorno y un aviso de que la acción es irreversible"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Un entorno solo se elimina después de una confirmación que muestra su nombre.</figcaption>
+            </figure>
+
 <p> Al diseñar una tarjeta, elija un color y una imagen de fondo. Para cada elemento, puede editar el nombre, la descripción y la dirección, copiar una dirección, moverla en la lista o eliminarla del entorno actual. "Abrir usando" se guarda en el elemento interior Start-app únicamente, sin cambiar las asociaciones predeterminadas en Windows. </p>
-<figure class="shot">
-<img alt="Panel de diseño de tarjetas con paleta de colores y selección de imágenes de fondo." height="560" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="900"/>
+            <figure class="shot">
+<img alt="Panel de diseño de tarjetas con paleta de colores y selección de imágenes de fondo." height="728" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="1024"/>
 <figcaption>Diseño de la tarjeta: color e imagen de fondo.</figcaption>
 </figure>
+            <p>Al hacer clic con el botón derecho en la fila de un elemento se abre un menú de acciones. "Editar dirección" abre un panel donde solo se edita la dirección: el botón "Guardar" aparece solo después de un cambio, y el botón "Copiar" copia la dirección completa.</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-26-address-edit-popup.png"
+                alt="Panel de edición de dirección de un elemento con un campo de dirección, un botón Copiar y un botón Guardar"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>Edición de la dirección de un elemento: guardar solo después de un cambio y copiar con un clic.</figcaption>
+            </figure>
+
 <p> Al salir de la edición con cambios no guardados se abre una advertencia: guardar y salir, salir sin guardar o volver a editar. </p>
-<figure class="shot">
-<img alt="Aviso de cambios no guardados con las opciones guardar y salir o salir sin guardar" height="560" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="900"/>
+            <figure class="shot">
+<img alt="Aviso de cambios no guardados con las opciones guardar y salir o salir sin guardar" height="728" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="1024"/>
 <figcaption>Advertencia de salida con cambios no guardados.</figcaption>
 </figure>
 </section>
@@ -166,12 +254,30 @@
 <span class="doc-kicker">operaciones</span>
 <h2>Entorno de lanzamiento y pruebas antes de abrir.</h2>
 <p> El comando "ejecutar" verifica los elementos antes de abrirlos y separa los elementos que están listos, los que faltan, los que no son compatibles, los que no están disponibles o los que necesitan una decisión. Los elementos que requieren una decisión no reciben una omisión general. Los enlaces se abren únicamente en http/https y el software requiere una ruta completa. </p>
-<figure class="shot">
-<img alt="El panel de decisión antes de abrir con advertencias para cada elemento, botones Abrir de todos modos y Cancelar, y aclaración de que todavía no se ha abierto nada." height="560" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="900"/>
+            <figure class="shot">
+<img alt="El panel de decisión antes de abrir con advertencias para cada elemento, botones Abrir de todos modos y Cancelar, y aclaración de que todavía no se ha abierto nada." height="728" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="1024"/>
 <figcaption> Antes de abrir: advertencias honestas para cada artículo y no se abre nada hasta que se apruebe. </figcaption>
 </figure>
 <p> Después de la confirmación, la aplicación envía a Windows una solicitud para abrir cada elemento. Es importante comprender lo que esto significa: una solicitud enviada no es prueba de que la ventana deseada realmente se haya abierto. La aplicación tampoco puede determinar de manera confiable si el elemento exacto ya está abierto, por lo que volver a abrirlo puede crear duplicados. Un elemento cuyo archivo no se encuentra falla con el mensaje "archivo no encontrado". </p>
 </section>
+          <section id="settings" class="doc-section" data-doc>
+            <span class="doc-kicker">Pantallas</span>
+            <h2>Configuración</h2>
+            <p>El botón "Configuración" de la barra de título abre la pantalla de configuración: gestión de actualizaciones y comportamiento de la ventana. Vuelva a la pantalla principal con el botón "Inicio".</p>
+            <p>Bandeja del sistema: "Seguir ejecutándose en la bandeja al cerrar la ventana" está desactivado por defecto. Cuando está activado, cerrar la ventana la oculta sin perder el borrador, y el icono junto al reloj abre la ventana, lanza un entorno o permite salir por completo. Este ajuste no cambia el inicio con Windows.</p>
+            <p>Iniciar con Windows: "Ejecutar Start App al iniciar sesión en Windows" está desactivado por defecto, salvo que se elija durante la instalación. "Elegir entorno" define qué entorno se abre al iniciar sesión; la elección se comparte con la opción de establecer como predeterminado en el menú y en las tarjetas. Solo al iniciar sesión: los programas, archivos y carpetas se abren después de 10 segundos; los sitios se abren junto con ellos si se detecta Internet, o cuando se detecte la conexión y en 25 segundos como máximo, incluso sin Internet. Los elementos bloqueados o no disponibles se omiten y aparecen en el informe. En la edición portátil, mover la aplicación a otra ubicación obliga a reactivar el interruptor.</p>
+            <p>Actualizaciones: la aplicación busca actualizaciones una vez en cada ejecución, sin interrumpir, y muestra un aviso solo cuando existe una versión aprobada para distribución. También puede buscar manualmente con "Buscar actualizaciones". Cuando hay una actualización, "Actualizar ahora" la descarga e instala dentro de la aplicación; los datos y la configuración se conservan, y omitir versiones intermedias lleva directamente a la más reciente. Sin conexión a Internet, la aplicación sigue funcionando con normalidad.</p>
+            <p>Idioma y apariencia: el idioma de la interfaz, el modo día y noche y el tema se muestran deshabilitados y se implementarán más adelante.</p>
+            <p>La pantalla de ajustes es más alta que la ventana, por lo que se desplaza. Las dos figuras siguientes la muestran en dos partes: primero la parte superior (bandeja del sistema, inicio con Windows y el comienzo de las actualizaciones) y después la parte inferior tras desplazarse (actualizaciones, e idioma y apariencia).</p>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings-top.png" alt="La pantalla de ajustes, parte superior: bandeja del sistema, inicio con Windows y el comienzo de la sección de actualizaciones" width="1024" height="728" loading="lazy">
+<figcaption>La pantalla de ajustes, parte superior: bandeja del sistema e inicio con Windows.</figcaption>
+</figure>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings.png" alt="La pantalla de ajustes, parte inferior (tras desplazarse): actualizaciones, e idioma y apariencia marcados como &quot;próximamente&quot;" width="1024" height="728" loading="lazy">
+<figcaption>La pantalla de ajustes, parte inferior: actualizaciones, e idioma y apariencia.</figcaption>
+</figure>
+          </section>
 <section class="doc-section" data-doc="" id="limits">
 <span class="doc-kicker">fiabilidad</span>
 <h2>Limitaciones conocidas</h2>
@@ -181,7 +287,6 @@
 <li> "ya abierto" no se conoce de manera confiable; La reapertura puede crear duplicados. </li>
 <li> La captura puede cambiar abiertamente entre pestañas para leer direcciones. </li>
 <li> Un resultado de captura parcial o una lista vacía no significa que no haya nada abierto. </li>
-<li> No hay ninguna operación de eliminación del entorno en la interfaz; Puede eliminar elementos de un entorno, no eliminar un entorno completo. </li>
 <li> Puede aparecer "Compartir con otro entorno", pero está inactivo. </li>
 </ul>
 </section>

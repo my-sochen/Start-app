@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://my-sochen.github.io/Start-app/ja/docs.html" rel="canonical"/>
-<meta content="Start-app: 評価用プロトタイプのユーザーガイドであり、安定版ではありません。" name="description"/>
+<meta content="Start-app: ベータ版のユーザーガイド。" name="description"/>
 <meta content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/>
 <title>start app</title>
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -38,14 +38,14 @@
 <p class="eyebrow">ユーザーガイド</p>
 <h1 tabindex="-1">ガイド Start-app</h1>
 <p class="lead"> ステップバイステップ: ワークスペースの作成、項目の追加、キャプチャ、起動、保​​存 - アプリケーションの実際のスクリーンショットと、知っておくべき重要な制限事項を示します。 </p>
-<p class="pill">評価用プロトタイプであり、安定版ではありません</p>
+<p class="pill">ベータ版</p>
 </div>
 <div class="doc-layout">
 <aside aria-label="目次" class="sidebar" tabindex="0" id="toc">
 <label for="doc-search">ガイドの章を検索する</label><input autocomplete="off" id="doc-search" placeholder="例: 保存またはキャプチャ" type="search"/>
 <p aria-live="polite" class="search-status" id="search-status" role="status"></p>
 <nav aria-label="ガイドの章">
-<a href="#about">それは何ですか Start-app</a><a href="#install">システムとインストールの要件</a><a href="#main-screen">メイン画面: 環境ビュー</a><a href="#create">新しい作業環境の構築</a><a href="#items">項目を手動で追加する</a><a href="#capture">キャプチャ: スキャン、選択、複製</a><a href="#edit">編集環境とアイテム</a><a href="#launch">環境を起動し、開く前にテストする</a><a href="#limits">既知の制限事項</a><a href="#storage">保存とローカルストレージ</a><a href="#privacy">プライバシーを一言で言うと</a><a href="#faq">よくある質問</a>
+<a href="#about">それは何ですか Start-app</a><a href="#install">システムとインストールの要件</a><a href="#main-screen">メイン画面: 環境ビュー</a><a href="#view-menu">表示メニュー</a><a href="#create">新しい作業環境の構築</a><a href="#items">項目を手動で追加する</a><a href="#capture">キャプチャ: スキャン、選択、複製</a><a href="#edit">編集環境とアイテム</a><a href="#launch">環境を起動し、開く前にテストする</a><a href="#settings">設定</a><a href="#limits">既知の制限事項</a><a href="#storage">保存とローカルストレージ</a><a href="#privacy">プライバシーを一言で言うと</a><a href="#faq">よくある質問</a>
 </nav>
 <p class="note">検索はページに対してローカルに行われます。データを送信せずに。</p>
 </aside>
@@ -61,7 +61,7 @@
 <span class="doc-kicker">始める</span>
 <h2>システムとインストールの要件</h2>
 <p> パッケージ化対象は Windows x64 です。検証済みの Mac または Linux バージョンはありません。 </p>
-<p> ダウンロードの可用性が表示されます <a href="index.html#download">ホームページで</a> そして自動的に更新されます。検証済みのプロトタイプ バージョンがある場合は、インストール前に確認できるバージョン番号、ファイル サイズ、sha256 とともにダウンロード リンクが表示されます。 </p>
+<p> ダウンロードの可用性が表示されます <a href="index.html#download">ホームページで</a> そして自動的に更新されます。検証済みのベータ版が存在する場合、バージョン番号、ファイルサイズ、インストール前に確認するための sha256 とともに、そこにダウンロードリンクが表示されます。 </p>
 <div class="doc-download">
 <button aria-describedby="docs-download-state" class="primary" data-download-cta="" data-verify="docs-verify-body" disabled="" type="button"><span data-cta-label>ダウンロードは利用できません</span><bdi data-cta-version hidden></bdi></button>
 <p aria-live="polite" class="note" id="docs-download-state"> 現時点ではダウンロード可能なバージョンを確認できません。ダウンロードはオフのままです。 </p>
@@ -83,43 +83,90 @@
 <p data-layout-legacy-unqualified> 現在のプロジェクト設計は、ランタイムを含み、登録やサインインが不要で、データをデバイスにローカル保存するパッケージです。ダウンロード提供される各パッケージの特性は、承認時に公開・検証されます。</p>
             <p data-layout-legacy-qualification hidden> アプリケーションにはランタイム環境が含まれているため、.NET を個別にインストールする必要はありません。登録、アカウント、ログインは必要ありません。データはローカル ファイルに保存されます。<bdi><code>%LOCALAPPDATA%\StartApp\store.json</code></bdi>.
             </p>
-<p data-layout-legacy-qualification hidden> テスト内容: このプロトタイプはスタンドアロン Windows x64 アプリケーションとして構築され、ホストされた Windows Server 2025 サーバー上で正常に起動およびシャットダウンされました。家庭用 Windows 11 では独自にテストされておらず、Windows の最小バージョンの保証もありません。セキュリティ警告やウイルス対策ソフトウェアの警告が表示されないという保証はありません。 </p>
+<p data-layout-legacy-qualification hidden> テスト内容: このベータ版は自己完結型の Windows x64 アプリケーションとしてビルドされ、ホストされた Windows Server 2025 上で正常に起動および終了しました。家庭用 Windows 11 では独立してテストされておらず、最小 Windows バージョンの保証はありません。セキュリティ警告やウイルス対策ソフトのアラートが表示されないという保証もありません。 </p>
 </section>
 <section class="doc-section" data-doc="" id="main-screen">
 <span class="doc-kicker">画面</span>
 <h2>メイン画面: 環境ビュー</h2>
 <p> 画面上部には環境の一覧があります。各環境カードには、名前、説明、カテゴリ、選択したカードの色と画像、作成日時、最終オープン日時が表示されます。最終オープン日時は、個別のアイテムを開いたときではなく、環境を起動したときに更新されます。 </p>
-<p> 各カードには「起動」ボタンと、その他の操作を含む「...」メニューがあります。一覧の下には新しい環境を作成するフォームがあり、画面の隅からキャプチャ画面に移動できます。 </p>
-<figure class="shot">
-<img alt="3つの環境カード、最終オープン日時を表示する色付きカード、その下に環境作成フォームがあるメイン画面" height="560" loading="lazy" src="../shots/doc-feat-24-create-form-design-controls.png" width="900"/>
-<figcaption> メイン画面: カラーデザインされたカードを含む環境カードと環境作成フォーム。 </figcaption>
-</figure>
-</section>
+            <p>環境カードをクリックすると詳細画面が開きます。各カードには「起動」ボタンと、その他の操作を含む「...」メニューもあります。タイトルバーの「ホーム」ボタンは、どの画面からでも環境ビューに戻ります。「オプション」メニューからはキャプチャへの移動、新しい環境の作成、デフォルト環境の選択ができ、「ヘルプ」メニューからはブラウザでオンラインガイドを開けます。画面上部の検索ボックスで環境を検索できます。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-24-create-form-design-controls.png"
+                alt="タイトルバー、検索ボックス、環境カードを含むメイン画面。色付きカードには最終オープン日時が表示されています"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>メイン画面: タイトルバー、検索、環境カード。</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-28-help-menu.png"
+                alt="「オンラインガイド」項目を表示した開いた「ヘルプ」メニュー"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>「ヘルプ」メニューからブラウザでオンラインガイドを開けます。</figcaption>
+            </figure>
+          </section>
+          <section id="view-menu" class="doc-section" data-doc>
+            <span class="doc-kicker">画面</span>
+            <h2>表示メニュー</h2>
+            <p>タイトルバーの「表示」ボタンはメイン画面でのみ有効で、メニューは開くたびに再構築されます。4つの行（カードサイズ、並べ替え、フィルター、表示テンプレート）はホバーでサブメニューが開きます。選択はすぐに反映され、✓ が各ディメンションの有効な選択肢を示します。</p>
+            <p>カードサイズ：小、中（デフォルト）、大。並べ替え：最近のエントリー（デフォルト）、作成日順、項目数順、起動回数順、または五十音順。並べ替えはカードの順序を変えるだけで、環境を非表示にはしません。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-29-view-menu.png"
+                alt="メイン画面で開いた「表示」メニュー。4つの行：カードサイズ、並べ替え、フィルター、表示テンプレート"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>「表示」メニュー：環境リストのサイズ、並べ替え、フィルター、テンプレート。</figcaption>
+            </figure>
+            <p>フィルターはリストを一致する環境に絞り込みます：色（基本パレットの後に使用中のカスタムカラー）、カテゴリー、コンテンツタイプ（サイト、プログラム、ファイル、フォルダー。さらに特定の項目を選択）、または「含む...」フィールドの自由テキストで絞り込めます。項目がないコンテンツタイプは無効になります。複数のフィルターを組み合わせられます：同じディメンション内は「または」、異なるディメンション間は「かつ」です。</p>
+            <p>有効なフィルターはフィルターバーに取り外し可能なチップとして表示され、「6件中2件を表示」のようなライブカウンターが付きます。唯一のフィルターが特定のコンテンツ項目の場合、バーは1つのクリアボタンに短縮されます。表示の選択は現在の実行中のみ保持されます。</p>
+          </section>
 <section class="doc-section" data-doc="" id="create">
 <span class="doc-kicker">画面</span>
 <h2>新しい作業環境の構築</h2>
-<p> 作成フォームでは名前は必須です。デフォルトのカテゴリは「一般」で、カードの色と画像を選択できます。説明は任意です。保存すると、詳細が保存されたことを示す確認メッセージが表示されます。 </p>
-<figure class="shot">
-<img alt="完全な環境作成フォーム: 名前、説明、デフォルトのカテゴリ、カラーパレットと画像フィールド、および詳細が保存されたことを示すステータス行" height="560" loading="lazy" src="../shots/doc-feat-08-overview-after-guard.png" width="900"/>
-<figcaption> 環境作成フォーム: 名前、説明、カテゴリ、色、イメージ。 </figcaption>
-</figure>
-<p> 項目がまだ存在しない環境を起動しようとすると、項目を追加するための環境の詳細を指示するメッセージが表示されます。 </p>
-<figure class="shot">
-<img alt="起動時に空のワークスペースのメッセージが表示され、環境の詳細に移動します" height="560" loading="lazy" src="../shots/doc-feat-11-empty-workspace-dialog.png" width="900"/>
-<figcaption> 空の環境を起動すると、アイテムの追加にリダイレクトされます。 </figcaption>
-</figure>
-</section>
+            <p>メイン画面の「+」ボタンをクリックして作成画面を開きます。名前は必須で、デフォルトのカテゴリは「一般」です。カードの色と画像を選択できます。説明は任意です。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard-top.png"
+                alt="環境作成画面の上部: 名前、カテゴリ、説明、カードの色、背景画像"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>作成画面の上部: 環境の詳細とカードデザイン。</figcaption>
+            </figure>
+            <p>作成画面ですでに環境に項目を追加することも、空の環境を作成して後で項目を追加することもできます。作成後はメイン画面に戻り、新しい環境が一覧に表示されます。項目のない環境の「起動」ボタンは、最初の項目を追加するまで無効になっています。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-08-overview-after-guard.png"
+                alt="2つの項目と「環境を作成」ボタンを含む作成画面の項目エリア"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>作成画面の項目と作成ボタン。</figcaption>
+            </figure>
+          </section>
 <section class="doc-section" data-doc="" id="items">
 <span class="doc-kicker">画面</span>
 <h2>項目を手動で追加する</h2>
 <p> 環境詳細画面では、サイト、ファイル、フォルダー、ソフトウェアの4種類の項目を追加します。各項目には独自の名前と説明を付けることができます。ローカル パスには、短いソフトウェア エイリアスではなく、完全な Windows パスが必要です。 </p>
-<figure class="shot">
-<img alt="項目のない環境詳細画面。項目を追加してタイプを選択する行がある" height="560" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="900"/>
+            <p>追加フォームでは、パスを入力する代わりに「参照」ボタンでファイルやフォルダを選択でき、「プログラムから開く」（項目を開くプログラム）も設定できます。</p>
+            <figure class="shot">
+<img alt="項目のない環境詳細画面。項目を追加してタイプを選択する行がある" height="728" loading="lazy" src="../shots/doc-feat-01-details-empty.png" width="1024"/>
 <figcaption> 環境詳細画面：追加行と項目の種類の選択。 </figcaption>
 </figure>
 <p> 項目は、Web サイト、フォルダー、ファイル、ソフトウェアなどの種類ごとに画面上でグループ化されます。各行には編集ボタンとアクション メニューがあります。 </p>
-<figure class="shot">
-<img alt="4 つのアイテム グループ全体: Web サイト、フォルダー、ファイル、ソフトウェア。各行を編集" height="560" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="900"/>
+            <figure class="shot">
+<img alt="4 つのアイテム グループ全体: Web サイト、フォルダー、ファイル、ソフトウェア。各行を編集" height="728" loading="lazy" src="../shots/doc-feat-22-four-groups.png" width="1024"/>
 <figcaption> アイテムの 4 つのグループ: サイト、フォルダー、ファイル、およびソフトウェア。 </figcaption>
 </figure>
 </section>
@@ -128,17 +175,17 @@
 <h2>キャプチャ: スキャン、選択、複製</h2>
 <p> キャプチャでは、プログラム、Windows ファイル エクスプローラー、ブラウザーのアドレス バーなど、現在開いているものをスキャンします。ブラウザのソースは Chrome、Edge、Brave を認識します。現在、各ブラウザとバージョンの完全な互換性マトリックスはありません。スキャンには最大 10 秒かかる場合があります。 </p>
 <p> 結果は保存する前に選択用に表示されます。これらから新しい環境を作成したり、検索を使用して既存の環境に追加したりできます。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="キャプチャ画面: 現在開いていると識別された項目のリストとともに既存の環境を検索します。" height="560" loading="lazy" src="../shots/doc-cap-pick-workspace-search.png" width="900"/>
 <figcaption> キャプチャ内の「今すぐ開く」リストの隣に環境の選択が表示されます。 </figcaption>
 </figure>
 <p> 新しい環境を作成する場合、これらの項目はデフォルトでチェックされます。既存の環境に追加する場合: マークなしのアクションは「すべて追加」、マークありの場合は「選択を追加」です。環境内に既に保存されているものと重複する場合は、承認が必要です。並べて表示される画面の追加は、[保存] をクリックするまで一時的なものになります。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="保存前のサイドバイサイドキャプチャ画面: 追加されたアイテムと未保存のアイテムと検出されたアイテム" height="560" loading="lazy" src="../shots/doc-cap-side-by-side-staged.png" width="900"/>
 <figcaption> 保存前に並べて保存: [保存] をクリックするまで何も保存されません。 </figcaption>
 </figure>
 <p> キャプチャされたサイトは、特定できる場合には、そのサイトが見つかったブラウザも保存します。 </p>
-<figure class="shot">
+            <figure class="shot">
 <img alt="キャプチャされた 6 つのアイテムを含むキャプチャされた環境、サイトはアイテムが見つかったブラウザーに保存されます。" height="560" loading="lazy" src="../shots/doc-cap-created-from-capture-details.png" width="900"/>
 <figcaption> 各サイトのソースブラウザを保存するなどキャプチャして作成した環境。 </figcaption>
 </figure>
@@ -146,19 +193,60 @@
 <section class="doc-section" data-doc="" id="edit">
 <span class="doc-kicker">オペレーション</span>
 <h2>編集環境とアイテム</h2>
-<p> 環境カードの「...」メニューでは、表示、起動、項目の追加、カードのフォーマット、カテゴリの編集が提供されます。 </p>
-<figure class="shot">
-<img alt="環境カードのアクション メニュー: 表示、起動、項目の追加、カードのデザイン、カテゴリの編集" height="560" loading="lazy" src="../shots/doc-feat-12-card-actions-menu.png" width="900"/>
-<figcaption>環境カードのアクション メニュー。</figcaption>
-</figure>
+            <p>環境カードの「...」メニューでは、表示、起動、項目の追加、カードのフォーマット、カテゴリの編集、デフォルトに設定、環境の削除が提供されます。</p>
+                        <figure class="shot">
+              <img
+                src="../shots/doc-feat-12-card-actions-menu.png"
+                alt="環境カードのアクションメニュー: 表示、起動、項目の追加、カードのフォーマット、カテゴリの編集、デフォルトに設定、環境の削除"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>環境カードのアクション メニュー。</figcaption>
+            </figure>
+            <p>「デフォルトに設定」は、コンピュータの起動時に自動的に開く環境をマークします。別の環境がすでにデフォルトに設定されている場合は置き換えの確認が求められ、デフォルトの解除にも確認が求められます。「オプション」メニューからデフォルト環境を選択することもできます。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-27-env-picker.png"
+                alt="環境の一覧を表示するデフォルト環境の選択ウィンドウ"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>「オプション」メニューからデフォルト環境を選択します。</figcaption>
+            </figure>
+            <p>「環境の削除」（メニューまたは詳細画面から）は、環境とその項目をアプリから削除します。削除前に環境名を示す確認が表示され、この操作は元に戻せません。コンピュータ上のファイル、フォルダ、サイト自体は削除されません。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-25-delete-workspace-confirm.png"
+                alt="環境名と操作が元に戻せないことを示す環境削除の確認"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>環境は、環境名を示す確認の後にのみ削除されます。</figcaption>
+            </figure>
+
 <p> カードをデザインするときは、色と背景画像を選択します。各項目について、名前、説明、アドレスを編集したり、アドレスをコピーしたり、リスト内で移動したり、現在の環境から削除したりできます。 「使用して開く」は中の項目に保存されます Start-app Windows のデフォルトの関連付けのみを変更しません。 </p>
-<figure class="shot">
-<img alt="カラーパレットと背景画像を選択できるカードデザインパネル" height="560" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="900"/>
+            <figure class="shot">
+<img alt="カラーパレットと背景画像を選択できるカードデザインパネル" height="728" loading="lazy" src="../shots/doc-feat-13-design-popup-open.png" width="1024"/>
 <figcaption>カードのデザイン: 色と背景画像。</figcaption>
 </figure>
+            <p>項目行を右クリックするとアクションメニューが開きます。「アドレスの編集」ではアドレスのみを編集するパネルが開きます。「保存」ボタンは変更後にのみ表示され、「コピー」ボタンは完全なアドレスをコピーします。</p>
+            <figure class="shot">
+              <img
+                src="../shots/doc-feat-26-address-edit-popup.png"
+                alt="アドレスフィールド、「コピー」ボタン、「保存」ボタンを備えた項目アドレス編集パネル"
+                width="1024"
+                height="728"
+                loading="lazy"
+              />
+              <figcaption>項目アドレスの編集: 変更後にのみ保存でき、ワンクリックでコピーできます。</figcaption>
+            </figure>
+
 <p> 変更を保存せずに編集を終了すると、保存して終了するか、保存せずに終了するか、編集に戻るかの警告が表示されます。 </p>
-<figure class="shot">
-<img alt="「保存して終了」または「保存せずに終了」オプションによる未保存の変更の警告" height="560" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="900"/>
+            <figure class="shot">
+<img alt="「保存して終了」または「保存せずに終了」オプションによる未保存の変更の警告" height="728" loading="lazy" src="../shots/doc-feat-07-unsaved-dialog.png" width="1024"/>
 <figcaption>変更が保存されていない場合に警告を終了します。</figcaption>
 </figure>
 </section>
@@ -166,12 +254,30 @@
 <span class="doc-kicker">オペレーション</span>
 <h2>環境を起動し、開く前にテストする</h2>
 <p> 「run」コマンドは開く前に項目をチェックし、準備ができている項目、欠落している項目、サポートされていない項目、使用できない項目、または決定が必要な項目を分離します。決定が必要なアイテムは一般的なバイパスを受け取りません。リンクは http/https でのみ開き、ソフトウェアにはフルパスが必要です。 </p>
-<figure class="shot">
-<img alt="開く前の決定パネル。各項目の警告、「とにかく開く」ボタンと「キャンセル」ボタン、およびまだ何も開かれていないことの説明が表示されます。" height="560" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="900"/>
+            <figure class="shot">
+<img alt="開く前の決定パネル。各項目の警告、「とにかく開く」ボタンと「キャンセル」ボタン、およびまだ何も開かれていないことの説明が表示されます。" height="728" loading="lazy" src="../shots/doc-feat-09-decision-panel.png" width="1024"/>
 <figcaption> 開封前: 各アイテムについて正直に警告し、承認されるまで何も開封しません。 </figcaption>
 </figure>
 <p> 確認後、アプリケーションは Windows に各項目を開く要求を送信します。これが何を意味するかを理解することが重要です。送信されたリクエストは、目的のウィンドウが実際に開いたことを証明するものではありません。また、アプリは正確なアイテムがすでに開いているかどうかを確実に判断できないため、再度開くと重複が作成される可能性があります。ファイルが見つからない項目は、「ファイルが見つかりません」というメッセージが表示されて失敗します。 </p>
 </section>
+          <section id="settings" class="doc-section" data-doc>
+            <span class="doc-kicker">画面</span>
+            <h2>設定</h2>
+            <p>タイトルバーの「設定」ボタンで設定画面を開きます：更新の管理とウィンドウの動作。「ホーム」ボタンでメイン画面に戻ります。</p>
+            <p>システムトレイ：「ウィンドウを閉じてもトレイで実行を続ける」はデフォルトでオフです。オンの場合、ウィンドウを閉じると下書きを失わずに非表示になり、時計の横のアイコンでウィンドウを開いたり、環境を起動したり、完全に終了したりできます。この設定は Windows 起動時の実行には影響しません。</p>
+            <p>Windows 起動時：「Windows へのサインイン時に Start App を実行」は、セットアップ時に選択しない限りデフォルトでオフです。「環境を選択」でサインイン時に開く環境を決めます。この選択はメニューやカードのデフォルト設定と共有されます。サインイン時のみ：プログラム、ファイル、フォルダーは10秒後に開き、サイトはインターネットが検出されれば一緒に、そうでなければ接続が検出されてから最大25秒以内に、インターネットがなくても開きます。ブロックされた項目や利用できない項目はスキップされ、レポートに表示されます。ポータブル版では、アプリを別の場所に移動した後、スイッチを再度オンにする必要があります。</p>
+            <p>更新：アプリは起動のたびに1回だけ更新を確認し、作業を妨げず、配布が承認されたバージョンがある場合のみ通知を表示します。「更新を確認」ボタンで手動確認もできます。更新がある場合、「今すぐ更新」でアプリ内でダウンロードとインストールが行われます。データと設定は保持され、中間バージョンをスキップして最新版に直接更新されます。インターネット接続がなくてもアプリは通常どおり動作します。</p>
+            <p>言語と外観：インターフェース言語、昼/夜モード、テーマは無効として表示され、今後実装予定です。</p>
+            <p>設定画面はウィンドウより縦に長いため、スクロールします。以下の2つの図は画面を2つの部分に分けて示しています。最初が上部（システムトレイ、Windows 起動時の開始、更新の冒頭）、次がスクロール後の下部（更新、言語と外観）です。</p>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings-top.png" alt="設定画面の上部：システムトレイ、Windows 起動時の開始、更新セクションの冒頭" width="1024" height="728" loading="lazy">
+<figcaption>設定画面の上部：システムトレイと Windows 起動時の開始。</figcaption>
+</figure>
+<figure class="shot">
+<img src="../shots/doc-feat-30-settings.png" alt="設定画面の下部（スクロール後）：更新、および「今後実装予定」と表示された言語と外観" width="1024" height="728" loading="lazy">
+<figcaption>設定画面の下部：更新、言語と外観。</figcaption>
+</figure>
+          </section>
 <section class="doc-section" data-doc="" id="limits">
 <span class="doc-kicker">信頼性</span>
 <h2>既知の制限事項</h2>
@@ -181,7 +287,6 @@
 <li> 「すでにオープンしている」かどうかは確実にはわかりません。再開すると重複が作成される可能性があります。 </li>
 <li> キャプチャでは、タブ間を公然と切り替えてアドレスを読み取ることができます。 </li>
 <li> 部分的なキャプチャ結果または空のリストは、開いているものが何もないことを意味するわけではありません。 </li>
-<li> インターフェイスには環境の削除操作はありません。環境全体を削除することはできませんが、環境から項目を削除することはできます。 </li>
 <li> 「別の環境と共有」が表示される場合がありますが、無効になっています。 </li>
 </ul>
 </section>
