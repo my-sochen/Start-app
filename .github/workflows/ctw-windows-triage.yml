@@ -63,8 +63,8 @@ jobs:
                 Click (Find $w 'Options menu'); Click (Find $a::RootElement 'סביבה גלובלית')
                 if (!(Find $w 'Global environment title')) {throw 'Global page did not open'}
                 Shot "global-$mode"; Click (Find $w 'Home')
-                $g=Find $w 'Global environment title'; $home=Find $w 'New workspace button'
-                if (($g -and !$g.Current.IsOffscreen) -or !$home -or $home.Current.IsOffscreen) {throw 'Home not shown'}
+                $g=Find $w 'Global environment title'; $homeButton=Find $w 'New workspace button'
+                if (($g -and !$g.Current.IsOffscreen) -or !$homeButton -or $homeButton.Current.IsOffscreen) {throw 'Home not shown'}
                 Shot "home-$mode"; Write-Host "PASS: mouse returns Home ($mode)"
               } catch { $bad += "Global $mode : $_"; Shot "global-failure-$mode" }
             }
@@ -73,9 +73,13 @@ jobs:
               Click (Find $w 'Settings'); Shot 'settings-maximized'
               $work=[System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
               [void][U]::SetCursorPos([int]($work.Left+$work.Width/2),[int]($work.Top+$work.Height/2))
-              for($i=0;$i -lt 7;$i++) { [U]::mouse_event(0x0800,0,0,-360,[IntPtr]::Zero); Start-Sleep -Milliseconds 140 }
-              Shot 'settings-bottom'; $bottom=Find $w 'ערכת נושא'
-              $work=[System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
+              $bottom=$null
+              for($i=0;$i -lt 48;$i++) {
+                [U]::mouse_event(0x0800,0,0,-360,[IntPtr]::Zero); Start-Sleep -Milliseconds 80
+                $bottom=Find $w 'ערכת נושא'
+                if ($bottom -and !$bottom.Current.IsOffscreen -and $bottom.Current.BoundingRectangle.Bottom -le $work.Bottom) { break }
+              }
+              Shot 'settings-bottom'
               if (!$bottom -or $bottom.Current.IsOffscreen -or $bottom.Current.BoundingRectangle.Bottom -gt $work.Bottom) {throw 'Bottom settings are not on screen after scrolling'}
               Write-Host 'PASS: bottom settings visible on maximized window'
             } catch { $bad += "Settings: $_"; Shot 'settings-failure' }
