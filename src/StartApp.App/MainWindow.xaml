@@ -242,6 +242,16 @@
             </Grid>
         </Border>
         <Grid Grid.Row="2">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <!-- The capture view is a sibling. Do not leave its covered workspace controls in the tab order. -->
+                        <DataTrigger Binding="{Binding CaptureOpen}" Value="True">
+                            <Setter Property="IsEnabled" Value="False"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>

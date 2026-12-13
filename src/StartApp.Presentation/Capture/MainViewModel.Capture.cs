@@ -92,13 +92,17 @@ public sealed partial class MainViewModel
     public ICommand ConfirmCaptureDupGroupCommand { get; private set; } = null!;
     public ICommand CancelCaptureDupGroupCommand { get; private set; } = null!;
     private bool CaptureIdle => _captureDuplicates.IsIdle;
+    private bool CaptureCoveringScreenOpen => InSettings || InGlobalEnv || InAllItems;
+    private bool CanEnterCapture => !ReadOnly && !CaptureOpen && !CaptureCoveringScreenOpen &&
+        !UnsavedOpen && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending;
+
     private void InitCaptureCommands()
     {
-        CaptureNewCommand = Cmd(_ => StartCapture(CaptureStage.NewForm, true), _ => !ReadOnly && !CaptureOpen && InOverview && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
-        CaptureExistingCommand = Cmd(_ => StartCapture(CaptureStage.PickWorkspace, false), _ => !ReadOnly && !CaptureOpen && InOverview && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
-        OpenSettingsCommand = Cmd(_ => { RefreshWindowsStartup(); InAllItems = false; InGlobalEnv = false; InSettings = true; }, _ => !_inSettings);
+        CaptureNewCommand = Cmd(_ => StartCapture(CaptureStage.NewForm, true), _ => CanEnterCapture && InOverview);
+        CaptureExistingCommand = Cmd(_ => StartCapture(CaptureStage.PickWorkspace, false), _ => CanEnterCapture && InOverview);
+        OpenSettingsCommand = Cmd(_ => { if (CaptureOpen) return; RefreshWindowsStartup(); InAllItems = false; InGlobalEnv = false; InSettings = true; }, _ => !_inSettings && !CaptureOpen);
         CloseSettingsCommand = Cmd(_ => InSettings = false, _ => _inSettings);
-        AddFromOpenCommand = Cmd(_ => StartCapture(CaptureStage.SideBySide, false, Selected!.Id), _ => !ReadOnly && !CaptureOpen && InDetails && Selected != null && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
+        AddFromOpenCommand = Cmd(_ => StartCapture(CaptureStage.SideBySide, false, Selected?.Id), _ => CanEnterCapture && InDetails && Selected != null);
         CapturePickWorkspaceCommand = Cmd(p => EnterSideBySide(((Workspace)p!).Id), p => p is Workspace && _captureSession.Stage == CaptureStage.PickWorkspace);
         CaptureAddCommand = Cmd(_ => AddCaptured(), _ => IsCaptureSide && CaptureRows.Count > 0 && CaptureIdle && !ReadOnly);
         CaptureDropCommand = Cmd(p => DropCaptured((CaptureRow)p!), p => p is CaptureRow && IsCaptureSide && CaptureIdle && !ReadOnly);
@@ -132,6 +136,7 @@ public sealed partial class MainViewModel
     private void OnCaptureCheckChanged() { Raise(nameof(CaptureAddLabel)); Raise(nameof(CaptureSelectionText)); }
     private void StartCapture(CaptureStage stage, bool checkedByDefault, string? wsId = null)
     {
+        if (!CanEnterCapture || (stage == CaptureStage.SideBySide ? wsId is null || !InDetails : !InOverview)) return;
         CaptureRows.Clear(); CaptureNotes.Clear();
         StagedRows.Clear(); CaptureDupChoices.Clear(); _captureDuplicates.SingleTarget = null; CaptureDupGroupPending = false; CaptureSearch = "";
         Raise(nameof(CaptureAddLabel)); Raise(nameof(CaptureSelectionText)); Raise(nameof(CaptureEmpty)); Raise(nameof(CaptureDupSinglePending));
