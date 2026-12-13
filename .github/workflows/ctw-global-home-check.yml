@@ -1,0 +1,111 @@
+name: Validate CTW Global Environment Home fix
+on:
+  push:
+    branches: [ci/ctw-global-home-check]
+    paths: [.github/workflows/ctw-global-home-check.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Test regression against baseline and isolated candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > patch.diff <<'PATCH'
+          --- a/src/StartApp.Presentation/Shell/MainViewModel.cs
+          +++ b/src/StartApp.Presentation/Shell/MainViewModel.cs
+          @@ -275,7 +275,7 @@
+               {
+                   // Covering screens close first; details and create then leave through their own unsaved-changes guards.
+                   InSettings = false; InAllItems = false;
+          -        if (InGlobalEnv) { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }
+          +        if (InGlobalEnv) LeaveGlobalEnvironment();
+                   if (InCreate) { LeaveCreateScreen(); return; }
+                   if (InDetails) Back();
+               }
+          --- a/src/StartApp.Presentation/Shell/MainViewModel.GlobalEnv.cs
+          +++ b/src/StartApp.Presentation/Shell/MainViewModel.GlobalEnv.cs
+          @@ -82,11 +82,22 @@
+                       catch (Exception e) when (e is ArgumentException or InvalidOperationException) { GlobalEnvError = e.Message; GlobalConflictOpen = false; }
+                   }, _ => GlobalConflictOpen && _pendingGlobalMove != null && !ReadOnly);
+                   OpenGlobalEnvCommand = Cmd(_ => { InAllItems = false; InSettings = false; RefreshGlobalEnvRows(); InGlobalEnv = true; }, _ => !_inGlobalEnv);
+          -        CloseGlobalEnvCommand = Cmd(_ => { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }, _ => _inGlobalEnv && !ReadOnly);
+          +        CloseGlobalEnvCommand = Cmd(_ => LeaveGlobalEnvironment(), _ => _inGlobalEnv);
+                   StartGlobalAddCommand = Cmd(p => { if (p is GlobalListKind k) { AddingKind = k; NewEntryName = ""; NewEntryTarget = ""; NewEntryTypeIndex = k == GlobalListKind.Blacklist ? 1 : 0; GlobalEnvError = ""; } }, _ => _inGlobalEnv && !ReadOnly);
+                   ConfirmGlobalAddCommand = Cmd(_ => ConfirmGlobalAdd(), _ => !ReadOnly && _addingKind != null && !string.IsNullOrWhiteSpace(_newEntryName) && !string.IsNullOrWhiteSpace(_newEntryTarget));
+                   CancelGlobalAddCommand = Cmd(_ => { AddingKind = null; GlobalEnvError = ""; }, _ => _addingKind != null);
+                   RemoveGlobalEntryCommand = Cmd(p => { if (p is GlobalEntryRow row) RemoveGlobalEntry(row); }, p => !ReadOnly && p is GlobalEntryRow);
+          +    }
+          +
+          +    private void LeaveGlobalEnvironment()
+          +    {
+          +        // Leaving the page cancels any unconfirmed list move. It never touches the store.
+          +        _pendingGlobalMove = null;
+          +        GlobalConflictOpen = false;
+          +        GlobalConflictMessage = "";
+          +        InGlobalEnv = false;
+          +        AddingKind = null;
+          +        GlobalEnvError = "";
+               }
+           
+               private static ItemType GlobalEntryType(int index) => index switch { 0 => ItemType.Link, 1 => ItemType.Program, 2 => ItemType.File, _ => ItemType.Folder };
+          --- a/tests/StartApp.Presentation.Tests/Shell/HomeTabTests.cs
+          +++ b/tests/StartApp.Presentation.Tests/Shell/HomeTabTests.cs
+          @@ -1,3 +1,4 @@
+          +using StartApp.Core;
+           using StartApp.Presentation;
+           using StartApp.Storage.Json;
+           using Xunit;
+          @@ -28,6 +29,32 @@
+                   Assert.True(vm.InOverview);
+               }
+           
+          +    [Fact] public void Home_cancels_an_unconfirmed_global_conflict_without_changing_the_lists()
+          +    {
+          +        using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
+          +        const string target = "https://example.com/home-conflict";
+          +        vm.OpenGlobalEnvCommand.Execute(null);
+          +        foreach (var kind in new[] { GlobalListKind.Whitelist, GlobalListKind.Blacklist })
+          +        {
+          +            vm.StartGlobalAddCommand.Execute(kind);
+          +            vm.NewEntryTypeIndex = 0;
+          +            vm.NewEntryName = "sample";
+          +            vm.NewEntryTarget = target;
+          +            vm.ConfirmGlobalAddCommand.Execute(null);
+          +        }
+          +        Assert.True(vm.GlobalConflictOpen);
+          +        Assert.True(vm.GoHomeCommand.CanExecute(null));
+          +        vm.GoHomeCommand.Execute(null);
+          +        Assert.True(vm.InOverview);
+          +        Assert.False(vm.InGlobalEnv);
+          +        vm.OpenGlobalEnvCommand.Execute(null);
+          +        Assert.False(vm.GlobalConflictOpen);
+          +        Assert.Null(vm.AddingKind);
+          +        Assert.False(vm.MoveGlobalConflictCommand.CanExecute(null));
+          +        Assert.Contains(repo.Load().CaptureWhitelist, item => item.Target == target);
+          +        Assert.DoesNotContain(repo.Load().CaptureBlacklist, item => item.Target == target);
+          +    }
+          +
+               [Fact] public void Home_closes_the_all_items_screen()
+               {
+                   using var repo = new JsonStore(Tmp()); var vm = new MainViewModel(repo, new NotImplementedLauncher());
+          PATCH
+          filter='FullyQualifiedName~Home_cancels_an_unconfirmed_global_conflict_without_changing_the_lists'
+          git apply --include='tests/**' patch.diff
+          set +e
+          dotnet test tests/StartApp.Presentation.Tests -c Release --filter "$filter" > baseline.log 2>&1
+          ret=$?
+          set -e
+          cat baseline.log
+          test "$ret" -ne 0
+          grep -F 'Assert.False() Failure' baseline.log
+          git apply --include='src/**' patch.diff
+          dotnet test tests/StartApp.Presentation.Tests -c Release --filter 'FullyQualifiedName~HomeTabTests|FullyQualifiedName~ReviewInputTests|FullyQualifiedName~GlobalListStoreErrorTests'
+          dotnet build src/StartApp.App -c Release
