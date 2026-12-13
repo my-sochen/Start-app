@@ -114,7 +114,7 @@ public sealed partial class MainViewModel : ObservableBase
         // Feature initializers stay interleaved to preserve the existing command notification order.
         InitWorkspaceCreateCommands();
         // Workspace deletion remains unexposed; this is navigation only.
-        OpenDetailsCommand = Cmd(p => OpenDetails((Workspace)p!), p => p is Workspace);
+        OpenDetailsCommand = Cmd(p => OpenDetails((Workspace)p!), p => p is Workspace && !CaptureOpen);
         InitWorkspaceCardOpeningCommand();
         AddItemToCommand = Cmd(p => {
             var id = ((Workspace)p!).Id;
@@ -264,6 +264,7 @@ public sealed partial class MainViewModel : ObservableBase
     }
     private void OpenDetails(Workspace w)
     {
+        if (CaptureOpen) return;
         ClearPending(); ClearDup();
         // Resolve an open inline edit before switching workspace: a dirty one blocks the navigation with a
         // clear status (its edits stay bound to the workspace they started in - PR19 review); clean ones close.
@@ -273,6 +274,7 @@ public sealed partial class MainViewModel : ObservableBase
     }
     private void GoHome()
     {
+        if (CaptureOpen) return;
         // Covering screens close first; details and create then leave through their own unsaved-changes guards.
         InSettings = false; InAllItems = false;
         if (InGlobalEnv) { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }

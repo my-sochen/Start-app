@@ -5,7 +5,7 @@ namespace StartApp.App;
 
 /// <summary>Capture of open sites. When the optional Edge extension is connected, Edge's tabs come from the extension (all windows, no
 /// tab switching) and any other browser is still read through its address bar. When the extension is not connected, or does not answer,
-/// everything is read the way it always was. The result list and its duplicate handling are the same either way.</summary>
+/// the visible-window fallback is used; minimized Edge windows can be shown for explicit Capture. The result list and its duplicate handling are the same either way.</summary>
 public sealed class ExtensionFirstBrowserCapturer : ICooperativeCapturer
 {
     private const string EdgeProcess = "msedge";
@@ -21,7 +21,7 @@ public sealed class ExtensionFirstBrowserCapturer : ICooperativeCapturer
         try { tabs = _edgeTabs(cancellationToken).GetAwaiter().GetResult(); }
         catch (Exception e) when (e is System.IO.IOException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception) { tabs = null; }
         cancellationToken.ThrowIfCancellationRequested();
-        if (tabs is null) return new BrowserAddressBarCapturer(_exact).Scan(cancellationToken);    // no extension: the existing method, unchanged
+        if (tabs is null) return new BrowserAddressBarCapturer(_exact, restoreMinimizedEdge: true).Scan(cancellationToken);
         var items = new List<CapturedItem>(ExtensionTabCapture.Build(tabs, EdgePath(), _exact));
         var rest = new BrowserAddressBarCapturer(_exact, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { EdgeProcess }).Scan(cancellationToken);
         items.AddRange(rest.Items);

@@ -25,7 +25,7 @@
             <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FlowDirection" Value="RightToLeft"/><Setter Property="TextAlignment" Value="Left"/>
         </Style>
     </UserControl.Resources>
-    <Grid>
+    <Grid x:Name="SettingsLayout">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>

@@ -33,9 +33,33 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        LayoutUpdated += (_, _) => FitToWorkArea();
+        IsVisibleChanged += (_, _) => FitToWorkArea();
         DataContextChanged += (_, _) => { Detach(); Hook(); };
         Unloaded += (_, _) => { Detach(); _extensionTimer?.Stop(); };
         Loaded += (_, _) => { Hook(); RefreshExtensionStatus(); StartExtensionTimer(); };
+    }
+    private void FitToWorkArea()
+    {
+        if (!IsVisible || Window.GetWindow(this) is not { WindowState: WindowState.Maximized } window ||
+            System.Windows.PresentationSource.FromVisual(this)?.CompositionTarget is not { } target)
+        {
+            if (SettingsLayout.Margin.Top != 0 || SettingsLayout.Margin.Bottom != 0) SettingsLayout.Margin = new Thickness();
+            return;
+        }
+
+        // The borderless maximized surface can extend behind the taskbar. Clip the settings layout to
+        // the monitor's usable work area, not the full window, so its scroller can display the last row.
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero || ActualHeight <= 0) return;
+        var work = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
+        var top = PointToScreen(new Point(0, 0)).Y;
+        var bottom = PointToScreen(new Point(0, ActualHeight)).Y;
+        var fromDevice = target.TransformFromDevice;
+        var topInset = Math.Ceiling(Math.Max(0, work.Top - top) * fromDevice.M22);
+        var bottomInset = Math.Ceiling(Math.Max(0, bottom - work.Bottom) * fromDevice.M22);
+        var inset = new Thickness(0, topInset, 0, bottomInset);
+        if (SettingsLayout.Margin != inset) SettingsLayout.Margin = inset;
     }
     private void Hook()
     {

@@ -52,14 +52,39 @@ public partial class App : Application
 public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
 {
     private readonly bool _exactEvidence;
+    private readonly bool _restoreMinimizedEdge;
     private readonly IReadOnlySet<string> _skipProcesses;
     /// <param name="skipProcesses">Browser process names another source already covers (for example "msedge" when the extension lists its tabs); their windows are not scanned.</param>
-    public BrowserAddressBarCapturer(bool exactEvidence = false, IReadOnlySet<string>? skipProcesses = null) { _exactEvidence = exactEvidence; _skipProcesses = skipProcesses ?? new HashSet<string>(); }
+    public BrowserAddressBarCapturer(bool exactEvidence = false, IReadOnlySet<string>? skipProcesses = null, bool restoreMinimizedEdge = false)
+    { _exactEvidence = exactEvidence; _skipProcesses = skipProcesses ?? new HashSet<string>(); _restoreMinimizedEdge = restoreMinimizedEdge; }
     private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave" };
     private delegate bool EnumProc(IntPtr h, IntPtr l);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr h, int command);
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr h, System.Text.StringBuilder name, int size);
+    private const int ShowWithoutActivating = 4;
+    private static bool IsEdgeBrowserWindow(IntPtr hwnd, int processId)
+    {
+        GetWindowThreadProcessId(hwnd, out var current);
+        var name = new System.Text.StringBuilder(64);
+        return current == (uint)processId && GetClassName(hwnd, name, name.Capacity) > 0 && name.ToString() == "Chrome_WidgetWin_1";
+    }
+    private static bool RestoreEdgeWindow(IntPtr hwnd, int processId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!IsEdgeBrowserWindow(hwnd, processId) || !ShowWindowAsync(hwnd, ShowWithoutActivating)) return false;
+        var wait = System.Diagnostics.Stopwatch.StartNew();
+        while (IsIconic(hwnd) && wait.ElapsedMilliseconds < 750)
+        {
+            if (token.WaitHandle.WaitOne(25)) token.ThrowIfCancellationRequested();
+        }
+        token.ThrowIfCancellationRequested();
+        return IsEdgeBrowserWindow(hwnd, processId) && !IsIconic(hwnd);
+    }
     private static readonly SemaphoreSlim ScanGate = new(1, 1);
     public CaptureScan Scan() => Scan(CancellationToken.None);
     public CaptureScan Scan(CancellationToken cancellationToken)
@@ -79,7 +104,7 @@ public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
         // The exe path of each browser process is captured up front so a found site can keep its source browser as the
         // item's default browser (spec Nov 11). The path can be unreadable (e.g. an elevated browser); the site is still
         // captured, just without a retained browser.
-        var paths = new Dictionary<int, string?>();
+        var paths = new Dictionary<int, (string? Path, bool Edge)>();
         foreach (var p in System.Diagnostics.Process.GetProcesses())
         {
             // Process handles must still be disposed even after cancellation; don't throw before finally.
@@ -89,7 +114,7 @@ public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
                 string? exe = null;
                 try { exe = p.MainModule?.FileName; }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
-                paths[p.Id] = exe;
+                paths[p.Id] = (exe, p.ProcessName.Equals("msedge", StringComparison.OrdinalIgnoreCase));
             }
             catch (InvalidOperationException) { }
             finally { p.Dispose(); } // every enumerated Process (including all Chromium children) releases its handle on every branch
@@ -102,7 +127,17 @@ public sealed class BrowserAddressBarCapturer : ICooperativeCapturer
         {
             cancellationToken.ThrowIfCancellationRequested();
             windowFocus.ObserveBrowser(hwnd);
-            var browserPath = paths.TryGetValue(pid, out var bp) ? bp : null;
+            var (browserPath, isEdge) = paths[pid];
+            // Only explicit Capture opts in, and only when the extension could not supply the tabs.
+            // Keep restored windows visible; do not start Edge or change subsequent window state.
+            if (_restoreMinimizedEdge && isEdge && IsIconic(hwnd))
+            {
+                if (!RestoreEdgeWindow(hwnd, pid, cancellationToken))
+                {
+                    notes.Add("A minimized Edge window could not be restored; its tabs may be missing.");
+                    continue;
+                }
+            }
             System.Windows.Automation.AutomationElement? originallySelected = null;
             try
             {
