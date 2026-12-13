@@ -1,0 +1,376 @@
+name: CTW Capture keyboard check
+on:
+  push:
+    branches: [ci/ctw-capture-keyboard-check]
+    paths: [.github/workflows/ctw-capture-keyboard-check.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: bf78a521157bbbe31d2286a9693a2e74eacbbec1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare verified installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/my-sochen/Start-app/actions/artifacts/16672030676/zip > approved.exe
+          echo '29058eafb3dd33b8ee29e0c9188c4e7c51ac79759c31765e725766edb7342f39  approved.exe' | sha256sum -c -
+      - name: Build isolated focus candidate and test command guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > candidate.patch <<'PATCH'
+          --- a/src/StartApp.Presentation/Capture/MainViewModel.Capture.cs
+          +++ b/src/StartApp.Presentation/Capture/MainViewModel.Capture.cs
+          @@ -92,13 +92,17 @@
+               public ICommand ConfirmCaptureDupGroupCommand { get; private set; } = null!;
+               public ICommand CancelCaptureDupGroupCommand { get; private set; } = null!;
+               private bool CaptureIdle => _captureDuplicates.IsIdle;
+          +    private bool CaptureCoveringScreenOpen => InSettings || InGlobalEnv || InAllItems;
+          +    private bool CanEnterCapture => !ReadOnly && !CaptureOpen && !CaptureCoveringScreenOpen &&
+          +        !UnsavedOpen && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending;
+          +
+               private void InitCaptureCommands()
+               {
+          -        CaptureNewCommand = Cmd(_ => StartCapture(CaptureStage.NewForm, true), _ => !ReadOnly && !CaptureOpen && InOverview && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
+          -        CaptureExistingCommand = Cmd(_ => StartCapture(CaptureStage.PickWorkspace, false), _ => !ReadOnly && !CaptureOpen && InOverview && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
+          -        OpenSettingsCommand = Cmd(_ => { RefreshWindowsStartup(); InAllItems = false; InGlobalEnv = false; InSettings = true; }, _ => !_inSettings);
+          +        CaptureNewCommand = Cmd(_ => StartCapture(CaptureStage.NewForm, true), _ => CanEnterCapture && InOverview);
+          +        CaptureExistingCommand = Cmd(_ => StartCapture(CaptureStage.PickWorkspace, false), _ => CanEnterCapture && InOverview);
+          +        OpenSettingsCommand = Cmd(_ => { if (CaptureOpen) return; RefreshWindowsStartup(); InAllItems = false; InGlobalEnv = false; InSettings = true; }, _ => !_inSettings && !CaptureOpen);
+                   CloseSettingsCommand = Cmd(_ => InSettings = false, _ => _inSettings);
+          -        AddFromOpenCommand = Cmd(_ => StartCapture(CaptureStage.SideBySide, false, Selected!.Id), _ => !ReadOnly && !CaptureOpen && InDetails && Selected != null && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending);
+          +        AddFromOpenCommand = Cmd(_ => StartCapture(CaptureStage.SideBySide, false, Selected?.Id), _ => CanEnterCapture && InDetails && Selected != null);
+                   CapturePickWorkspaceCommand = Cmd(p => EnterSideBySide(((Workspace)p!).Id), p => p is Workspace && _captureSession.Stage == CaptureStage.PickWorkspace);
+                   CaptureAddCommand = Cmd(_ => AddCaptured(), _ => IsCaptureSide && CaptureRows.Count > 0 && CaptureIdle && !ReadOnly);
+                   CaptureDropCommand = Cmd(p => DropCaptured((CaptureRow)p!), p => p is CaptureRow && IsCaptureSide && CaptureIdle && !ReadOnly);
+          @@ -132,6 +136,7 @@
+               private void OnCaptureCheckChanged() { Raise(nameof(CaptureAddLabel)); Raise(nameof(CaptureSelectionText)); }
+               private void StartCapture(CaptureStage stage, bool checkedByDefault, string? wsId = null)
+               {
+          +        if (!CanEnterCapture || (stage == CaptureStage.SideBySide ? wsId is null || !InDetails : !InOverview)) return;
+                   CaptureRows.Clear(); CaptureNotes.Clear();
+                   StagedRows.Clear(); CaptureDupChoices.Clear(); _captureDuplicates.SingleTarget = null; CaptureDupGroupPending = false; CaptureSearch = "";
+                   Raise(nameof(CaptureAddLabel)); Raise(nameof(CaptureSelectionText)); Raise(nameof(CaptureEmpty)); Raise(nameof(CaptureDupSinglePending));
+          --- a/src/StartApp.Presentation/Shell/MainViewModel.GlobalEnv.cs
+          +++ b/src/StartApp.Presentation/Shell/MainViewModel.GlobalEnv.cs
+          @@ -81,7 +81,7 @@
+                       } catch (Exception e) when (IsGlobalStoreFailure(e)) { ReportGlobalStoreFailure(e); }
+                       catch (Exception e) when (e is ArgumentException or InvalidOperationException) { GlobalEnvError = e.Message; GlobalConflictOpen = false; }
+                   }, _ => GlobalConflictOpen && _pendingGlobalMove != null && !ReadOnly);
+          -        OpenGlobalEnvCommand = Cmd(_ => { InAllItems = false; InSettings = false; RefreshGlobalEnvRows(); InGlobalEnv = true; }, _ => !_inGlobalEnv);
+          +        OpenGlobalEnvCommand = Cmd(_ => { if (CaptureOpen) return; InAllItems = false; InSettings = false; RefreshGlobalEnvRows(); InGlobalEnv = true; }, _ => !_inGlobalEnv && !CaptureOpen);
+                   CloseGlobalEnvCommand = Cmd(_ => { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }, _ => _inGlobalEnv && !ReadOnly);
+                   StartGlobalAddCommand = Cmd(p => { if (p is GlobalListKind k) { AddingKind = k; NewEntryName = ""; NewEntryTarget = ""; NewEntryTypeIndex = k == GlobalListKind.Blacklist ? 1 : 0; GlobalEnvError = ""; } }, _ => _inGlobalEnv && !ReadOnly);
+                   ConfirmGlobalAddCommand = Cmd(_ => ConfirmGlobalAdd(), _ => !ReadOnly && _addingKind != null && !string.IsNullOrWhiteSpace(_newEntryName) && !string.IsNullOrWhiteSpace(_newEntryTarget));
+          --- a/src/StartApp.Presentation/Items/MainViewModel.AllItems.cs
+          +++ b/src/StartApp.Presentation/Items/MainViewModel.AllItems.cs
+          @@ -39,6 +39,7 @@
+               }
+               private void ShowAllItems()
+               {
+          +        if (CaptureOpen) return;
+                   void Show() { ItemEditOpen = false; AddressEditOpen = false; OpenWithOpen = false; InCreate = false; InDetails = false; InSettings = false; InGlobalEnv = false; _allItemsSearch = ""; Raise(nameof(AllItemsSearch)); RefreshAllItems(); InAllItems = true; }
+                   if (DetailsDirty || ItemEditDirty || AddressEditDirty || DesignDirty || CreateDirty) { MarkUnsavedHost(InCreate && CreateDirty, ItemEditDirty, AddressEditDirty, DesignDirty); _unsavedExit.Continuation = Show; UnsavedOpen = true; return; }
+                   Show();
+          --- a/src/StartApp.Presentation/Shell/MainViewModel.cs
+          +++ b/src/StartApp.Presentation/Shell/MainViewModel.cs
+          @@ -114,7 +114,7 @@
+                   // Feature initializers stay interleaved to preserve the existing command notification order.
+                   InitWorkspaceCreateCommands();
+                   // Workspace deletion remains unexposed; this is navigation only.
+          -        OpenDetailsCommand = Cmd(p => OpenDetails((Workspace)p!), p => p is Workspace);
+          +        OpenDetailsCommand = Cmd(p => OpenDetails((Workspace)p!), p => p is Workspace && !CaptureOpen);
+                   InitWorkspaceCardOpeningCommand();
+                   AddItemToCommand = Cmd(p => {
+                       var id = ((Workspace)p!).Id;
+          @@ -264,6 +264,7 @@
+               }
+               private void OpenDetails(Workspace w)
+               {
+          +        if (CaptureOpen) return;
+                   ClearPending(); ClearDup();
+                   // Resolve an open inline edit before switching workspace: a dirty one blocks the navigation with a
+                   // clear status (its edits stay bound to the workspace they started in - PR19 review); clean ones close.
+          @@ -273,6 +274,7 @@
+               }
+               private void GoHome()
+               {
+          +        if (CaptureOpen) return;
+                   // Covering screens close first; details and create then leave through their own unsaved-changes guards.
+                   InSettings = false; InAllItems = false;
+                   if (InGlobalEnv) { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }
+          --- /dev/null
+          +++ b/tests/StartApp.Presentation.Tests/Capture/CaptureNavigationTests.cs
+          @@ -0,0 +1,80 @@
+          +using StartApp.Core;
+          +using StartApp.Presentation;
+          +using StartApp.Storage.Json;
+          +
+          +namespace StartApp.Presentation.Tests;
+          +
+          +public class CaptureNavigationTests
+          +{
+          +    private static JsonStore Repo() => new(Path.Combine(Path.GetTempPath(), "ctw-nav-" + Guid.NewGuid(), "store.json"));
+          +    private sealed class FixtureCapturer : IOpenItemCapturer
+          +    {
+          +        public CaptureScan Scan() => new(new[] { new CapturedItem(ItemType.Folder, "sample", @"C:\sample") }, Array.Empty<string>());
+          +    }
+          +
+          +    [Fact]
+          +    public async Task Covering_navigation_never_opens_over_capture_or_discards_its_selection()
+          +    {
+          +        using var repo = Repo();
+          +        var vm = new MainViewModel(repo, new NotImplementedLauncher(), capturer: new FixtureCapturer()) { ScanMinVisible = TimeSpan.Zero };
+          +        vm.CaptureNewCommand.Execute(null);
+          +        await vm.CurrentScan!;
+          +        var selected = Assert.Single(vm.CaptureRows);
+          +        selected.IsChecked = false;
+          +        foreach (var command in new[] { vm.OpenSettingsCommand, vm.OpenGlobalEnvCommand, vm.OpenAllItemsCommand, vm.GoHomeCommand })
+          +        {
+          +            Assert.False(command.CanExecute(null));
+          +            command.Execute(null);
+          +            Assert.True(vm.CaptureOpen);
+          +        }
+          +        vm.ShowCreateScreen();
+          +        Assert.False(vm.InCreate || vm.InSettings || vm.InGlobalEnv || vm.InAllItems);
+          +        Assert.Same(selected, Assert.Single(vm.CaptureRows));
+          +        Assert.False(selected.IsChecked);
+          +        Assert.True(vm.CaptureCloseCommand.CanExecute(null));
+          +        vm.CaptureCloseCommand.Execute(null);
+          +        Assert.True(vm.OpenSettingsCommand.CanExecute(null));
+          +        Assert.True(vm.OpenGlobalEnvCommand.CanExecute(null));
+          +        Assert.True(vm.OpenAllItemsCommand.CanExecute(null));
+          +    }
+          +
+          +    [Theory]
+          +    [InlineData("settings", false)]
+          +    [InlineData("global", false)]
+          +    [InlineData("all-items", false)]
+          +    [InlineData("settings", true)]
+          +    [InlineData("global", true)]
+          +    public void Capture_cannot_start_under_a_covering_page_even_when_invoked_directly(string page, bool fromDetails)
+          +    {
+          +        using var repo = Repo();
+          +        var vm = new MainViewModel(repo, new NotImplementedLauncher(), capturer: new FixtureCapturer());
+          +        if (fromDetails)
+          +        {
+          +            vm.NewName = "disposable";
+          +            vm.CreateAndOpenDetails();
+          +            Assert.True(vm.InDetails);
+          +            Assert.True(vm.AddFromOpenCommand.CanExecute(null));
+          +        }
+          +        else
+          +        {
+          +            Assert.True(vm.InOverview);
+          +            Assert.True(vm.CaptureNewCommand.CanExecute(null));
+          +            Assert.True(vm.CaptureExistingCommand.CanExecute(null));
+          +        }
+          +        var command = page switch { "settings" => vm.OpenSettingsCommand, "global" => vm.OpenGlobalEnvCommand, _ => vm.OpenAllItemsCommand };
+          +        Assert.True(command.CanExecute(null));
+          +        command.Execute(null);
+          +        Assert.True(page switch { "settings" => vm.InSettings, "global" => vm.InGlobalEnv, _ => vm.InAllItems });
+          +        foreach (var capture in new[] { vm.CaptureNewCommand, vm.CaptureExistingCommand, vm.AddFromOpenCommand })
+          +        {
+          +            Assert.False(capture.CanExecute(null));
+          +            capture.Execute(null);
+          +            Assert.False(vm.CaptureOpen);
+          +            Assert.Null(vm.CurrentScan);
+          +        }
+          +        Assert.True(vm.GoHomeCommand.CanExecute(null));
+          +        vm.GoHomeCommand.Execute(null);
+          +        Assert.True(vm.CaptureNewCommand.CanExecute(null));
+          +        Assert.True(vm.CaptureExistingCommand.CanExecute(null));
+          +    }
+          +}
+          --- a/src/StartApp.App/MainWindow.xaml
+          +++ b/src/StartApp.App/MainWindow.xaml
+          @@ -242,6 +242,16 @@
+                       </Grid>
+                   </Border>
+                   <Grid Grid.Row="2">
+          +            <Grid.Style>
+          +                <Style TargetType="Grid">
+          +                    <Style.Triggers>
+          +                        <!-- The capture view is a sibling. Do not leave its covered workspace controls in the tab order. -->
+          +                        <DataTrigger Binding="{Binding CaptureOpen}" Value="True">
+          +                            <Setter Property="IsEnabled" Value="False"/>
+          +                        </DataTrigger>
+          +                    </Style.Triggers>
+          +                </Style>
+          +            </Grid.Style>
+                       <Grid.RowDefinitions>
+                           <RowDefinition Height="*"/>
+                           <RowDefinition Height="Auto"/>
+          PATCH
+          git apply candidate.patch
+          dotnet test tests/StartApp.Presentation.Tests -c Release --filter 'FullyQualifiedName~CaptureNavigationTests|FullyQualifiedName~CaptureAsyncScanTests|FullyQualifiedName~HomeTabTests'
+          dotnet build src/StartApp.App -c Release -o candidate-bin
+      - name: Install the exact approved executable in this disposable runner
+        shell: pwsh
+        run: |
+          $p=Start-Process "$PWD/approved.exe" -ArgumentList '/VERYSILENT','/NORESTART','/TASKS="!launchafter,!desktopicon,!startup"' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+      - name: Compare actual Home mouse clicks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class U {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);
+          }
+          '@
+          $a=[System.Windows.Automation.AutomationElement]; $s=[System.Windows.Automation.TreeScope]
+          function Find($root,$name) { $root.FindFirst($s::Descendants, [System.Windows.Automation.PropertyCondition]::new($a::NameProperty,$name)) }
+          function Click($el) {
+            if (!$el -or $el.Current.IsOffscreen -or !$el.Current.IsEnabled) { throw 'Target not visible and enabled' }
+            $r=$el.Current.BoundingRectangle
+            [void][U]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
+            [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 600
+          }
+          function Shot($name) {
+            $r=[System.Windows.Forms.Screen]::FromHandle($h).Bounds
+            $b=[Drawing.Bitmap]::new($r.Width,$r.Height); $g=[Drawing.Graphics]::FromImage($b)
+            try { $g.CopyFromScreen($r.X,$r.Y,0,0,$b.Size); $b.Save("$PWD/evidence/$name.png") } finally { $g.Dispose(); $b.Dispose() }
+          }
+          function Visible($el) { $null -ne $el -and !$el.Current.IsOffscreen }
+          function PhysicalClick($el) {
+            if (!(Visible $el)) { throw 'Click target is not visible' }
+            $r=$el.Current.BoundingRectangle
+            [void][U]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
+            [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 650
+          }
+          function Menu($name) {
+            $and=[System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($a::NameProperty,$name),[System.Windows.Automation.PropertyCondition]::new($a::ControlTypeProperty,[System.Windows.Automation.ControlType]::MenuItem))
+            $item=$a::RootElement.FindFirst($s::Descendants,$and)
+            if (!$item -or !$item.Current.IsEnabled) { throw "Menu item unavailable: $name" }
+            $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 650
+          }
+          function EnterGlobal { Click (Find $w 'Options menu'); Menu 'סביבה גלובלית' }
+          function StartCapture {
+            Click (Find $w 'Capture'); Menu 'סביבה חדשה'
+            $list=$null
+            for ($i=0;$i -lt 75;$i++) {
+              $list=Find $w 'Open now list'
+              if ((Visible $list) -and ($list.Current.Name -eq 'Open now list') -and !(Visible (Find $w 'סורק מה פתוח עכשיו...')) -and $i -ge 35) { return }
+              Start-Sleep -Milliseconds 250
+            }
+            if (!(Visible $list)) { throw 'Capture list not visible' }
+            throw 'Capture did not settle'
+          }
+          function Key($keys) { [System.Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 140 }
+          function Press($el,$key) {
+            if (!(Visible $el) -or !$el.Current.IsEnabled) { throw 'Keyboard target unavailable' }
+            $el.SetFocus(); Start-Sleep -Milliseconds 150
+            if (!$a::FocusedElement.Current.HasKeyboardFocus -or $a::FocusedElement.Current.Name -ne $el.Current.Name) { throw "Failed to focus $($el.Current.Name)" }
+            Key $key
+          }
+          function CountSelection {
+            $el=$w.FindFirst($s::Descendants,[System.Windows.Automation.PropertyCondition]::new($a::AutomationIdProperty,'CaptureSelectedCount'))
+            $el.Current.Name
+          }
+          function ObserveTab($direction,$marker) {
+            for ($i=0;$i -lt 52;$i++) {
+              Key $direction
+              $f=$a::FocusedElement; if (!$f) {continue}
+              if ($f.Current.Name -match $marker) { return $f }
+            }
+            return $null
+          }
+          $results=@(); $store=Join-Path $env:LOCALAPPDATA 'CTWLauncher/store.json'
+          New-Item -ItemType Directory -Force (Split-Path $store) | Out-Null
+          $seed=@{schemaVersion=7;items=@{sample=@{id='sample';type='program';name='Notepad';target="$env:WINDIR\System32\notepad.exe"}};workspaces=@(@{id='one';name='Keyboard fixture';items=@(@{id='member';itemId='sample'})});customCategories=@();globalItems=@();captureWhitelist=@();captureBlacklist=@()}
+          foreach ($build in @('approved','candidate')) { foreach ($hostName in @('overview','details')) {
+            $seed | ConvertTo-Json -Depth 9 | Set-Content -Encoding utf8 $store
+            $np=Start-Process notepad -PassThru
+            $exe=if ($build -eq 'approved') { "$env:LOCALAPPDATA/Programs/StartApp/StartApp.App.exe" } else { "$PWD/candidate-bin/StartApp.App.exe" }
+            $p=Start-Process $exe -PassThru
+            try {
+              $w=$null
+              for ($i=0;$i -lt 80 -and !$w;$i++) {
+                if ($p.HasExited) {throw 'App quit'}
+                $found=$a::RootElement.FindFirst($s::Children,[System.Windows.Automation.PropertyCondition]::new($a::ProcessIdProperty,[int]$p.Id))
+                if ($found -and (Find $found 'New workspace button')) { $w=$found; break }
+                Start-Sleep -Milliseconds 250
+              }
+              if (!$w) {throw 'No ready app window'}
+              $h=[IntPtr]$w.Current.NativeWindowHandle; [void][U]::SetForegroundWindow($h)
+              Click (Find $w 'Maximize window')
+              if ($hostName -eq 'details') {
+                $card=Find $w 'Keyboard fixture'; Click $card
+                if (!(Visible (Find $w 'Workspace heading'))) {throw 'Details host not open'}
+                Click (Find $w 'Add from open items')
+                Start-Sleep -Seconds 11
+              } else { StartCapture }
+              $close=Find $w 'Close capture'; $close.SetFocus()
+              Start-Sleep -Milliseconds 220
+              $tab=ObserveTab '{TAB}' '^(שגר|\+?\s*הוסף אייטם|Workspace search|New workspace button|Workspace name)$'
+              $close.SetFocus(); Start-Sleep -Milliseconds 220
+              $shift=ObserveTab '+{TAB}' '^(שגר|\+?\s*הוסף אייטם|Workspace search|New workspace button|Workspace name)$'
+              $reachable=[bool]($tab -or $shift); $covered=$false
+              if ($reachable) {
+                $target=if ($shift) {$shift} else {$tab}
+                $launch=Find $w 'שגר'
+                if ($launch -and $launch.Current.IsEnabled) { $target=$launch }
+                Shot "$build-$hostName-background-focus"
+                Press $target '{ENTER}'
+                Start-Sleep -Milliseconds 500
+                $covered=(Visible (Find $w 'Opening selection')) -or !(Visible (Find $w 'Close capture'))
+                if ($covered) { Shot "$build-$hostName-overlap" }
+              }
+              $results+=@{build=$build;host=$hostName;backgroundReachable=$reachable;coveringDialog=$covered}
+              if ($build -eq 'candidate') {
+                if ($reachable) {throw 'Candidate let keyboard focus enter the covered workspace'}
+                $list=Find $w 'Open now list'
+                $check=$list.FindFirst($s::Descendants,[System.Windows.Automation.PropertyCondition]::new($a::ControlTypeProperty,[System.Windows.Automation.ControlType]::CheckBox))
+                $old=CountSelection; Press $check ' '; if ((CountSelection) -eq $old) {throw 'Capture selection did not respond to Space'}
+                Shot "$hostName-selection"
+                if ($hostName -eq 'overview') {
+                  (Find $w 'Capture workspace name').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('Keyboard capture save')
+                  Press (Find $w 'Close capture') '{ENTER}'
+                  if (!(Visible (Find $w 'Back to editing'))) {throw 'Unsaved capture dialog did not open'}
+                  Shot 'capture-unsaved-dialog'
+                  Press (Find $w 'Back to editing') ' '
+                  if (!(Visible (Find $w 'Close capture')) -or (Visible (Find $w 'Back to editing'))) {throw 'Did not return to Capture from its dialog'}
+                  Press (Find $w 'Create workspace from capture') '{ENTER}'
+                  if (Visible (Find $w 'Close capture')) {throw 'Saving did not exit Capture'}
+                  if (!(Visible (Find $w 'Workspace heading'))) {throw 'Saving did not open details'}
+                } else {
+                  Press (Find $w 'Close capture') ' '
+                  if (Visible (Find $w 'Close capture')) {throw 'Close did not exit Capture'}
+                  if (!(Visible (Find $w 'Workspace heading'))) {throw 'Close did not restore details'}
+                }
+                Press (Find $w 'Home') '{ENTER}'
+                if (!(Visible (Find $w 'New workspace button'))) {throw 'Home key activation did not restore overview'}
+                Shot "$hostName-home-restored"
+                $results+=@{build=$build;host=$hostName;selection=$true;returned=$true}
+              }
+            } catch { $results+=@{build=$build;host=$hostName;error="$_"}; Write-Warning "${build}/${hostName}: $_"; if ($h) {Shot "$build-$hostName-error"} }
+            finally { if (!$p.HasExited) {Stop-Process -Id $p.Id; $p.WaitForExit()}; if (!$np.HasExited) { Stop-Process -Id $np.Id } }
+          } }
+          $results | ConvertTo-Json -Depth 3 | Set-Content evidence/results.json
+          if (@($results | Where-Object error).Count -or @($results | Where-Object returned).Count -ne 2) { throw 'Probe assertion or fixture failed' }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ctw-capture-keyboard-check
+          path: evidence/
+          retention-days: 5
