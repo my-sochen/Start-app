@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
     private void InitCategoryEntryCommand()
     {
         EditCategoryPopupCommand = Cmd(p => BeginCategoryEdit((Workspace)p!), p => p is Workspace && !DuplicateNameOpen && !ReadOnly);
-        ManageCategoriesCommand = Cmd(p => BeginCategoryManagement(p as string), _ => !DuplicateNameOpen && !ReadOnly);
+        ManageCategoriesCommand = Cmd(p => BeginCategoryManagement(p as string), _ => !DuplicateNameOpen && !ReadOnly && !CaptureOpen);
         NewCategoryCommand = Cmd(p => BeginAddCategory(p), p => !DuplicateNameOpen && !ReadOnly && (p is Workspace || p is string));
     }
 
@@ -107,6 +107,7 @@ public sealed partial class MainViewModel
     }
     private void BeginCategoryManagement(string? target)
     {
+        if (CaptureOpen) return; // Capture stays on top; the menu entry is disabled in that state.
         CategoryAddOnly = false;
         _categoryEdit.Target = target switch { "create" => CategoryEditTarget.CreateDraft, "details" => CategoryEditTarget.DetailsDraft, _ => CategoryEditTarget.Catalog };
         _categoryEdit.WorkspaceId = Selected?.Id ?? "";

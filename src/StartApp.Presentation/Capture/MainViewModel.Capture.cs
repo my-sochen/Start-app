@@ -93,7 +93,7 @@ public sealed partial class MainViewModel
     public ICommand CancelCaptureDupGroupCommand { get; private set; } = null!;
     private bool CaptureIdle => _captureDuplicates.IsIdle;
     private bool CaptureCoveringScreenOpen => InSettings || InGlobalEnv || InAllItems;
-    private bool CanEnterCapture => !ReadOnly && !CaptureOpen && !CaptureCoveringScreenOpen &&
+    private bool CanEnterCapture => !ReadOnly && !CaptureOpen && !CaptureCoveringScreenOpen && !CategoryEditOpen &&
         !UnsavedOpen && !IsChecking && !IsLaunching && !SelectionPending && !OpenDecisionPending;
 
     private void InitCaptureCommands()

@@ -29,7 +29,7 @@ public partial class MainWindow
         menu.Items.Add(ActionItem("הגדר סביבה כברירת מחדל", () => OpenDefaultEnvPicker(vm)));
         menu.Items.Add(CommandItem("אייטמים", vm.OpenAllItemsCommand));
         menu.Items.Add(CommandItem("סביבה גלובלית", vm.OpenGlobalEnvCommand));
-        menu.Items.Add(ActionItem("קטגוריות", () => { if (vm.ManageCategoriesCommand.CanExecute("catalog")) vm.ManageCategoriesCommand.Execute("catalog"); }));
+        menu.Items.Add(CommandItem("קטגוריות", vm.ManageCategoriesCommand, "catalog"));
         menu.Items.Add(CommandItem("סנכרן את כל האתרים", vm.SyncAllSitesCommand));
         // Design-only until the results screen exists (designer note 21.11 19:14: the new-feature rows are placeholders).
         menu.Items.Add(new MenuItem { Header = "תוצאות פתיחה אחרונה", IsEnabled = false });
@@ -58,5 +58,6 @@ public partial class MainWindow
     }
 
     private static MenuItem CommandItem(string header,System.Windows.Input.ICommand command)=>ActionMenu.Command(header,command);
+    private static MenuItem CommandItem(string header,System.Windows.Input.ICommand command,object parameter){var item=ActionMenu.Command(header,command);item.CommandParameter=parameter;return item;}
     private static MenuItem ActionItem(string header,Action action)=>ActionMenu.Action(header,action);
 }
