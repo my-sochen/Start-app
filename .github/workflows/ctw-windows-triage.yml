@@ -47,9 +47,16 @@ jobs:
           $p=Start-Process "$PWD/app-bin/StartApp.App.exe" -PassThru
           $bad=@()
           try {
-            for ($i=0;$i -lt 80;$i++) { $p.Refresh(); if ($p.MainWindowHandle) {break}; if ($p.HasExited) {throw 'App quit'}; Start-Sleep -Milliseconds 250 }
-            $h=$p.MainWindowHandle; if (!$h) {throw 'No window'}
-            [void][U]::SetForegroundWindow($h); $w=$a::FromHandle($h)
+            $w=$null
+            for ($i=0;$i -lt 80 -and !$w;$i++) {
+              if ($p.HasExited) {throw 'App quit'}
+              $candidate=$a::RootElement.FindFirst($s::Children,[System.Windows.Automation.PropertyCondition]::new($a::ProcessIdProperty,[int]$p.Id))
+              if ($candidate -and (Find $candidate 'New workspace button')) { $w=$candidate; break }
+              Start-Sleep -Milliseconds 250
+            }
+            if (!$w) {throw 'No ready app window'}
+            $h=[IntPtr]$w.Current.NativeWindowHandle
+            [void][U]::SetForegroundWindow($h)
             foreach ($mode in @('Normal','Maximized')) {
               if ($mode -eq 'Maximized') { Click (Find $w 'Maximize window') }
               try {
@@ -64,8 +71,8 @@ jobs:
             try {
               if (!(Find $w 'Restore window')) {throw 'Window did not maximize'}
               Click (Find $w 'Settings'); Shot 'settings-maximized'
-              $r=(Find $w 'Settings title').Current.BoundingRectangle
-              [void][U]::SetCursorPos([int]($r.X-40),[int]($r.Bottom+150))
+              $work=[System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
+              [void][U]::SetCursorPos([int]($work.Left+$work.Width/2),[int]($work.Top+$work.Height/2))
               for($i=0;$i -lt 7;$i++) { [U]::mouse_event(0x0800,0,0,-360,[IntPtr]::Zero); Start-Sleep -Milliseconds 140 }
               Shot 'settings-bottom'; $bottom=Find $w 'ערכת נושא'
               $work=[System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
