@@ -62,8 +62,17 @@ jobs:
             $mi = $null; for ($i = 0; $i -lt 20 -and -not $mi; $i++) { $mi = $A::RootElement.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($A::ControlTypeProperty, $CT::MenuItem)), (New-Object $PC($A::NameProperty, 'סביבה חדשה'))))); if (-not $mi) { Start-Sleep -Milliseconds 250 } }
             if (-not $mi) { L 'capture menu item not found'; return @() }
             $sw = [Diagnostics.Stopwatch]::StartNew(); Invoke-El $mi
-            $got = @(); for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; if ($watchEdge -and (Get-Process msedge -ErrorAction SilentlyContinue)) { $script:edgeSeen = $true }; $got = @(Texts); if ($i -gt 22 -and -not ($got | Where-Object { $_ -like '*סורק*' })) { break } }
-            L ("capture finished after {0}s" -f [math]::Round($sw.Elapsed.TotalSeconds,1))
+            # Completion is explicit: the scanning text must be gone AND the results count ("נמצאו ... פריטים") must be shown. A wait timeout leaves Completed=false.
+            $got = @(); $script:lastCompleted = $false
+            for ($i = 0; $i -lt 70; $i++) {
+              Start-Sleep -Milliseconds 500
+              if ($watchEdge -and (Get-Process msedge -ErrorAction SilentlyContinue)) { $script:edgeSeen = $true }
+              $got = @(Texts)
+              $scanning = [bool]($got | Where-Object { $_ -like '*סורק*' })
+              $found = [bool]($got | Where-Object { $_ -like '*נמצאו*' })
+              if (-not $scanning -and $found -and $i -ge 2) { $script:lastCompleted = $true; break }
+            }
+            L ("capture finished after {0}s completed={1}" -f [math]::Round($sw.Elapsed.TotalSeconds,1), $script:lastCompleted)
             Start-Sleep -Milliseconds 800; Shot $tag
             # the list is virtualized: scroll it down step by step and collect every row text seen (UIA only sees rows on screen)
             $all = New-Object System.Collections.ArrayList; foreach ($t in @(Texts)) { [void]$all.Add($t) }
@@ -92,10 +101,18 @@ jobs:
             Start-Sleep -Seconds 2
             if (@(EdgeWindows).Count) { throw 'Closed Edge fixture was not closed' }
             $script:edgeSeen = $false
+            $script:edgeWatchLog = "$OutDir/edge-watch.txt"
+            if (Test-Path $script:edgeWatchLog) { Remove-Item $script:edgeWatchLog -Force }
+            # Tight watcher: starts before Capture begins and runs through the final check, so a brief or windowless msedge start cannot slip between polls.
+            $watchJob = Start-Job { param($f) while ($true) { if (Get-Process msedge -ErrorAction SilentlyContinue) { "seen" | Out-File -Append -Encoding utf8 $f }; Start-Sleep -Milliseconds 100 } } -ArgumentList $script:edgeWatchLog
             $closed = Run-Capture 'edge-closed' $true
             $closed = @($closed | Where-Object { $_ -is [string] })
             Check 'Closed Edge: capture screen opened and settled' (@($closed | Where-Object { $_ -like '*הוסף ממה שפתוח*' }).Count -gt 0) ''
-            Check 'Capture did not start Edge (no process during or after, no window)' (-not $script:edgeSeen -and -not (Get-Process msedge -ErrorAction SilentlyContinue) -and @(EdgeWindows).Count -eq 0) ''
+            Check 'Closed Edge: scan completed with an explicit signal' $script:lastCompleted ''
+            Start-Sleep -Seconds 2
+            Stop-Job $watchJob; Remove-Job $watchJob -Force
+            $watchSeen = (Test-Path $script:edgeWatchLog) -and (Get-Item $script:edgeWatchLog).Length -gt 0
+            Check 'Capture did not start Edge (no process during or after, no window)' (-not $watchSeen -and -not $script:edgeSeen -and -not (Get-Process msedge -ErrorAction SilentlyContinue) -and @(EdgeWindows).Count -eq 0) ''
             Stop-App; $script:p=$null
             $profile = Join-Path $env:TEMP 'ctw-edge-stock-profile'
             $edgeArgs=@("--user-data-dir=$profile", '--no-first-run', '--no-default-browser-check')
@@ -106,6 +123,7 @@ jobs:
             $windows=@(EdgeWindows); if ($windows.Count -ne 2) { throw "Expected two Edge windows; got $($windows.Count)" }
             Start-Sleep -Seconds 3
             CheckSites 'Visible windows' (Run-Capture 'visible-edge')
+            Check 'Visible case: scan completed with an explicit signal' $script:lastCompleted ''
             Check 'Visible Edge windows stayed visible' (@($windows | Where-Object { [W2]::IsIconic($_) }).Count -eq 0) ''
             $fgv=[W2]::GetForegroundWindow()
             Check 'INFO Foreground after visible-window capture' $true ("foreground hwnd: $fgv; isEdge: " + ($fgv -in $windows))
@@ -114,7 +132,11 @@ jobs:
             for ($i=0; $i -lt 20 -and @($windows | Where-Object { ![W2]::IsIconic($_) }).Count; $i++) { Start-Sleep -Milliseconds 150 }
             if (@($windows | Where-Object { ![W2]::IsIconic($_) }).Count) { throw 'Minimized precondition failed' }
             CheckSites 'Initially minimized windows' (Run-Capture 'restored-edge')
-            Check 'Both same Edge windows were restored' (@($windows | Where-Object { [W2]::IsIconic($_) }).Count -eq 0 -and @(EdgeWindows).Count -eq 2) ''
+            Check 'Minimized case: scan completed with an explicit signal' $script:lastCompleted ''
+            $afterIds = @(@(EdgeWindows) | ForEach-Object { $_.ToInt64() } | Sort-Object)
+            $beforeIds = @($windows | ForEach-Object { $_.ToInt64() } | Sort-Object)
+            Check 'Restored windows are the exact same handles' (($beforeIds -join ',') -eq ($afterIds -join ',')) ("before: $($beforeIds -join ',') after: $($afterIds -join ',')")
+            Check 'No restored window left iconic' (@($windows | Where-Object { [W2]::IsIconic($_) }).Count -eq 0) ''
             $fg=[W2]::GetForegroundWindow()
             Check 'INFO Foreground after minimized-window capture' $true ("foreground hwnd: $fg; isEdge: " + ($fg -in $windows))
           } catch { Check 'Probe completed' $false "$_" }
