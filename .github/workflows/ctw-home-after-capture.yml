@@ -1,0 +1,131 @@
+name: CTW Home after capture
+on:
+  push:
+    branches: [ci/ctw-home-after-capture]
+    paths: [.github/workflows/ctw-home-after-capture.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: bf78a521157bbbe31d2286a9693a2e74eacbbec1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare verified installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/my-sochen/Start-app/actions/artifacts/16672030676/zip > approved.exe
+          echo '29058eafb3dd33b8ee29e0c9188c4e7c51ac79759c31765e725766edb7342f39  approved.exe' | sha256sum -c -
+      - name: Install the exact approved executable in this disposable runner
+        shell: pwsh
+        run: |
+          $p=Start-Process "$PWD/approved.exe" -ArgumentList '/VERYSILENT','/NORESTART','/TASKS="!launchafter,!desktopicon,!startup"' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+      - name: Compare actual Home mouse clicks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class U {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);
+          }
+          '@
+          $a=[System.Windows.Automation.AutomationElement]; $s=[System.Windows.Automation.TreeScope]
+          function Find($root,$name) { $root.FindFirst($s::Descendants, [System.Windows.Automation.PropertyCondition]::new($a::NameProperty,$name)) }
+          function Click($el) {
+            if (!$el -or $el.Current.IsOffscreen -or !$el.Current.IsEnabled) { throw 'Target not visible and enabled' }
+            $r=$el.Current.BoundingRectangle
+            [void][U]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
+            [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 600
+          }
+          function Shot($name) {
+            $r=[System.Windows.Forms.Screen]::FromHandle($h).Bounds
+            $b=[Drawing.Bitmap]::new($r.Width,$r.Height); $g=[Drawing.Graphics]::FromImage($b)
+            try { $g.CopyFromScreen($r.X,$r.Y,0,0,$b.Size); $b.Save("$PWD/evidence/$name.png") } finally { $g.Dispose(); $b.Dispose() }
+          }
+          function Visible($el) { $null -ne $el -and !$el.Current.IsOffscreen }
+          function PhysicalClick($el) {
+            if (!(Visible $el)) { throw 'Click target is not visible' }
+            $r=$el.Current.BoundingRectangle
+            [void][U]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
+            [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 650
+          }
+          function Menu($name) { Click (Find ($a::RootElement) $name) }
+          function EnterGlobal { Click (Find $w 'Options menu'); Menu 'סביבה גלובלית' }
+          function StartCapture {
+            Click (Find $w 'Capture'); Menu 'סביבה חדשה'
+            $list=$null
+            for ($i=0;$i -lt 75;$i++) {
+              $list=Find $w 'Open now list'
+              if ((Visible $list) -and ($list.Current.Name -eq 'Open now list') -and !(Visible (Find $w 'סורק מה פתוח עכשיו...')) -and $i -ge 35) { return }
+              Start-Sleep -Milliseconds 250
+            }
+            if (!(Visible $list)) { throw 'Capture list not visible' }
+            throw 'Capture did not settle'
+          }
+          function CheckHome($name) {
+            $global=Find $w 'Global environment title'
+            if (!(Visible $global)) { throw 'Global Environment was not visible' }
+            $button=Find $w 'Home'; $enabled=$button.Current.IsEnabled
+            Shot "$name-before"
+            PhysicalClick $button
+            $left=!(Visible (Find $w 'Global environment title')) -and (Visible (Find $w 'New workspace button'))
+            Shot "$name-after"
+            $script:results+=@{path=$name;homeEnabled=$enabled;returned=$left}
+            Write-Host "$name HomeEnabled=$enabled Returned=$left"
+          }
+          $exe="$env:LOCALAPPDATA/Programs/StartApp/StartApp.App.exe"
+          $results=@()
+          foreach ($scenario in @('close-capture','save-capture','while-capture-open')) {
+            $np=Start-Process notepad -PassThru
+            $p=Start-Process $exe -PassThru
+            try {
+              $w=$null
+              for ($i=0;$i -lt 80 -and !$w;$i++) {
+                if ($p.HasExited) {throw 'App quit'}
+                $found=$a::RootElement.FindFirst($s::Children,[System.Windows.Automation.PropertyCondition]::new($a::ProcessIdProperty,[int]$p.Id))
+                if ($found -and (Find $found 'New workspace button')) { $w=$found; break }
+                Start-Sleep -Milliseconds 250
+              }
+              if (!$w) {throw 'No ready app window'}
+              $h=[IntPtr]$w.Current.NativeWindowHandle; [void][U]::SetForegroundWindow($h)
+              StartCapture
+              if ($scenario -eq 'close-capture') { Click (Find $w 'Close capture') }
+              if ($scenario -eq 'save-capture') {
+                $name=Find $w 'Capture workspace name'; Click $name
+                [System.Windows.Forms.SendKeys]::SendWait('Disposable capture'); Start-Sleep -Milliseconds 300
+                Click (Find $w 'Create workspace from capture')
+              }
+              if ($scenario -ne 'while-capture-open' -and (Visible (Find $w 'Close capture'))) { throw 'Capture did not close' }
+              EnterGlobal; CheckHome $scenario
+            } catch { $results+=@{path=$scenario;error="$_"}; Write-Warning "${scenario}: $_"; if ($h) {Shot "$scenario-error"} }
+            finally {
+              if (!$p.HasExited) { Stop-Process -Id $p.Id; $p.WaitForExit() }
+              if (!$np.HasExited) { Stop-Process -Id $np.Id }
+            }
+          }
+          $results | ConvertTo-Json -Depth 3 | Set-Content evidence/results.json
+          if (@($results | Where-Object error).Count) { throw 'Fixture failed; inspect results' }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ctw-home-after-capture
+          path: evidence/
+          retention-days: 5
