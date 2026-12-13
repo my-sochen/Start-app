@@ -1,0 +1,29 @@
+name: CTW test installer download
+on:
+  push:
+    branches: [ci/ctw-test-installer-download]
+    paths: [.github/workflows/ctw-test-installer-download.yml]
+permissions:
+  actions: read
+jobs:
+  installer-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and extract the previously built installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/my-sochen/Start-app/actions/artifacts/16669294283/zip > bundle.zip
+          echo '8a787040213ddd2b23e211d403e7f2411567a3d886be6ddf9c68bd7e92ac7ecc  bundle.zip' | sha256sum -c -
+          file=CTW-Launcher-Setup-0.1.0-proto.1.exe
+          unzip -p bundle.zip "$file" > "$file"
+          echo '29058eafb3dd33b8ee29e0c9188c4e7c51ac79759c31765e725766edb7342f39  CTW-Launcher-Setup-0.1.0-proto.1.exe' | sha256sum -c -
+      - name: Upload only the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: CTW-Launcher-Setup-0.1.0-proto.1.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 5
