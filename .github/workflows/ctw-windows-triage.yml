@@ -1,0 +1,82 @@
+name: Focused CTW Windows triage
+on:
+  push:
+    branches: [ci/ctw-windows-triage]
+    paths: [.github/workflows/ctw-windows-triage.yml]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/StartApp.App -c Release -o app-bin
+      - name: Check real mouse Home and maximized settings
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class U {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);
+          }
+          '@
+          $a=[System.Windows.Automation.AutomationElement]; $s=[System.Windows.Automation.TreeScope]
+          function Find($root,$name) { $root.FindFirst($s::Descendants, [System.Windows.Automation.PropertyCondition]::new($a::NameProperty,$name)) }
+          function Click($el) {
+            if (!$el -or $el.Current.IsOffscreen -or !$el.Current.IsEnabled) { throw 'Target not visible and enabled' }
+            $r=$el.Current.BoundingRectangle
+            [void][U]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2))
+            [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 600
+          }
+          function Shot($name) {
+            $r=[System.Windows.Forms.Screen]::FromHandle($h).Bounds
+            $b=[Drawing.Bitmap]::new($r.Width,$r.Height); $g=[Drawing.Graphics]::FromImage($b)
+            try { $g.CopyFromScreen($r.X,$r.Y,0,0,$b.Size); $b.Save("$PWD/evidence/$name.png") } finally { $g.Dispose(); $b.Dispose() }
+          }
+          $p=Start-Process "$PWD/app-bin/StartApp.App.exe" -PassThru
+          $bad=@()
+          try {
+            for ($i=0;$i -lt 80;$i++) { $p.Refresh(); if ($p.MainWindowHandle) {break}; if ($p.HasExited) {throw 'App quit'}; Start-Sleep -Milliseconds 250 }
+            $h=$p.MainWindowHandle; if (!$h) {throw 'No window'}
+            [void][U]::SetForegroundWindow($h); $w=$a::FromHandle($h)
+            foreach ($mode in @('Normal','Maximized')) {
+              if ($mode -eq 'Maximized') { Click (Find $w 'Maximize window') }
+              try {
+                Click (Find $w 'Options menu'); Click (Find $a::RootElement 'סביבה גלובלית')
+                if (!(Find $w 'Global environment title')) {throw 'Global page did not open'}
+                Shot "global-$mode"; Click (Find $w 'Home')
+                $g=Find $w 'Global environment title'; $home=Find $w 'New workspace button'
+                if (($g -and !$g.Current.IsOffscreen) -or !$home -or $home.Current.IsOffscreen) {throw 'Home not shown'}
+                Shot "home-$mode"; Write-Host "PASS: mouse returns Home ($mode)"
+              } catch { $bad += "Global $mode : $_"; Shot "global-failure-$mode" }
+            }
+            try {
+              if (!(Find $w 'Restore window')) {throw 'Window did not maximize'}
+              Click (Find $w 'Settings'); Shot 'settings-maximized'
+              $r=(Find $w 'Settings title').Current.BoundingRectangle
+              [void][U]::SetCursorPos([int]($r.X-40),[int]($r.Bottom+150))
+              for($i=0;$i -lt 7;$i++) { [U]::mouse_event(0x0800,0,0,-360,[IntPtr]::Zero); Start-Sleep -Milliseconds 140 }
+              Shot 'settings-bottom'; $bottom=Find $w 'ערכת נושא'
+              $work=[System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
+              if (!$bottom -or $bottom.Current.IsOffscreen -or $bottom.Current.BoundingRectangle.Bottom -gt $work.Bottom) {throw 'Bottom settings are not on screen after scrolling'}
+              Write-Host 'PASS: bottom settings visible on maximized window'
+            } catch { $bad += "Settings: $_"; Shot 'settings-failure' }
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id } }
+          if ($bad.Count) { throw ($bad -join '; ') }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ctw-windows-triage
+          path: evidence/
+          retention-days: 5
