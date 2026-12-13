@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
             } catch (Exception e) when (IsGlobalStoreFailure(e)) { ReportGlobalStoreFailure(e); }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException) { GlobalEnvError = e.Message; GlobalConflictOpen = false; }
         }, _ => GlobalConflictOpen && _pendingGlobalMove != null && !ReadOnly);
-        OpenGlobalEnvCommand = Cmd(_ => { InAllItems = false; InSettings = false; RefreshGlobalEnvRows(); InGlobalEnv = true; }, _ => !_inGlobalEnv);
+        OpenGlobalEnvCommand = Cmd(_ => { if (CaptureOpen) return; InAllItems = false; InSettings = false; RefreshGlobalEnvRows(); InGlobalEnv = true; }, _ => !_inGlobalEnv && !CaptureOpen);
         CloseGlobalEnvCommand = Cmd(_ => { InGlobalEnv = false; AddingKind = null; GlobalEnvError = ""; }, _ => _inGlobalEnv && !ReadOnly);
         StartGlobalAddCommand = Cmd(p => { if (p is GlobalListKind k) { AddingKind = k; NewEntryName = ""; NewEntryTarget = ""; NewEntryTypeIndex = k == GlobalListKind.Blacklist ? 1 : 0; GlobalEnvError = ""; } }, _ => _inGlobalEnv && !ReadOnly);
         ConfirmGlobalAddCommand = Cmd(_ => ConfirmGlobalAdd(), _ => !ReadOnly && _addingKind != null && !string.IsNullOrWhiteSpace(_newEntryName) && !string.IsNullOrWhiteSpace(_newEntryTarget));
