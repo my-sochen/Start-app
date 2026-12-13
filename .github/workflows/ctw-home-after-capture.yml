@@ -67,7 +67,12 @@ jobs:
             [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 650
           }
-          function Menu($name) { Click (Find ($a::RootElement) $name) }
+          function Menu($name) {
+            $and=[System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($a::NameProperty,$name),[System.Windows.Automation.PropertyCondition]::new($a::ControlTypeProperty,[System.Windows.Automation.ControlType]::MenuItem))
+            $item=$a::RootElement.FindFirst($s::Descendants,$and)
+            if (!$item -or !$item.Current.IsEnabled) { throw "Menu item unavailable: $name" }
+            $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 650
+          }
           function EnterGlobal { Click (Find $w 'Options menu'); Menu 'סביבה גלובלית' }
           function StartCapture {
             Click (Find $w 'Capture'); Menu 'סביבה חדשה'
@@ -106,12 +111,13 @@ jobs:
               }
               if (!$w) {throw 'No ready app window'}
               $h=[IntPtr]$w.Current.NativeWindowHandle; [void][U]::SetForegroundWindow($h)
+              Click (Find $w 'Maximize window')
               StartCapture
               if ($scenario -eq 'close-capture') { Click (Find $w 'Close capture') }
               if ($scenario -eq 'save-capture') {
-                $name=Find $w 'Capture workspace name'; Click $name
-                [System.Windows.Forms.SendKeys]::SendWait('Disposable capture'); Start-Sleep -Milliseconds 300
-                Click (Find $w 'Create workspace from capture')
+                $name=Find $w 'Capture workspace name'
+                $name.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('Disposable capture'); Start-Sleep -Milliseconds 300
+                (Find $w 'Create workspace from capture').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 650
               }
               if ($scenario -ne 'while-capture-open' -and (Visible (Find $w 'Close capture'))) { throw 'Capture did not close' }
               EnterGlobal; CheckHome $scenario
